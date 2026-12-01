@@ -17,7 +17,7 @@ export const useDistricts = (search?: string) => {
 export const useThanas = (districtId: number | null | undefined) => {
   return useQuery({
     queryKey: ["thanas", districtId],
-    queryFn: () => getThanasByDistrict(districtId!),
+    queryFn: () => getThanasByDistrict(districtId ?? 0),
     enabled: Boolean(districtId && districtId > 0),
     staleTime: 10 * 60 * 1000,
   });
@@ -36,7 +36,7 @@ export const useDeliveryCalculation = (
 ) => {
   return useQuery({
     queryKey: ["delivery-calc", districtId, subtotal],
-    queryFn: () => calculateDeliveryCharge(districtId!, subtotal),
+    queryFn: () => calculateDeliveryCharge(districtId ?? 0, subtotal),
     enabled: Boolean(districtId && districtId > 0),
   });
 };
