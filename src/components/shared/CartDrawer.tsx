@@ -1,0 +1,211 @@
+"use client";
+
+import { Gift, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  calculateCartLineOffer,
+  formatBDT,
+  toBanglaDigits,
+} from "@/lib/format";
+import { useCartStore, useCartTotals } from "@/stores/cart.store";
+
+export default function CartDrawer() {
+  const isOpen = useCartStore((s) => s.isOpen);
+  const setOpen = useCartStore((s) => s.setOpen);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const { items, itemCount, freeItemCount, subtotal } = useCartTotals();
+
+  return (
+    <Sheet open={isOpen} onOpenChange={setOpen}>
+      <SheetContent className="flex w-full flex-col gap-0 bg-white p-0 sm:max-w-md">
+        <SheetHeader className="border-b border-border bg-muted px-5 py-4">
+          <SheetTitle className="flex items-center gap-2.5 text-lg leading-snug font-bold">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-white text-primary shadow-sm ring-1 ring-border">
+              <ShoppingBag className="size-5" />
+            </span>
+            আপনার কার্ট ({toBanglaDigits(itemCount)}টি পণ্য)
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Shopping cart items
+          </SheetDescription>
+        </SheetHeader>
+
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
+            <div className="flex size-24 items-center justify-center rounded-full bg-muted">
+              <ShoppingBag className="size-10 text-primary/60" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-lg leading-snug font-bold text-foreground">
+                আপনার কার্টটি খালি
+              </p>
+              <p className="text-base leading-relaxed text-muted-foreground">
+                খাঁটি আম, খেজুরের গুড় ও প্রাকৃতিক মধু যোগ করুন।
+              </p>
+            </div>
+            <Button asChild size="lg" onClick={() => setOpen(false)}>
+              <Link href="/shop">কেনাকাটা শুরু করুন</Link>
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              {items.map((item) => {
+                const offer = calculateCartLineOffer(
+                  item.offers,
+                  item.variantId,
+                  item.quantity,
+                );
+                return (
+                  <div
+                    key={item.key}
+                    className="rounded-2xl border border-border bg-white p-3 shadow-xs"
+                  >
+                    <div className="flex gap-3">
+                      <Link
+                        href={`/products/${item.slug}`}
+                        onClick={() => setOpen(false)}
+                        className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border"
+                      >
+                        <Image
+                          src={item.imageUrl || "/logo.png"}
+                          alt={item.nameBn}
+                          fill
+                          sizes="80px"
+                          className="object-cover"
+                        />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            href={`/products/${item.slug}`}
+                            onClick={() => setOpen(false)}
+                            className="text-base leading-snug font-bold text-foreground hover:text-primary"
+                          >
+                            {item.nameBn}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.key)}
+                            className="-mt-1 -mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-primary"
+                            aria-label="Remove item"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                        {item.variantName && (
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            ধরন: {item.variantName}
+                          </p>
+                        )}
+                        <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                          {formatBDT(item.unitPrice)} ×{" "}
+                          {toBanglaDigits(item.quantity)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <div className="inline-flex h-10 items-center rounded-xl border border-border bg-muted">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity - 1)
+                          }
+                          className="flex size-10 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="flex min-w-9 items-center justify-center px-1 text-base leading-6 font-bold tabular-nums">
+                          {toBanglaDigits(item.quantity)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity + 1)
+                          }
+                          disabled={item.quantity >= item.stock}
+                          className="flex size-10 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                      <p className="text-lg leading-snug font-extrabold text-primary">
+                        {formatBDT(item.unitPrice * item.quantity)}
+                      </p>
+                    </div>
+
+                    {offer.freeQuantity > 0 && (
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-secondary/20 bg-brand-green-tint px-3 py-2">
+                        <Badge
+                          variant="plain"
+                          className="gap-1 bg-secondary text-white"
+                        >
+                          <Gift />
+                          ফ্রি
+                        </Badge>
+                        <span className="text-sm leading-relaxed font-semibold text-secondary">
+                          {toBanglaDigits(offer.freeQuantity)}{" "}
+                          {item.variantName ? "টি" : "কেজি"} ফ্রি পাচ্ছেন — ৳০
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <SheetFooter className="gap-3 border-t border-border bg-muted p-4">
+              <div className="w-full space-y-2 text-base">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span>মোট মূল্য (Subtotal)</span>
+                  <span className="text-lg leading-snug font-extrabold text-foreground">
+                    {formatBDT(subtotal)}
+                  </span>
+                </div>
+                {freeItemCount > 0 && (
+                  <div className="flex items-center justify-between font-semibold text-secondary">
+                    <span>অফার বোনাস</span>
+                    <span>+{toBanglaDigits(freeItemCount)}টি ফ্রি</span>
+                  </div>
+                )}
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  ডেলিভারি চার্জ চেকআউটে জেলা অনুযায়ী যোগ হবে।
+                </p>
+              </div>
+              <Separator className="bg-border" />
+              <div className="grid w-full grid-cols-2 gap-2.5">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  asChild
+                  onClick={() => setOpen(false)}
+                >
+                  <Link href="/cart">কার্ট দেখুন</Link>
+                </Button>
+                <Button size="lg" asChild onClick={() => setOpen(false)}>
+                  <Link href="/checkout">অর্ডার করুন</Link>
+                </Button>
+              </div>
+            </SheetFooter>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

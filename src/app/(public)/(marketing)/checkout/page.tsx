@@ -1,0 +1,732 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Banknote,
+  CheckCircle2,
+  Gift,
+  MapPin,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Tag,
+  User,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import CopyButton from "@/components/shared/CopyButton";
+import PageHero from "@/components/shared/PageHero";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  useDeliveryCalculation,
+  useDistricts,
+  usePlaceOrder,
+  useSiteSettings,
+  useThanas,
+  useValidateCoupon,
+} from "@/hooks";
+import {
+  calculateCartLineOffer,
+  formatBDT,
+  toBanglaDigits,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import { getErrorMessage } from "@/utils/getErrorMessage";
+import { type CheckoutFormValues, checkoutZodSchema } from "@/validation";
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { items, subtotal } = useCartTotals();
+  const clearCart = useCartStore((s) => s.clearCart);
+  const savedCoupon = useCartStore((s) => s.couponCode);
+  const setCouponCode = useCartStore((s) => s.setCouponCode);
+
+  const [districtSearch, setDistrictSearch] = useState("");
+  const [couponInput, setCouponInput] = useState(savedCoupon);
+  const [discount, setDiscount] = useState(0);
+
+  const { data: settingsRes } = useSiteSettings();
+  const siteSetting = settingsRes?.data;
+
+  const { data: districtsRes } = useDistricts();
+  const allDistricts = districtsRes?.data || [];
+
+  const filteredDistricts = useMemo(() => {
+    const q = districtSearch.trim().toLowerCase();
+    if (!q) return allDistricts;
+    return allDistricts.filter(
+      (d) =>
+        d.nameEn.toLowerCase().includes(q) ||
+        d.nameBn.includes(q) ||
+        d.divisionEn.toLowerCase().includes(q),
+    );
+  }, [allDistricts, districtSearch]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutZodSchema),
+    defaultValues: {
+      customerName: "",
+      phone: "",
+      email: "",
+      districtId: 0,
+      thanaId: 0,
+      address: "",
+      deliveryNote: "",
+      paymentMethod: "COD",
+      bkashSenderNumber: "",
+      bkashTrxId: "",
+    },
+  });
+
+  const selectedDistrictId = watch("districtId");
+  const paymentMethod = watch("paymentMethod");
+
+  const { data: thanasRes, isLoading: isThanasLoading } =
+    useThanas(selectedDistrictId);
+  const thanas = thanasRes?.data || [];
+
+  const { data: deliveryRes } = useDeliveryCalculation(
+    selectedDistrictId,
+    subtotal,
+  );
+  const deliveryInfo = deliveryRes?.data;
+  const deliveryCharge = deliveryInfo ? deliveryInfo.charge : 0;
+  const grandTotal = Math.max(0, subtotal - discount + deliveryCharge);
+
+  const { mutate: validateCoupon, isPending: isValidatingCoupon } =
+    useValidateCoupon();
+  const { mutate: submitOrder, isPending: isSubmitting } = usePlaceOrder();
+
+  useEffect(() => {
+    if (savedCoupon && subtotal > 0) {
+      validateCoupon(
+        { code: savedCoupon, subtotal },
+        {
+          onSuccess: (res) => setDiscount(res.data.discount),
+          onError: () => {
+            setDiscount(0);
+            setCouponCode("");
+          },
+        },
+      );
+    }
+  }, [savedCoupon, subtotal, validateCoupon, setCouponCode]);
+
+  const handleApplyCoupon = () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    validateCoupon(
+      { code, subtotal },
+      {
+        onSuccess: (res) => {
+          setCouponCode(res.data.code);
+          setDiscount(res.data.discount);
+          toast.success(`কুপন "${res.data.code}" প্রয়োগ হয়েছে!`);
+        },
+        onError: (err) => {
+          setCouponCode("");
+          setDiscount(0);
+          toast.error(getErrorMessage(err, "সঠিক কুপন কোড দিন"));
+        },
+      },
+    );
+  };
+
+  const onSubmit = (values: CheckoutFormValues) => {
+    submitOrder(
+      {
+        ...values,
+        couponCode: savedCoupon || undefined,
+        items: items.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId,
+          quantity: i.quantity,
+        })),
+      },
+      {
+        onSuccess: (res) => {
+          const order = res.data;
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(
+              "mishtibag_last_order",
+              JSON.stringify(order),
+            );
+          }
+          clearCart();
+          toast.success("আপনার অর্ডার সফলভাবে সম্পন্ন হয়েছে!");
+          router.push(
+            `/order-success?order=${encodeURIComponent(order.orderNumber)}`,
+          );
+        },
+        onError: (err) => {
+          toast.error("অর্ডার সম্পন্ন করা যায়নি", {
+            description: getErrorMessage(err),
+          });
+        },
+      },
+    );
+  };
+
+  if (items.length === 0) {
+    return (
+      <div className="container-page flex max-w-2xl flex-col items-center gap-5 py-20 text-center">
+        <span className="flex size-24 items-center justify-center rounded-full bg-muted text-primary shadow-soft">
+          <ShoppingBag className="size-10" />
+        </span>
+        <h1 className="text-title text-foreground">
+          চেকআউট করার জন্য কার্টে পণ্য যোগ করুন
+        </h1>
+        <Button asChild size="lg">
+          <Link href="/shop">সব পণ্য দেখুন</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const bkashNumber = siteSetting?.bkashNumber || "01700000000";
+
+  return (
+    <>
+      <PageHero
+        title="অর্ডার কনফার্ম করুন"
+        eyebrow="Checkout"
+        description="সঠিক ঠিকানা ও পেমেন্ট তথ্য দিয়ে সহজেই অর্ডার সম্পন্ন করুন — কোনো লগইন প্রয়োজন নেই।"
+        icon={<ShieldCheck className="size-7 text-secondary" />}
+        crumbs={[
+          { label: "হোম", href: "/" },
+          { label: "কার্ট", href: "/cart" },
+          { label: "চেকআউট" },
+        ]}
+      />
+
+      <div className="container-page py-8 md:py-12">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
+          {/* Left: Step-like sections */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Step 1: Contact */}
+            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-red-tint text-primary">
+                  <User className="size-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    ধাপ ১
+                  </p>
+                  <h2 className="text-lg leading-snug font-bold text-foreground">
+                    গ্রাহকের তথ্য
+                  </h2>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="customerName">আপনার নাম *</Label>
+                  <Input
+                    id="customerName"
+                    placeholder="যেমন: মো. করিম উদ্দিন"
+                    aria-invalid={Boolean(errors.customerName)}
+                    {...register("customerName")}
+                  />
+                  {errors.customerName && (
+                    <p className="text-sm leading-relaxed text-primary">
+                      {errors.customerName.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">মোবাইল নম্বর *</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="017XXXXXXXX"
+                    aria-invalid={Boolean(errors.phone)}
+                    {...register("phone")}
+                  />
+                  {errors.phone && (
+                    <p className="text-sm leading-relaxed text-primary">
+                      {errors.phone.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">ইমেইল (ঐচ্ছিক)</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="example@email.com"
+                  aria-invalid={Boolean(errors.email)}
+                  {...register("email")}
+                />
+                {errors.email && (
+                  <p className="text-sm leading-relaxed text-primary">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {/* Step 2: Address */}
+            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-red-tint text-primary">
+                  <MapPin className="size-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    ধাপ ২
+                  </p>
+                  <h2 className="text-lg leading-snug font-bold text-foreground">
+                    ডেলিভারির ঠিকানা
+                  </h2>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>জেলা (District) *</Label>
+                  <Controller
+                    control={control}
+                    name="districtId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ? String(field.value) : ""}
+                        onValueChange={(val) => {
+                          const num = Number(val);
+                          field.onChange(num);
+                          setValue("thanaId", 0);
+                        }}
+                      >
+                        <SelectTrigger
+                          aria-invalid={Boolean(errors.districtId)}
+                          className="w-full"
+                        >
+                          <SelectValue placeholder="জেলা নির্বাচন করুন" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          <div className="sticky top-0 z-10 border-b border-border bg-white p-2">
+                            <div className="relative">
+                              <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                              <Input
+                                value={districtSearch}
+                                onChange={(e) =>
+                                  setDistrictSearch(e.target.value)
+                                }
+                                onKeyDown={(e) => e.stopPropagation()}
+                                placeholder="জেলা খুঁজুন (Dhaka / ঢাকা)..."
+                                className="h-8 rounded-lg pl-8 text-xs"
+                              />
+                            </div>
+                          </div>
+                          {filteredDistricts.map((d) => (
+                            <SelectItem key={d.id} value={String(d.id)}>
+                              {d.nameBn} ({d.nameEn})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.districtId && (
+                    <p className="text-sm leading-relaxed text-primary">
+                      {errors.districtId.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>থানা / উপজেলা (Thana/Upazila) *</Label>
+                  <Controller
+                    control={control}
+                    name="thanaId"
+                    render={({ field }) => (
+                      <Select
+                        disabled={!selectedDistrictId || isThanasLoading}
+                        value={field.value ? String(field.value) : ""}
+                        onValueChange={(val) => field.onChange(Number(val))}
+                      >
+                        <SelectTrigger
+                          aria-invalid={Boolean(errors.thanaId)}
+                          className="w-full"
+                        >
+                          <SelectValue
+                            placeholder={
+                              !selectedDistrictId
+                                ? "আগে জেলা নির্বাচন করুন"
+                                : isThanasLoading
+                                  ? "লোড হচ্ছে..."
+                                  : "থানা/উপজেলা নির্বাচন করুন"
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          {thanas.map((t) => (
+                            <SelectItem key={t.id} value={String(t.id)}>
+                              {t.nameBn} ({t.nameEn})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.thanaId && (
+                    <p className="text-sm leading-relaxed text-primary">
+                      {errors.thanaId.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="address">বিস্তারিত ঠিকানা *</Label>
+                <Textarea
+                  id="address"
+                  rows={2}
+                  placeholder="বাসা/হোল্ডিং নম্বর, রোড, এলাকা বা বাজারের নাম লিখুন..."
+                  aria-invalid={Boolean(errors.address)}
+                  {...register("address")}
+                />
+                {errors.address && (
+                  <p className="text-sm leading-relaxed text-primary">
+                    {errors.address.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="deliveryNote">ডেলিভারি নোট (ঐচ্ছিক)</Label>
+                <Input
+                  id="deliveryNote"
+                  placeholder="যেমন: বিকেল ৫টার পর ডেলিভারি দিলে ভালো হয়"
+                  {...register("deliveryNote")}
+                />
+              </div>
+            </section>
+
+            {/* Step 3: Payment Method (COD + bKash ONLY) */}
+            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-green-tint text-secondary">
+                  <ShieldCheck className="size-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    ধাপ ৩
+                  </p>
+                  <h2 className="text-lg leading-snug font-bold text-foreground">
+                    পেমেন্ট পদ্ধতি নির্বাচন করুন
+                  </h2>
+                </div>
+              </div>
+
+              <Controller
+                control={control}
+                name="paymentMethod"
+                render={({ field }) => (
+                  <RadioGroup
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  >
+                    <label
+                      htmlFor="pay-cod"
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all",
+                        field.value === "COD"
+                          ? "border-secondary bg-brand-green-tint/70 shadow-sm"
+                          : "border-border bg-white hover:bg-muted",
+                      )}
+                    >
+                      <RadioGroupItem
+                        value="COD"
+                        id="pay-cod"
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 font-bold text-foreground">
+                          <Banknote className="size-5 text-secondary" />
+                          <span>ক্যাশ অন ডেলিভারি (COD)</span>
+                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          {siteSetting?.codNote || "পণ্য হাতে পেয়ে টাকা পরিশোধ করুন"}
+                        </p>
+                      </div>
+                    </label>
+
+                    <label
+                      htmlFor="pay-bkash"
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all",
+                        field.value === "BKASH"
+                          ? "border-[#E2136E] bg-pink-50/70 shadow-sm"
+                          : "border-border bg-white hover:bg-muted",
+                      )}
+                    >
+                      <RadioGroupItem
+                        value="BKASH"
+                        id="pay-bkash"
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 font-bold text-[#E2136E]">
+                          <Smartphone className="size-5" />
+                          <span>বিকাশ (bKash)</span>
+                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          সেন্ড মানি / পেমেন্ট করে TrxID দিন
+                        </p>
+                      </div>
+                    </label>
+                  </RadioGroup>
+                )}
+              />
+
+              {paymentMethod === "BKASH" && (
+                <div className="space-y-4 rounded-2xl border border-[#E2136E]/30 bg-pink-50/50 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold text-[#E2136E]">
+                      <Smartphone className="size-5" />
+                      বিকাশ পেমেন্ট নির্দেশনা
+                    </div>
+                    <Badge
+                      variant="plain"
+                      className="bg-[#E2136E] px-3 py-1 text-sm text-white"
+                    >
+                      পাঠাতে হবে: {formatBDT(grandTotal)}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-2 rounded-2xl border border-pink-200 bg-white p-4">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      আমাদের বিকাশ নম্বর (
+                      {siteSetting?.bkashAccountType || "Personal"}):
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-2xl font-extrabold text-[#E2136E]">
+                        {bkashNumber}
+                      </p>
+                      <CopyButton value={bkashNumber} label="নম্বর কপি করুন" />
+                    </div>
+                    <p className="pt-1 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                      {siteSetting?.bkashInstructions ||
+                        "১. আপনার বিকাশ অ্যাপ থেকে Send Money / Payment করুন।\n২. পেমেন্ট সম্পন্ন হলে নিচে আপনার বিকাশ নম্বর ও TrxID লিখুন।"}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="bkashSenderNumber">
+                        আপনার বিকাশ নম্বর *
+                      </Label>
+                      <Input
+                        id="bkashSenderNumber"
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="01XXXXXXXXX"
+                        aria-invalid={Boolean(errors.bkashSenderNumber)}
+                        className="border-pink-200"
+                        {...register("bkashSenderNumber")}
+                      />
+                      {errors.bkashSenderNumber && (
+                        <p className="text-sm leading-relaxed text-primary">
+                          {errors.bkashSenderNumber.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="bkashTrxId">বিকাশ TrxID *</Label>
+                      <Input
+                        id="bkashTrxId"
+                        placeholder="যেমন: 9K7A2B4C1D"
+                        aria-invalid={Boolean(errors.bkashTrxId)}
+                        className="border-pink-200 font-mono"
+                        {...register("bkashTrxId")}
+                      />
+                      {errors.bkashTrxId && (
+                        <p className="text-sm leading-relaxed text-primary">
+                          {errors.bkashTrxId.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Right: Sticky Review / Order Summary */}
+          <aside className="lg:col-span-5">
+            <div className="space-y-5 rounded-3xl border border-border bg-muted p-5 shadow-soft sm:p-6 lg:sticky lg:top-24">
+              <h2 className="text-xl leading-snug font-extrabold text-foreground">
+                অর্ডার সারাংশ
+              </h2>
+
+              <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                {items.map((item) => {
+                  const offer = calculateCartLineOffer(
+                    item.offers,
+                    item.variantId,
+                    item.quantity,
+                  );
+                  return (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
+                          <Image
+                            src={item.imageUrl || "/logo.png"}
+                            alt={item.nameBn}
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-base leading-snug font-bold text-foreground">
+                            {item.nameBn}
+                          </p>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {item.variantName ? `${item.variantName} × ` : ""}
+                            {toBanglaDigits(item.quantity)}
+                          </p>
+                          {offer.freeQuantity > 0 && (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-secondary">
+                              <Gift className="size-3.5" />+
+                              {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <p className="shrink-0 text-base font-bold text-foreground">
+                        {formatBDT(item.unitPrice * item.quantity)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2">
+                <Input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="কুপন কোড থাকলে লিখুন"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isValidatingCoupon}
+                  onClick={handleApplyCoupon}
+                  className="shrink-0 border-secondary text-secondary hover:border-secondary hover:bg-secondary hover:text-white"
+                >
+                  <Tag />
+                  প্রয়োগ
+                </Button>
+              </div>
+
+              <Separator className="bg-border" />
+
+              <div className="space-y-2.5 text-base leading-relaxed">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    পণ্যের মূল্য (Subtotal)
+                  </span>
+                  <span className="font-bold">{formatBDT(subtotal)}</span>
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between font-semibold text-secondary">
+                    <span>কুপন ছাড় ({savedCoupon})</span>
+                    <span>-{formatBDT(discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    ডেলিভারি চার্জ{" "}
+                    {deliveryInfo ? `(${deliveryInfo.zoneName})` : ""}
+                  </span>
+                  <span className="font-bold">
+                    {!selectedDistrictId ? (
+                      <span className="text-sm font-medium text-muted-foreground">
+                        জেলা বাছুন
+                      </span>
+                    ) : deliveryInfo?.isFreeDelivery ? (
+                      <span className="text-secondary">ফ্রি! (৳০)</span>
+                    ) : (
+                      formatBDT(deliveryCharge)
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <Separator className="bg-border" />
+
+              <div className="flex items-baseline justify-between">
+                <span className="text-base font-extrabold text-foreground">
+                  সর্বমোট পরিশোধযোগ্য
+                </span>
+                <span className="text-3xl leading-snug font-extrabold text-primary">
+                  {formatBDT(grandTotal)}
+                </span>
+              </div>
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                className="h-12 w-full text-base font-bold"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Spinner className="size-4" />
+                    অর্ডার প্রক্রিয়াধীন...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 />
+                    অর্ডার কনফার্ম করুন ({formatBDT(grandTotal)})
+                  </>
+                )}
+              </Button>
+            </div>
+          </aside>
+        </form>
+      </div>
+    </>
+  );
+}

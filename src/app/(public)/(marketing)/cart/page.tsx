@@ -1,0 +1,261 @@
+"use client";
+
+import {
+  ArrowRight,
+  Gift,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Tag,
+  Trash2,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import PageHero from "@/components/shared/PageHero";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { useValidateCoupon } from "@/hooks";
+import {
+  calculateCartLineOffer,
+  formatBDT,
+  toBanglaDigits,
+} from "@/lib/format";
+import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import { getErrorMessage } from "@/utils/getErrorMessage";
+
+export default function CartPage() {
+  const { items, itemCount, freeItemCount, subtotal } = useCartTotals();
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const savedCoupon = useCartStore((s) => s.couponCode);
+  const setCouponCode = useCartStore((s) => s.setCouponCode);
+
+  const [couponInput, setCouponInput] = useState(savedCoupon);
+  const [discount, setDiscount] = useState(0);
+  const { mutate: validateCoupon, isPending: isValidating } =
+    useValidateCoupon();
+
+  const handleApplyCoupon = () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    validateCoupon(
+      { code, subtotal },
+      {
+        onSuccess: (res) => {
+          setCouponCode(res.data.code);
+          setDiscount(res.data.discount);
+          toast.success(`কুপন "${res.data.code}" প্রয়োগ হয়েছে!`);
+        },
+        onError: (err) => {
+          setCouponCode("");
+          setDiscount(0);
+          toast.error(getErrorMessage(err, "কুপন প্রয়োগ করা যায়নি"));
+        },
+      },
+    );
+  };
+
+  if (items.length === 0) {
+    return (
+      <div className="container-page flex max-w-2xl flex-col items-center gap-5 py-20 text-center">
+        <div className="flex size-24 items-center justify-center rounded-full bg-muted text-primary shadow-soft">
+          <ShoppingBag className="size-10" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-title text-foreground">আপনার কার্টটি বর্তমানে খালি</h1>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            তাজা আম, খাঁটি খেজুরের গুড় ও প্রাকৃতিক মধু কার্টে যোগ করুন।
+          </p>
+        </div>
+        <Button asChild size="lg">
+          <Link href="/shop">শপিং চালিয়ে যান</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <PageHero
+        title={`আপনার কার্ট (${toBanglaDigits(itemCount)}টি পণ্য)`}
+        eyebrow="Shopping Cart"
+        icon={<ShoppingBag className="size-7 text-primary" />}
+        crumbs={[{ label: "হোম", href: "/" }, { label: "কার্ট" }]}
+      />
+
+      <div className="container-page py-8 md:py-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
+            {items.map((item) => {
+              const offer = calculateCartLineOffer(
+                item.offers,
+                item.variantId,
+                item.quantity,
+              );
+              return (
+                <div
+                  key={item.key}
+                  className="flex flex-col justify-between gap-4 rounded-3xl border border-border bg-white p-4 shadow-soft sm:flex-row sm:items-center sm:p-5"
+                >
+                  <div className="flex items-center gap-4">
+                    <Link
+                      href={`/products/${item.slug}`}
+                      className="relative size-22 shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border"
+                    >
+                      <Image
+                        src={item.imageUrl || "/logo.png"}
+                        alt={item.nameBn}
+                        fill
+                        sizes="88px"
+                        className="object-cover"
+                      />
+                    </Link>
+                    <div className="space-y-1">
+                      <Link
+                        href={`/products/${item.slug}`}
+                        className="text-lg leading-snug font-bold text-foreground hover:text-primary"
+                      >
+                        {item.nameBn}
+                      </Link>
+                      {item.variantName && (
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          ধরন: {item.variantName}
+                        </p>
+                      )}
+                      <p className="text-base leading-snug font-bold text-primary">
+                        {formatBDT(item.unitPrice)} /{" "}
+                        {item.variantName || "কেজি"}
+                      </p>
+                      {offer.freeQuantity > 0 && (
+                        <Badge variant="success" className="gap-1">
+                          <Gift />
+                          {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <div className="inline-flex h-11 items-center rounded-xl border border-border bg-muted">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(item.key, item.quantity - 1)
+                        }
+                        className="flex size-11 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
+                        aria-label="Decrease"
+                      >
+                        <Minus className="size-4" />
+                      </button>
+                      <span className="flex min-w-10 items-center justify-center px-2 text-base leading-6 font-bold tabular-nums">
+                        {toBanglaDigits(item.quantity)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(item.key, item.quantity + 1)
+                        }
+                        disabled={item.quantity >= item.stock}
+                        className="flex size-11 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
+                        aria-label="Increase"
+                      >
+                        <Plus className="size-4" />
+                      </button>
+                    </div>
+
+                    <p className="min-w-24 text-right text-lg leading-snug font-extrabold text-foreground">
+                      {formatBDT(item.unitPrice * item.quantity)}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.key)}
+                      className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-primary"
+                      aria-label="Remove"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <aside className="h-fit space-y-5 rounded-3xl border border-border bg-muted p-6 shadow-soft lg:sticky lg:top-24 lg:col-span-4">
+            <h2 className="text-xl leading-snug font-extrabold text-foreground">
+              অর্ডার সারাংশ
+            </h2>
+
+            <div className="flex gap-2">
+              <Input
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                placeholder="কুপন কোড (যেমন: MISHTI10)"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isValidating}
+                onClick={handleApplyCoupon}
+                className="shrink-0 border-secondary text-secondary hover:border-secondary hover:bg-secondary hover:text-white"
+              >
+                <Tag />
+                প্রয়োগ
+              </Button>
+            </div>
+
+            <Separator className="bg-border" />
+
+            <div className="space-y-2.5 text-base leading-relaxed">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  মোট মূল্য (Subtotal)
+                </span>
+                <span className="font-bold text-foreground">
+                  {formatBDT(subtotal)}
+                </span>
+              </div>
+              {freeItemCount > 0 && (
+                <div className="flex justify-between font-semibold text-secondary">
+                  <span>অফার ফ্রি পণ্য</span>
+                  <span>+{toBanglaDigits(freeItemCount)}টি (৳০)</span>
+                </div>
+              )}
+              {discount > 0 && (
+                <div className="flex justify-between font-semibold text-secondary">
+                  <span>কুপন ছাড় ({savedCoupon})</span>
+                  <span>-{formatBDT(discount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>ডেলিভারি চার্জ</span>
+                <span>চেকআউটে নির্ধারিত হবে</span>
+              </div>
+            </div>
+
+            <Separator className="bg-border" />
+
+            <div className="flex items-baseline justify-between">
+              <span className="text-base font-extrabold text-foreground">
+                সর্বমোট (ডেলিভারি ছাড়া)
+              </span>
+              <span className="text-2xl leading-snug font-extrabold text-primary">
+                {formatBDT(Math.max(0, subtotal - discount))}
+              </span>
+            </div>
+
+            <Button asChild size="lg" className="w-full">
+              <Link href="/checkout">
+                চেকআউটে যান <ArrowRight />
+              </Link>
+            </Button>
+          </aside>
+        </div>
+      </div>
+    </>
+  );
+}
