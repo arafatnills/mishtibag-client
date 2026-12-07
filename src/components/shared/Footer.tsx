@@ -3,6 +3,8 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { useSiteSettings } from "@/hooks";
+import { useTranslation } from "@/lib/i18n";
+import { openConsentPreferences } from "@/lib/meta/consent";
 import { FacebookIcon } from "./BrandIcons";
 import Logo from "./Logo";
 
@@ -10,15 +12,16 @@ const linkClass =
   "inline-block py-1 text-base leading-relaxed text-white/70 transition-colors hover:text-brand-mango";
 
 export default function Footer() {
+  const { t, pick } = useTranslation();
   const { data } = useSiteSettings();
   const s = data?.data;
 
   const phone = s?.phone || "01700000000";
   const email = s?.email || "hello@mishtibag.com";
-  const address = s?.address || "রাজশাহী ও ঢাকা, বাংলাদেশ";
+  const address = pick(s?.address, s?.addressEn) || "রাজশাহী ও ঢাকা, বাংলাদেশ";
   const facebookUrl = s?.facebookUrl || "https://www.facebook.com/mishtibag";
   const footerText =
-    s?.footerText ||
+    pick(s?.footerText, s?.footerTextEn) ||
     "সরাসরি বাগান ও উৎস থেকে সংগ্রহকৃত ১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের গুড় ও প্রাকৃতিক মধু।";
 
   return (
@@ -45,14 +48,16 @@ export default function Footer() {
         </div>
 
         <div className="lg:col-span-2">
-          <h3 className="mb-3 text-base font-bold text-white">দ্রুত লিংক</h3>
+          <h3 className="mb-3 text-base font-bold text-white">
+            {t("nav.quickLinks")}
+          </h3>
           <ul>
             {[
-              { href: "/shop", label: "সব পণ্য" },
-              { href: "/offers", label: "বিশেষ অফার" },
-              { href: "/track-order", label: "অর্ডার ট্র্যাক করুন" },
-              { href: "/about", label: "আমাদের সম্পর্কে" },
-              { href: "/contact", label: "যোগাযোগ" },
+              { href: "/shop", label: t("nav.shop") },
+              { href: "/offers", label: t("nav.offers") },
+              { href: "/track-order", label: t("nav.trackOrder") },
+              { href: "/about", label: t("nav.about") },
+              { href: "/contact", label: t("nav.contact") },
             ].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className={linkClass}>
@@ -64,14 +69,16 @@ export default function Footer() {
         </div>
 
         <div className="lg:col-span-3">
-          <h3 className="mb-3 text-base font-bold text-white">নীতিমালা</h3>
+          <h3 className="mb-3 text-base font-bold text-white">
+            {t("nav.policies")}
+          </h3>
           <ul>
             {[
-              { href: "/delivery-policy", label: "ডেলিভারি নীতিমালা" },
-              { href: "/return-policy", label: "রিটার্ন ও রিফান্ড নীতিমালা" },
-              { href: "/terms", label: "শর্তাবলী (Terms)" },
-              { href: "/privacy", label: "গোপনীয়তা নীতি (Privacy)" },
-              { href: "/admin", label: "অ্যাডমিন প্যানেল" },
+              { href: "/delivery-policy", label: t("nav.deliveryPolicy") },
+              { href: "/return-policy", label: t("nav.returnPolicy") },
+              { href: "/terms", label: t("nav.terms") },
+              { href: "/privacy", label: t("nav.privacy") },
+              { href: "/admin", label: t("admin.title") },
             ].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className={linkClass}>
@@ -79,11 +86,20 @@ export default function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <button
+                type="button"
+                onClick={openConsentPreferences}
+                className={linkClass}
+              >
+                {t("consent.cookieSettings")}
+              </button>
+            </li>
           </ul>
         </div>
 
         <div className="space-y-4 lg:col-span-3">
-          <h3 className="text-base font-bold text-white">যোগাযোগ</h3>
+          <h3 className="text-base font-bold text-white">{t("nav.contact")}</h3>
           <ul className="space-y-3 text-base leading-relaxed text-white/70">
             <li className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">

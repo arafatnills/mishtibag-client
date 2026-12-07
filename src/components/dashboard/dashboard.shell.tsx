@@ -1,11 +1,19 @@
 "use client";
 
+import { ExternalLink, LogOut, UserCog } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { LanguageToggle } from "@/components/shared/LanguageToggle";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { useLogout } from "@/hooks";
+import { useTranslation } from "@/lib/i18n";
 import type { UserRole } from "@/types";
 import { DynamicBreadcrumb } from "./DynamicBreadcrumb";
 import { DashboardSidebar } from "./dashboard.sidebar";
@@ -16,23 +24,78 @@ type PageProps = {
 };
 
 export default function DashboardShell({ children, role }: PageProps) {
+  const router = useRouter();
+  const { mutate: logout, isPending } = useLogout();
+  const { t } = useTranslation();
+
+  const handleLogout = () => {
+    logout(undefined, {
+      onSuccess: () => {
+        toast.success(t("common.logoutSuccess"));
+        router.replace("/admin/login");
+      },
+    });
+  };
+
   return (
     <SidebarProvider>
       <DashboardSidebar role={role} />
-      <SidebarInset className="bg-[#FDFBF7]">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-white/90 px-4 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
-          <div className="flex items-center gap-2">
-            <SidebarTrigger className="-ml-1" />
+      <SidebarInset className="min-w-0 bg-[#FDFBF7]">
+        <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-white/95 px-3 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <SidebarTrigger
+              className="-ml-0.5 size-11 sm:size-8"
+              aria-label={t("admin.toggleSidebar")}
+            />
             <Separator
               orientation="vertical"
-              className="mr-2 data-[orientation=vertical]:h-4"
+              className="mr-1 data-[orientation=vertical]:h-4"
             />
-            <DynamicBreadcrumb />
+            <div className="min-w-0 truncate">
+              <DynamicBreadcrumb />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <LanguageToggle />
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="hidden sm:inline-flex"
+            >
+              <Link href="/" target="_blank">
+                <ExternalLink className="size-3.5" />
+                <span>{t("common.store")}</span>
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              aria-label={t("admin.nav.account")}
+              title={t("admin.nav.account")}
+            >
+              <Link href="/admin/account">
+                <UserCog className="size-4" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={isPending}
+              onClick={handleLogout}
+              aria-label={t("common.logout")}
+              title={t("common.logout")}
+              className="text-primary hover:bg-brand-red-tint hover:text-primary"
+            >
+              <LogOut className="size-4" />
+            </Button>
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
           {children}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

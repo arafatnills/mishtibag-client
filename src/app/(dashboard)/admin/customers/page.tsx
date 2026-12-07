@@ -1,9 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Eye, Search } from "lucide-react";
-import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Eye, RotateCcw, Search, Users } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { getAdminCustomerOrders, getAdminCustomers } from "@/api";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import {
+  AdminFilterChips,
+  type FilterChip,
+} from "@/components/admin/AdminFilterChips";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminPagination } from "@/components/admin/AdminPagination";
+import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -21,122 +36,257 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBDT, ORDER_STATUS_LABELS, toBanglaDigits } from "@/lib/format";
+import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
+import { ORDER_STATUS_LABELS } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 
-export default function AdminCustomersPage() {
-  const [search, setSearch] = useState("");
+const SORT_OPTS = ["lastOrderAt", "totalSpent", "totalOrders"] as const;
+
+function AdminCustomersContent() {
+  const { t, formatPrice, formatNumber, formatDate, orderStatusLabel } =
+    useTranslation();
+  const { getParam, getEnumParam, getNumParam, setParams, clearParams } =
+    useUrlFilters();
+
+  const urlSearch = getParam("search", "");
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const debouncedSearch = useDebouncedValue(searchInput, 400);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) {
+      setParams({ search: debouncedSearch });
+    }
+  }, [debouncedSearch, urlSearch, setParams]);
+
+  const sortBy = getEnumParam<"lastOrderAt" | "totalSpent" | "totalOrders">(
+    "sortBy",
+    SORT_OPTS,
+    "lastOrderAt",
+  );
+  const page = getNumParam("page", 1, 1, 1000);
+  const limit = getNumParam("limit", 20, 5, 100);
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-customers", search],
+    queryKey: ["admin-customers", { page, limit, search: urlSearch, sortBy }],
     queryFn: () =>
-      getAdminCustomers({ search: search.trim() || undefined, limit: 50 }),
+      getAdminCustomers({
+        page,
+        limit,
+        search: urlSearch.trim() || undefined,
+        sortBy,
+        sortOrder: "desc",
+      }),
+    placeholderData: keepPreviousData,
   });
 
   const { data: ordersRes } = useQuery({
     queryKey: ["admin-customer-orders", selectedPhone],
-    queryFn: () => getAdminCustomerOrders(selectedPhone!),
+    queryFn: () => getAdminCustomerOrders(selectedPhone as string),
     enabled: Boolean(selectedPhone),
   });
 
   const customers = data?.data || [];
+  const meta = data?.meta;
   const customerOrders = ordersRes?.data || [];
 
+  const resetFilters = () => {
+    setSearchInput("");
+    clearParams();
+  };
+
+  const chips: FilterChip[] = [];
+  if (urlSearch) {
+    chips.push({
+      key: "search",
+      label: `"${urlSearch}"`,
+      onRemove: () => {
+        setSearchInput("");
+        setParams({ search: "" });
+      },
+    });
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-subtitle text-foreground">গ্রাহক তালিকা</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            অর্ডার থেকে স্বয়ংক্রিয়ভাবে সংগৃহীত গ্রাহকদের তালিকা
-          </p>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("admin.customers.title")}
+        description={t("admin.customers.subtitle")}
+      />
+
+      <div className="space-y-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
+            <Input
+              placeholder={t("admin.customers.searchPlaceholder")}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="pr-10"
+            />
+            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          </div>
+
+          <Select
+            value={sortBy}
+            onValueChange={(v) =>
+              setParams({ sortBy: v }, { defaults: { sortBy: "lastOrderAt" } })
+            }
+          >
+            <SelectTrigger className="w-full sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="lastOrderAt">{t("common.newest")}</SelectItem>
+              <SelectItem value="totalSpent">{t("common.total")}</SelectItem>
+              <SelectItem value="totalOrders">
+                {t("admin.nav.orders")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <div className="relative w-64">
-          <Input
-            placeholder="নাম, ফোন বা জেলা খুঁজুন..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pr-8 rounded-xl bg-white"
-          />
-          <Search className="h-4 w-4 text-muted-foreground absolute right-2.5 top-2.5" />
-        </div>
+        <AdminFilterChips chips={chips} onClearAll={resetFilters} />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>নাম</TableHead>
-              <TableHead>ফোন</TableHead>
-              <TableHead>ঠিকানা</TableHead>
-              <TableHead>মোট অর্ডার</TableHead>
-              <TableHead>মোট খরচ</TableHead>
-              <TableHead className="text-right">ইতিহাস</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-8">
-                  লোড হচ্ছে...
-                </TableCell>
-              </TableRow>
-            ) : customers.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center py-8 text-muted-foreground"
-                >
-                  কোনো গ্রাহক পাওয়া যায়নি।
-                </TableCell>
-              </TableRow>
-            ) : (
-              customers.map((c) => (
-                <TableRow key={c.phone}>
-                  <TableCell className="font-bold">{c.customerName}</TableCell>
-                  <TableCell>{c.phone}</TableCell>
-                  <TableCell>
+      {isLoading && customers.length === 0 ? (
+        <AdminTableSkeleton rows={5} />
+      ) : customers.length === 0 ? (
+        <AdminEmptyState
+          icon={Users}
+          title={t("common.noData")}
+          description={t("admin.orders.emptyDesc")}
+          action={
+            urlSearch && (
+              <Button variant="outline" onClick={resetFilters}>
+                <RotateCcw className="size-4" />
+                {t("common.reset")}
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          {/* Mobile Cards */}
+          <div className="space-y-3 md:hidden">
+            {customers.map((c) => (
+              <div
+                key={c.phone}
+                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold">{c.customerName}</p>
+                    <p className="text-xs text-muted-foreground">{c.phone}</p>
+                  </div>
+                  <p className="shrink-0 font-extrabold text-primary">
+                    {formatPrice(c.totalSpent)}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>
                     {c.thanaName}, {c.districtName}
-                  </TableCell>
-                  <TableCell>{toBanglaDigits(c.totalOrders)}টি</TableCell>
-                  <TableCell className="font-bold text-primary">
-                    {formatBDT(c.totalSpent)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setSelectedPhone(c.phone)}
-                      className="gap-1 rounded-xl"
-                    >
-                      <Eye className="h-3.5 w-3.5" /> অর্ডার দেখুন
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  </span>
+                  <span>
+                    {t("admin.dashboard.ordersCount", {
+                      count: formatNumber(c.totalOrders),
+                    })}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedPhone(c.phone)}
+                  className="w-full gap-1.5"
+                >
+                  <Eye className="size-4" />
+                  {t("admin.customers.viewOrders")}
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead>{t("admin.orders.col.customer")}</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>{t("admin.orders.col.location")}</TableHead>
+                    <TableHead>{t("admin.nav.orders")}</TableHead>
+                    <TableHead>{t("common.total")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("common.actions")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {customers.map((c) => (
+                    <TableRow key={c.phone} className="hover:bg-muted/30">
+                      <TableCell className="font-bold">
+                        {c.customerName}
+                      </TableCell>
+                      <TableCell>{c.phone}</TableCell>
+                      <TableCell>
+                        {c.thanaName}, {c.districtName}
+                      </TableCell>
+                      <TableCell>{formatNumber(c.totalOrders)}</TableCell>
+                      <TableCell className="font-bold text-primary">
+                        {formatPrice(c.totalSpent)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedPhone(c.phone)}
+                          className="gap-1.5 rounded-xl"
+                        >
+                          <Eye className="size-3.5" />{" "}
+                          {t("admin.customers.viewOrders")}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </>
+      )}
+
+      <AdminPagination
+        page={meta?.page ?? page}
+        totalPages={meta?.totalPages ?? 1}
+        limit={limit}
+        onPageChange={(nextPage) => setParams({ page: nextPage })}
+        onLimitChange={(nextLimit) =>
+          setParams({ limit: nextLimit, page: 1 }, { defaults: { limit: 20 } })
+        }
+      />
 
       <Dialog
         open={Boolean(selectedPhone)}
         onOpenChange={(o) => !o && setSelectedPhone(null)}
       >
-        <DialogContent className="bg-white max-w-xl">
+        <DialogContent className="bg-white sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>গ্রাহকের অর্ডারসমূহ ({selectedPhone})</DialogTitle>
+            <DialogTitle>
+              {t("admin.nav.orders")} ({selectedPhone})
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 max-h-96 overflow-y-auto">
+          <div className="space-y-3">
             {customerOrders.map((o) => (
               <div
                 key={o.id}
-                className="rounded-xl border border-border p-3 flex justify-between items-center text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
               >
                 <div>
                   <p className="font-bold text-primary">{o.orderNumber}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(o.createdAt).toLocaleDateString("bn-BD")}
+                    {formatDate(o.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -144,9 +294,9 @@ export default function AdminCustomersPage() {
                     variant="plain"
                     className={ORDER_STATUS_LABELS[o.orderStatus].color}
                   >
-                    {ORDER_STATUS_LABELS[o.orderStatus].bn}
+                    {orderStatusLabel(o.orderStatus)}
                   </Badge>
-                  <span className="font-bold">{formatBDT(o.grandTotal)}</span>
+                  <span className="font-bold">{formatPrice(o.grandTotal)}</span>
                 </div>
               </div>
             ))}
@@ -154,5 +304,13 @@ export default function AdminCustomersPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminCustomersPage() {
+  return (
+    <Suspense fallback={<AdminTableSkeleton rows={5} />}>
+      <AdminCustomersContent />
+    </Suspense>
   );
 }

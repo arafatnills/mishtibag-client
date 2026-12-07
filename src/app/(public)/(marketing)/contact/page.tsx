@@ -77,7 +77,7 @@ export default function ContactPage() {
             ].map((c) => (
               <div
                 key={c.title}
-                className="flex items-center gap-4 rounded-2xl border border-border bg-muted p-4 shadow-xs"
+                className="card-hover-lift flex items-center gap-4 rounded-2xl border border-border bg-muted p-4 shadow-xs"
               >
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm ring-1 ring-border">
                   <c.icon className="size-5" />

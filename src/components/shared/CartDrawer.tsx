@@ -3,6 +3,10 @@
 import { Gift, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import {
+  FreeDeliveryProgressHint,
+  OfferProgressBar,
+} from "@/components/shared/OfferProgressBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -14,12 +18,15 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useSiteSettings } from "@/hooks";
 import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { optimizeImageUrl } from "@/lib/imageUrl";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import type { UnitType } from "@/types";
 
 export default function CartDrawer() {
   const isOpen = useCartStore((s) => s.isOpen);
@@ -27,6 +34,8 @@ export default function CartDrawer() {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const { items, itemCount, freeItemCount, subtotal } = useCartTotals();
+  const { data: settingsRes } = useSiteSettings();
+  const freeDeliveryThreshold = settingsRes?.data?.freeDeliveryThreshold ?? 0;
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
@@ -81,9 +90,10 @@ export default function CartDrawer() {
                         className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border"
                       >
                         <Image
-                          src={item.imageUrl || "/logo.png"}
+                          src={optimizeImageUrl(item.imageUrl, 200)}
                           alt={item.nameBn}
                           fill
+                          loading="lazy"
                           sizes="80px"
                           className="object-cover"
                         />
@@ -165,6 +175,22 @@ export default function CartDrawer() {
                         </span>
                       </div>
                     )}
+
+                    <OfferProgressBar
+                      offers={item.offers}
+                      variantId={item.variantId}
+                      quantity={item.quantity}
+                      unitType={item.unitType ?? (item.unitLabel as UnitType)}
+                      variantName={item.variantName}
+                      stock={item.stock}
+                      onAddMore={(delta) =>
+                        updateQuantity(
+                          item.key,
+                          Math.round((item.quantity + delta) * 100) / 100,
+                        )
+                      }
+                      className="mt-3"
+                    />
                   </div>
                 );
               })}
@@ -172,6 +198,10 @@ export default function CartDrawer() {
 
             <SheetFooter className="gap-3 border-t border-border bg-muted p-4">
               <div className="w-full space-y-2 text-base">
+                <FreeDeliveryProgressHint
+                  subtotal={subtotal}
+                  threshold={freeDeliveryThreshold}
+                />
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>মোট মূল্য (Subtotal)</span>
                   <span className="text-lg leading-snug font-extrabold text-foreground">

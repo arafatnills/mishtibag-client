@@ -1,9 +1,8 @@
 import { ofetch } from "ofetch";
 
-const baseUrl =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "http://localhost:5000/api/v1";
+const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
 
 const TOKEN_STORAGE_KEY = "mishtibag_access_token";
 

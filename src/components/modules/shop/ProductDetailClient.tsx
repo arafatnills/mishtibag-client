@@ -3,7 +3,6 @@
 import {
   CheckCircle2,
   ChevronRight,
-  Gift,
   MapPin,
   Minus,
   Plus,
@@ -16,8 +15,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { OfferProgressBar } from "@/components/shared/OfferProgressBar";
 import ProductCard from "@/components/shared/ProductCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,8 @@ import {
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { optimizeImageUrl } from "@/lib/imageUrl";
+import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart.store";
 import type { Product, ProductVariant } from "@/types";
@@ -58,6 +60,21 @@ export default function ProductDetailClient({
     null,
   );
   const [quantity, setQuantity] = useState(1);
+  const lastViewedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!product?.id || lastViewedIdRef.current === product.id) return;
+    lastViewedIdRef.current = product.id;
+    const price = product.salePrice ?? product.basePrice;
+    trackMetaEvent("ViewContent", {
+      content_ids: [product.id],
+      content_type: "product",
+      content_name: product.nameBn,
+      contents: [{ id: product.id, quantity: 1, item_price: price }],
+      currency: "BDT",
+      value: price,
+    });
+  }, [product?.id, product?.nameBn, product?.salePrice, product?.basePrice]);
 
   useEffect(() => {
     if (product?.variants && product.variants.length > 0) {
@@ -120,7 +137,6 @@ export default function ProductDetailClient({
     selectedVariant?.id,
     quantity,
   );
-  const totalReceived = quantity + offerCalc.freeQuantity;
   const discountPercent =
     originalPrice && originalPrice > unitPrice
       ? Math.round((1 - unitPrice / originalPrice) * 100)
@@ -129,6 +145,15 @@ export default function ProductDetailClient({
   const handleAddToCart = () => {
     if (availableStock <= 0) return;
     addItem(product, selectedVariant, quantity);
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_type: "product",
+      content_name: product.nameBn,
+      contents: [{ id: product.id, quantity, item_price: unitPrice }],
+      currency: "BDT",
+      value: unitPrice * quantity,
+      num_items: quantity,
+    });
     toast.success(`${product.nameBn} কার্টে যোগ হয়েছে`);
     setCartOpen(true);
   };
@@ -136,6 +161,15 @@ export default function ProductDetailClient({
   const handleOrderNow = () => {
     if (availableStock <= 0) return;
     addItem(product, selectedVariant, quantity);
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_type: "product",
+      content_name: product.nameBn,
+      contents: [{ id: product.id, quantity, item_price: unitPrice }],
+      currency: "BDT",
+      value: unitPrice * quantity,
+      num_items: quantity,
+    });
     router.push("/checkout");
   };
 
@@ -165,7 +199,7 @@ export default function ProductDetailClient({
   );
 
   return (
-    <div className="pb-8">
+    <div className="pb-24 sm:pb-8">
       <div className="border-b border-border bg-muted">
         <nav
           aria-label="Breadcrumb"
@@ -191,7 +225,7 @@ export default function ProductDetailClient({
         <div className="space-y-3 lg:col-span-6">
           <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted shadow-soft ring-1 ring-border">
             <Image
-              src={activeImage.url}
+              src={optimizeImageUrl(activeImage.url, 900)}
               alt={product.nameBn}
               fill
               priority
@@ -213,16 +247,17 @@ export default function ProductDetailClient({
                   onClick={() => setSelectedImageIdx(idx)}
                   aria-label={`ছবি ${idx + 1}`}
                   className={cn(
-                    "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all",
+                    "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all active:scale-95",
                     idx === selectedImageIdx
                       ? "border-primary shadow-brand"
                       : "border-transparent opacity-80 ring-1 ring-border hover:opacity-100",
                   )}
                 >
                   <Image
-                    src={img.url}
+                    src={optimizeImageUrl(img.url, 200)}
                     alt={`${product.nameBn} ${idx + 1}`}
                     fill
+                    loading="lazy"
                     sizes="80px"
                     className="object-cover"
                   />
@@ -296,7 +331,7 @@ export default function ProductDetailClient({
                         setQuantity(1);
                       }}
                       className={cn(
-                        "min-h-12 rounded-xl border-2 px-4 py-2 text-left text-base leading-snug font-semibold transition-all",
+                        "min-h-12 rounded-xl border-2 px-4 py-2 text-left text-base leading-snug font-semibold transition-all active:scale-[0.98]",
                         active
                           ? "border-primary bg-brand-red-tint text-primary shadow-sm"
                           : "border-border bg-white text-foreground hover:border-primary/40",
@@ -328,48 +363,17 @@ export default function ProductDetailClient({
             </div>
 
             {offerCalc.matchedOffer && (
-              <div
-                className={cn(
-                  "flex items-start gap-3 rounded-2xl border p-4",
-                  offerCalc.freeQuantity > 0
-                    ? "border-secondary/25 bg-brand-green-tint text-secondary"
-                    : "border-brand-honey/40 bg-[#FFF8E6] text-brand-gur",
-                )}
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-                  <Gift className="size-5" />
-                </span>
-                <div className="space-y-0.5 text-base leading-relaxed">
-                  {offerCalc.freeQuantity > 0 ? (
-                    <>
-                      <p className="font-bold">
-                        অভিনন্দন! আপনি মোট {toBanglaDigits(totalReceived)}{" "}
-                        {selectedVariant ? "" : "কেজি "}পাবেন (
-                        {toBanglaDigits(offerCalc.freeQuantity)}{" "}
-                        {selectedVariant ? "টি" : "কেজি"} সম্পূর্ণ ফ্রি — ৳০)!
-                      </p>
-                      <p className="text-sm opacity-90">
-                        অফার: {offerCalc.matchedOffer.title}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-bold">
-                        {offerCalc.matchedOffer.title}
-                      </p>
-                      <p className="text-sm">
-                        আরও{" "}
-                        {toBanglaDigits(
-                          offerCalc.matchedOffer.buyQuantity - quantity,
-                        )}{" "}
-                        {selectedVariant ? "টি" : "কেজি"} যোগ করলেই{" "}
-                        {toBanglaDigits(offerCalc.matchedOffer.freeQuantity)}{" "}
-                        {selectedVariant ? "টি" : "কেজি"} ফ্রি পাবেন!
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
+              <OfferProgressBar
+                offers={product.offers}
+                variantId={selectedVariant?.id}
+                quantity={quantity}
+                unitType={product.unitType}
+                variantName={selectedVariant?.nameBn}
+                stock={availableStock}
+                onAddMore={(delta) =>
+                  setQuantity((q) => Math.min(availableStock || 1, q + delta))
+                }
+              />
             )}
           </div>
 
@@ -480,7 +484,7 @@ export default function ProductDetailClient({
       </div>
 
       {relatedProducts.length > 0 && (
-        <section className="container-page pt-12 md:pt-16">
+        <section className="cv-auto container-page pt-12 md:pt-16">
           <h2 className="text-subtitle mb-6 text-foreground">
             একই ক্যাটাগরির আরও পণ্য
           </h2>
@@ -493,7 +497,7 @@ export default function ProductDetailClient({
       )}
 
       {/* Sticky mobile add-to-cart bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(31_26_23/0.2)] backdrop-blur sm:hidden">
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(31_26_23/0.2)] sm:hidden">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 leading-snug">
             <p className="text-xs text-muted-foreground">মোট মূল্য</p>

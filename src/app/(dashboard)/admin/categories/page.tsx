@@ -1,9 +1,14 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit, Plus, Trash2 } from "lucide-react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { Edit, FolderTree, Plus, Search, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createCategory,
@@ -11,6 +16,9 @@ import {
   getAdminCategories,
   updateCategory,
 } from "@/api";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +39,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -41,12 +56,39 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { toBanglaDigits } from "@/lib/format";
+import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
+import { toNullableString, toOptionalString } from "@/lib/formHelpers";
+import { useTranslation } from "@/lib/i18n";
 import type { Category } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
-export default function AdminCategoriesPage() {
+const STATUS_OPTS = ["", "active", "inactive"] as const;
+
+function AdminCategoriesContent() {
   const qc = useQueryClient();
+  const { t, pick, formatNumber } = useTranslation();
+  const { getParam, getEnumParam, setParams } = useUrlFilters();
+
+  const urlSearch = getParam("search", "");
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const debouncedSearch = useDebouncedValue(searchInput, 400);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) {
+      setParams({ search: debouncedSearch });
+    }
+  }, [debouncedSearch, urlSearch, setParams]);
+
+  const status = getEnumParam<"active" | "inactive" | "">(
+    "status",
+    STATUS_OPTS,
+    "",
+  );
+
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
@@ -59,9 +101,14 @@ export default function AdminCategoriesPage() {
   const [isActive, setIsActive] = useState(true);
   const [file, setFile] = useState<File | null>(null);
 
-  const { data } = useQuery({
-    queryKey: ["admin-categories"],
-    queryFn: getAdminCategories,
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-categories", { search: urlSearch, status }],
+    queryFn: () =>
+      getAdminCategories({
+        search: urlSearch.trim() || undefined,
+        status,
+      }),
+    placeholderData: keepPreviousData,
   });
   const categories = data?.data || [];
 
@@ -83,10 +130,10 @@ export default function AdminCategoriesPage() {
       fd.append(
         "data",
         JSON.stringify({
-          nameBn,
-          nameEn,
-          slug: slug || undefined,
-          description: description || undefined,
+          nameBn: nameBn.trim(),
+          nameEn: nameEn.trim(),
+          slug: toOptionalString(slug),
+          description: toNullableString(description),
           sortOrder: Number(sortOrder) || 0,
           isActive,
         }),
@@ -95,7 +142,7 @@ export default function AdminCategoriesPage() {
       return editing ? updateCategory(editing.id, fd) : createCategory(fd);
     },
     onSuccess: () => {
-      toast.success(editing ? "ক্যাটাগরি আপডেট হয়েছে" : "ক্যাটাগরি তৈরি হয়েছে");
+      toast.success(t("common.save"));
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       setOpen(false);
     },
@@ -105,7 +152,7 @@ export default function AdminCategoriesPage() {
   const { mutate: remove } = useMutation({
     mutationFn: deleteCategory,
     onSuccess: () => {
-      toast.success("ক্যাটাগরি মুছে ফেলা হয়েছে");
+      toast.success(t("common.delete"));
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       setDeleteTarget(null);
     },
@@ -113,80 +160,201 @@ export default function AdminCategoriesPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-subtitle text-foreground">ক্যাটাগরি ব্যবস্থাপনা</h1>
-        <Button
-          onClick={() => openForm()}
-          className="rounded-xl bg-primary hover:bg-brand-red-dark text-white gap-2"
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("admin.categories.title")}
+        description={t("admin.categories.subtitle")}
+        actions={
+          <Button onClick={() => openForm()} className="w-full gap-2 sm:w-auto">
+            <Plus className="size-4" />
+            {t("admin.categories.addNew")}
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="relative w-full sm:max-w-sm">
+          <Input
+            placeholder={t("common.search")}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="pr-10"
+          />
+          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
+        <Select
+          value={status || "ALL"}
+          onValueChange={(v) => setParams({ status: v === "ALL" ? "" : v })}
         >
-          <Plus className="h-4 w-4" />
-          নতুন ক্যাটাগরি
-        </Button>
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">{t("common.all")}</SelectItem>
+            <SelectItem value="active">{t("common.active")}</SelectItem>
+            <SelectItem value="inactive">{t("common.inactive")}</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ক্যাটাগরি</TableHead>
-              <TableHead>স্লাগ</TableHead>
-              <TableHead>পণ্য সংখ্যা</TableHead>
-              <TableHead>স্ট্যাটাস</TableHead>
-              <TableHead className="text-right">অ্যাকশন</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      {isLoading && categories.length === 0 ? (
+        <AdminTableSkeleton rows={4} />
+      ) : categories.length === 0 ? (
+        <AdminEmptyState
+          icon={FolderTree}
+          title={t("admin.categories.emptyTitle")}
+          description={t("admin.categories.emptyDesc")}
+          action={
+            <Button onClick={() => openForm()} className="gap-2">
+              <Plus className="size-4" />
+              {t("admin.categories.addNew")}
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <div className="space-y-3 md:hidden">
             {categories.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell className="flex items-center gap-3">
-                  <div className="relative h-10 w-10 rounded-lg overflow-hidden border border-border">
+              <div
+                key={c.id}
+                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border">
                     <Image
                       src={c.imageUrl || "/logo.png"}
-                      alt={c.nameBn}
+                      alt={pick(c.nameBn, c.nameEn)}
                       fill
                       className="object-cover"
                     />
                   </div>
-                  <div>
-                    <p className="font-bold">{c.nameBn}</p>
-                    <p className="text-xs text-muted-foreground">{c.nameEn}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold">
+                      {pick(c.nameBn, c.nameEn)}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {c.nameEn} · {c.slug}
+                    </p>
                   </div>
-                </TableCell>
-                <TableCell className="font-mono text-xs">{c.slug}</TableCell>
-                <TableCell>{toBanglaDigits(c._count?.products || 0)}</TableCell>
-                <TableCell>
                   <Badge variant={c.isActive ? "default" : "secondary"}>
-                    {c.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                    {c.isActive ? t("common.active") : t("common.inactive")}
                   </Badge>
-                </TableCell>
-                <TableCell className="text-right space-x-2">
+                </div>
+                <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+                  <span>
+                    {t("admin.nav.products")}:{" "}
+                    {formatNumber(c._count?.products || 0)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <Button
-                    size="icon-sm"
                     variant="outline"
                     onClick={() => openForm(c)}
+                    className="w-full gap-1.5"
                   >
-                    <Edit className="h-3.5 w-3.5" />
+                    <Edit className="size-4" />
+                    {t("common.edit")}
                   </Button>
                   <Button
-                    size="icon-sm"
                     variant="outline"
                     onClick={() => setDeleteTarget(c)}
-                    className="text-primary"
+                    className="w-full gap-1.5 text-primary hover:bg-brand-red-tint"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="size-4" />
+                    {t("common.delete")}
                   </Button>
-                </TableCell>
-              </TableRow>
+                </div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
-      </div>
+          </div>
+
+          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead>{t("admin.nav.categories")}</TableHead>
+                    <TableHead>Slug</TableHead>
+                    <TableHead>{t("admin.nav.products")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("common.actions")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categories.map((c) => (
+                    <TableRow
+                      key={c.id}
+                      className="transition-colors hover:bg-muted/30"
+                    >
+                      <TableCell className="flex items-center gap-3">
+                        <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
+                          <Image
+                            src={c.imageUrl || "/logo.png"}
+                            alt={pick(c.nameBn, c.nameEn)}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div>
+                          <p className="font-bold">
+                            {pick(c.nameBn, c.nameEn)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {c.nameEn}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {c.slug}
+                      </TableCell>
+                      <TableCell>
+                        {formatNumber(c._count?.products || 0)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={c.isActive ? "default" : "secondary"}>
+                          {c.isActive
+                            ? t("common.active")
+                            : t("common.inactive")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="space-x-2 text-right">
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          onClick={() => openForm(c)}
+                          aria-label={`${c.nameBn} ${t("common.edit")}`}
+                        >
+                          <Edit className="size-3.5" />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          onClick={() => setDeleteTarget(c)}
+                          aria-label={`${c.nameBn} ${t("common.delete")}`}
+                          className="text-primary hover:bg-brand-red-tint"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-white">
+        <DialogContent className="bg-white sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "ক্যাটাগরি সম্পাদনা" : "নতুন ক্যাটাগরি"}</DialogTitle>
+            <DialogTitle>
+              {editing
+                ? t("admin.categories.editTitle")
+                : t("admin.categories.createTitle")}
+            </DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -195,17 +363,17 @@ export default function AdminCategoriesPage() {
             }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>বাংলা নাম *</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.nameBn")}</Label>
                 <Input
                   value={nameBn}
                   onChange={(e) => setNameBn(e.target.value)}
                   required
                 />
               </div>
-              <div className="space-y-1">
-                <Label>ইংরেজি নাম *</Label>
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.nameEn")}</Label>
                 <Input
                   value={nameEn}
                   onChange={(e) => setNameEn(e.target.value)}
@@ -213,12 +381,12 @@ export default function AdminCategoriesPage() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>স্লাগ</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Slug</Label>
                 <Input value={slug} onChange={(e) => setSlug(e.target.value)} />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label>Sort Order</Label>
                 <Input
                   type="number"
@@ -227,15 +395,15 @@ export default function AdminCategoriesPage() {
                 />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>বিবরণ</Label>
+            <div className="space-y-1.5">
+              <Label>{t("admin.products.desc")}</Label>
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
-            <div className="space-y-1">
-              <Label>ছবি আপলোড</Label>
+            <div className="space-y-1.5">
+              <Label>Image</Label>
               <Input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -244,14 +412,10 @@ export default function AdminCategoriesPage() {
             </div>
             <div className="flex items-center gap-2">
               <Switch checked={isActive} onCheckedChange={setIsActive} />
-              <Label>সক্রিয়</Label>
+              <Label>{t("common.active")}</Label>
             </div>
-            <Button
-              type="submit"
-              disabled={isPending}
-              className="w-full bg-primary hover:bg-brand-red-dark text-white"
-            >
-              {isPending ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+            <Button type="submit" disabled={isPending} className="w-full">
+              {isPending ? t("common.saving") : t("common.save")}
             </Button>
           </form>
         </DialogContent>
@@ -263,22 +427,34 @@ export default function AdminCategoriesPage() {
       >
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
-            <AlertDialogTitle>ক্যাটাগরি মুছে ফেলতে চান?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("admin.categories.deleteTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              “{deleteTarget?.nameBn}” মুছে ফেলা হবে।
+              {t("admin.categories.deleteDesc", {
+                name: pick(deleteTarget?.nameBn, deleteTarget?.nameEn),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && remove(deleteTarget.id)}
               className="bg-[#BB020E] text-white"
             >
-              মুছে ফেলুন
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+export default function AdminCategoriesPage() {
+  return (
+    <Suspense fallback={<AdminTableSkeleton rows={4} />}>
+      <AdminCategoriesContent />
+    </Suspense>
   );
 }

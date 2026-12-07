@@ -12,15 +12,32 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
+import { useTranslation } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n/bn";
+
+const ADMIN_TITLE_KEYS: Record<string, TranslationKey> = {
+  "/admin": "admin.nav.dashboard",
+  "/admin/orders": "admin.nav.orders",
+  "/admin/products": "admin.nav.products",
+  "/admin/categories": "admin.nav.categories",
+  "/admin/offers": "admin.nav.offers",
+  "/admin/delivery": "admin.nav.delivery",
+  "/admin/settings": "admin.nav.settings",
+  "/admin/engagement": "admin.nav.engagement",
+  "/admin/customers": "admin.nav.customers",
+  "/admin/account": "admin.nav.account",
+};
+
 export function DynamicBreadcrumb() {
   const pathname = usePathname();
+  const { t } = useTranslation();
 
   // Split path into segments and remove empty strings
-  // e.g., "/patient/bookings/overview" -> ["patient", "bookings", "overview"]
   const segments = pathname.split("/").filter(Boolean);
 
-  // Helper to format words (e.g., "approve-doctor" -> "Approve Doctor")
-  const formatSegment = (str: string) => {
+  const formatSegment = (str: string, href: string) => {
+    const key = ADMIN_TITLE_KEYS[href];
+    if (key) return t(key);
     return str
       .replace(/-/g, " ")
       .replace(/\b\w/g, (char) => char.toUpperCase());
@@ -29,27 +46,29 @@ export function DynamicBreadcrumb() {
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        {/* Optional: Add a static Home link if desired, or skip directly to segments */}
         <BreadcrumbItem className="hidden md:block">
           <BreadcrumbLink asChild>
-            <Link href="/">Home</Link>
+            <Link href="/admin">{t("admin.title")}</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
 
         {segments.map((segment, index) => {
+          if (segment === "admin" && segments.length > 1) return null;
           const isLast = index === segments.length - 1;
-          // Construct the full URL up to the current segment
           const href = `/${segments.slice(0, index + 1).join("/")}`;
+          const label = formatSegment(segment, href);
 
           return (
             <React.Fragment key={href}>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className={!isLast ? "hidden md:block" : ""}>
                 {isLast ? (
-                  <BreadcrumbPage>{formatSegment(segment)}</BreadcrumbPage>
+                  <BreadcrumbPage className="font-semibold text-foreground">
+                    {label}
+                  </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
-                    <Link href={href}>{formatSegment(segment)}</Link>
+                    <Link href={href}>{label}</Link>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>

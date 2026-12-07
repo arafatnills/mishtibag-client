@@ -28,9 +28,15 @@ export default function PageHero({
         className,
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-70" />
-      <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand-honey/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-60" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(242_165_22/0.18)_0%,transparent_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(187_2_14/0.09)_0%,transparent_70%)]"
+      />
       <div className="container-page relative py-10 md:py-14">
         {crumbs && crumbs.length > 0 && (
           <nav

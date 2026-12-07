@@ -64,12 +64,12 @@ export default function AboutPage() {
               icon: Truck,
               title: "সারা বাংলাদেশে হোম ডেলিভারি",
               desc: "৬৪ জেলার প্রতিটি থানায় নিরাপদ প্যাকেজিংয়ে ক্যাশ অন ডেলিভারি ও বিকাশ সুবিধা।",
-              bg: "bg-[#FFF1D6] text-brand-gur",
+              bg: "bg-brand-mango-tint text-brand-gur",
             },
           ].map((item) => (
             <div
               key={item.title}
-              className="space-y-3 rounded-3xl border border-border bg-white p-6 shadow-soft"
+              className="card-hover-lift space-y-3 rounded-3xl border border-border bg-white p-6 shadow-soft"
             >
               <span
                 className={`flex size-12 items-center justify-center rounded-2xl ${item.bg}`}

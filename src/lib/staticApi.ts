@@ -8,12 +8,12 @@ import type {
   Testimonial,
 } from "@/types";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "http://localhost:5000/api/v1";
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
 
 async function fetchStaticJson<T>(path: string): Promise<T | null> {
+  if (!BASE_URL) return null;
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
       cache: "force-cache",

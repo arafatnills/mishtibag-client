@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import PageHero from "@/components/shared/PageHero";
 import ProductCard from "@/components/shared/ProductCard";
@@ -35,31 +34,61 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicCategories, usePublicProducts } from "@/hooks";
+import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { toBanglaDigits } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
+import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
 
 function ShopContent() {
-  const searchParams = useSearchParams();
-  const initialSearch = searchParams.get("search") || "";
-  const initialCategory = searchParams.get("category") || "";
+  const { t, pick } = useTranslation();
+  const { getParam, getEnumParam, getNumParam, setParams, clearParams } =
+    useUrlFilters();
 
-  const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState(initialCategory);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [inStock, setInStock] = useState(false);
-  const [hasOffer, setHasOffer] = useState(false);
-  const [sort, setSort] = useState<
-    "newest" | "price_asc" | "price_desc" | "popular"
-  >("newest");
-  const [page, setPage] = useState(1);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const urlSearch = getParam("search", "");
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const debouncedSearch = useDebouncedValue(searchInput, 400);
 
   useEffect(() => {
-    setSearch(searchParams.get("search") || "");
-    setCategory(searchParams.get("category") || "");
-    setPage(1);
-  }, [searchParams]);
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) {
+      const trimmed = debouncedSearch.trim();
+      if (trimmed) {
+        trackMetaEvent("Search", { search_string: trimmed });
+      }
+      setParams({ search: debouncedSearch });
+    }
+  }, [debouncedSearch, urlSearch, setParams]);
+
+  const category = getParam("category", "");
+  const minPrice = getParam("minPrice", "");
+  const maxPrice = getParam("maxPrice", "");
+  const inStock = getParam("inStock", "") === "true";
+  const hasOffer = getParam("hasOffer", "") === "true";
+  const sort = getEnumParam<"newest" | "price_asc" | "price_desc" | "popular">(
+    "sort",
+    ["newest", "price_asc", "price_desc", "popular"],
+    "newest",
+  );
+  const page = getNumParam("page", 1, 1, 1000);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const search = urlSearch;
+  const setSearch = (v: string) => setSearchInput(v);
+  const setCategory = (v: string) => setParams({ category: v });
+  const setMinPrice = (v: string) => setParams({ minPrice: v });
+  const setMaxPrice = (v: string) => setParams({ maxPrice: v });
+  const setInStock = (v: boolean) => setParams({ inStock: v ? "true" : "" });
+  const setHasOffer = (v: boolean) => setParams({ hasOffer: v ? "true" : "" });
+  const setSort = (v: "newest" | "price_asc" | "price_desc" | "popular") =>
+    setParams({ sort: v }, { defaults: { sort: "newest" } });
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const val = typeof next === "function" ? next(page) : next;
+    setParams({ page: val });
+  };
 
   const { data: categoriesRes } = usePublicCategories();
   const categories = categoriesRes?.data || [];
@@ -86,23 +115,22 @@ function ShopContent() {
     (hasOffer ? 1 : 0);
 
   const clearFilters = () => {
-    setSearch("");
-    setCategory("");
-    setMinPrice("");
-    setMaxPrice("");
-    setInStock(false);
-    setHasOffer(false);
-    setSort("newest");
-    setPage(1);
+    setSearchInput("");
+    clearParams();
   };
 
   const filterFields = (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Label className="text-sm font-bold">ক্যাটাগরি</Label>
+        <Label className="text-sm font-bold">{t("admin.nav.categories")}</Label>
         <div className="flex flex-col gap-1.5">
           {[
-            { id: "all", slug: "", nameBn: "সব ক্যাটাগরি", nameEn: "" },
+            {
+              id: "all",
+              slug: "",
+              nameBn: t("shop.allCategories"),
+              nameEn: "",
+            },
             ...categories,
           ].map((cat) => (
             <button
@@ -110,7 +138,6 @@ function ShopContent() {
               type="button"
               onClick={() => {
                 setCategory(cat.slug);
-                setPage(1);
               }}
               className={cn(
                 "rounded-xl px-3.5 py-2.5 text-left text-base leading-relaxed font-medium transition-colors",
@@ -119,8 +146,7 @@ function ShopContent() {
                   : "bg-white text-foreground ring-1 ring-border hover:bg-brand-red-tint hover:text-primary",
               )}
             >
-              {cat.nameBn}
-              {cat.nameEn ? ` (${cat.nameEn})` : ""}
+              {pick(cat.nameBn, cat.nameEn)}
             </button>
           ))}
         </div>
@@ -201,13 +227,10 @@ function ShopContent() {
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="পণ্যের নাম লিখে খুঁজুন..."
-                aria-label="পণ্য খুঁজুন"
+                value={searchInput}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("shop.searchPlaceholder")}
+                aria-label={t("shop.searchPlaceholder")}
                 className="pl-10"
               />
             </div>
@@ -321,9 +344,9 @@ function ShopContent() {
             )}
             {isLoading ? (
               <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, i) => (
+                {["sk1", "sk2", "sk3", "sk4", "sk5", "sk6"].map((skKey) => (
                   <div
-                    key={`sk-${i}`}
+                    key={skKey}
                     className="space-y-3 rounded-2xl border border-border bg-white p-3"
                   >
                     <Skeleton className="aspect-square w-full" />

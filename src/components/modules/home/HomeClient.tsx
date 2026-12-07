@@ -35,7 +35,9 @@ import {
   usePublicTestimonials,
   useSiteSettings,
 } from "@/hooks";
-import { formatBDT, toBanglaDigits } from "@/lib/format";
+import { useReveal } from "@/hooks/useReveal";
+import { useTranslation } from "@/lib/i18n";
+import { optimizeImageUrl } from "@/lib/imageUrl";
 import type {
   Banner,
   Category,
@@ -115,6 +117,9 @@ export default function HomeClient({
   const setting = settingRes?.data || initialSetting;
 
   const [slide, setSlide] = useState(0);
+  const { pick, formatPrice, formatNumber } = useTranslation();
+  const featuredReveal = useReveal<HTMLElement>();
+  const whyReveal = useReveal<HTMLElement>();
 
   useEffect(() => {
     if (banners.length <= 1) return;
@@ -131,9 +136,15 @@ export default function HomeClient({
     <div className="overflow-x-clip">
       {/* HERO */}
       <section className="relative overflow-hidden bg-muted">
-        <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-60" />
-        <div className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-brand-honey/25 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 -bottom-32 size-[28rem] rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-55" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-[radial-gradient(circle,rgb(242_165_22/0.22)_0%,transparent_70%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -bottom-32 size-[28rem] rounded-full bg-[radial-gradient(circle,rgb(187_2_14/0.09)_0%,transparent_70%)]"
+        />
 
         <div className="container-page relative grid items-center gap-10 py-10 md:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
           <div className="animate-fade-up space-y-6 lg:col-span-6">
@@ -142,17 +153,20 @@ export default function HomeClient({
               Pure Goodness, Naturally Yours
             </span>
             <h1 className="text-hero text-foreground">
-              {currentBanner?.title ||
+              {pick(currentBanner?.title, currentBanner?.titleEn) ||
                 "খাঁটি আম, খেজুরের গুড় ও মধু — সরাসরি আপনার ঘরে"}
             </h1>
             <p className="max-w-xl text-lead text-muted-foreground">
-              {currentBanner?.subtitle ||
+              {pick(currentBanner?.subtitle, currentBanner?.subtitleEn) ||
                 "বাগান ও উৎস থেকে সরাসরি সংগ্রহ করা ১০০% ভেজালমুক্ত পণ্য — সারা বাংলাদেশে হোম ডেলিভারি।"}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Button asChild size="lg">
                 <Link href={currentBanner?.link || "/shop"}>
-                  {currentBanner?.buttonText || "এখনই অর্ডার করুন"}
+                  {pick(
+                    currentBanner?.buttonText,
+                    currentBanner?.buttonTextEn,
+                  ) || "এখনই অর্ডার করুন"}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -171,18 +185,18 @@ export default function HomeClient({
           </div>
 
           <div className="animate-fade-in relative lg:col-span-6">
-            <div className="relative mx-auto aspect-[4/3] w-full max-w-2xl">
+            <div className="hero-float-desktop relative mx-auto aspect-[4/3] w-full max-w-2xl">
               <div className="absolute inset-2 rotate-3 rounded-[2rem] bg-brand-mango/30" />
               <div className="absolute inset-0 overflow-hidden rounded-[2rem] bg-white shadow-lift ring-1 ring-border">
                 {banners.map((b, idx) => (
                   <Image
                     key={b.id}
-                    src={b.imageUrl}
-                    alt={b.title}
+                    src={optimizeImageUrl(b.imageUrl, 900)}
+                    alt={pick(b.title, b.titleEn)}
                     fill
                     priority={idx === 0}
                     sizes="(min-width: 1024px) 50vw, 100vw"
-                    className={`object-cover transition-opacity duration-700 ${
+                    className={`object-cover transition-opacity duration-500 ${
                       idx === slide ? "opacity-100" : "opacity-0"
                     }`}
                   />
@@ -250,7 +264,7 @@ export default function HomeClient({
       </section>
 
       {/* CATEGORIES */}
-      <section className="container-page section-y">
+      <section className="cv-auto container-page section-y">
         <SectionHeading
           eyebrow="আমাদের ক্যাটাগরি"
           title="প্রকৃতির সেরা ৩ উপহার"
@@ -263,25 +277,26 @@ export default function HomeClient({
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="group relative isolate block aspect-[16/8] overflow-hidden rounded-3xl bg-muted shadow-soft ring-1 ring-border transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:aspect-[4/5]"
+              className="card-hover-lift group relative isolate block aspect-[16/8] overflow-hidden rounded-3xl bg-muted shadow-soft ring-1 ring-border sm:aspect-[4/5]"
             >
               <Image
-                src={cat.imageUrl || "/logo.png"}
-                alt={cat.nameBn}
+                src={optimizeImageUrl(cat.imageUrl, 600)}
+                alt={pick(cat.nameBn, cat.nameEn)}
                 fill
+                loading="lazy"
                 sizes="(min-width: 640px) 33vw, 100vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-110"
+                className="card-img-zoom object-cover"
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
                 <div className="space-y-1.5">
                   <h3 className="text-2xl leading-snug font-extrabold text-white">
-                    {cat.nameBn}
+                    {pick(cat.nameBn, cat.nameEn)}
                   </h3>
                   <p className="text-sm leading-relaxed text-white/80">
                     {cat.nameEn}
                     {cat._count
-                      ? ` · ${toBanglaDigits(cat._count.products)}টি পণ্য`
+                      ? ` · ${formatNumber(cat._count.products)}টি পণ্য`
                       : ""}
                   </p>
                 </div>
@@ -295,10 +310,13 @@ export default function HomeClient({
       </section>
 
       {/* OFFER BANNER */}
-      <section className="container-page pb-4">
+      <section className="cv-auto container-page pb-4">
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-linear-to-br from-brand-gur via-primary to-brand-red-dark p-6 text-white shadow-lift sm:p-10 lg:p-14">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-honeycomb opacity-40" />
-          <div className="pointer-events-none absolute -top-24 -right-16 -z-10 size-80 rounded-full bg-brand-mango/40 blur-3xl" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-16 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgb(252_155_4/0.35)_0%,transparent_70%)]"
+          />
           <div className="grid items-center gap-8 md:grid-cols-12">
             <div className="space-y-4 md:col-span-7">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-mango px-3.5 py-1.5 text-sm font-bold leading-relaxed text-foreground">
@@ -306,7 +324,7 @@ export default function HomeClient({
                 সীমিত সময়ের বিশেষ অফার
               </span>
               <h2 className="text-title text-white">
-                {primaryOffer?.title ||
+                {pick(primaryOffer?.title, primaryOffer?.titleEn) ||
                   "পাটালি গুড় ৩৯৯ টাকা/কেজি — ৫ কেজি নিলে ১ কেজি ফ্রি!"}
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-white/90 md:text-lg">
@@ -343,7 +361,7 @@ export default function HomeClient({
                   মেগা কম্বো সেভিংস
                 </p>
                 <p className="mt-1 text-5xl leading-tight font-extrabold text-primary">
-                  {formatBDT(primaryOffer?.product?.basePrice || 399)}
+                  {formatPrice(primaryOffer?.product?.basePrice || 399)}
                   <span className="text-lg font-semibold text-muted-foreground">
                     /কেজি
                   </span>
@@ -358,7 +376,10 @@ export default function HomeClient({
       </section>
 
       {/* FEATURED PRODUCTS */}
-      <section className="container-page section-y">
+      <section
+        ref={featuredReveal.ref}
+        className={`cv-auto container-page section-y ${featuredReveal.revealClassName}`}
+      >
         <SectionHeading
           eyebrow="সেরা কালেকশন"
           tone="red"
@@ -375,7 +396,10 @@ export default function HomeClient({
       </section>
 
       {/* WHY CHOOSE US */}
-      <section className="section-y border-y border-border bg-muted">
+      <section
+        ref={whyReveal.ref}
+        className={`cv-auto section-y border-y border-border bg-muted ${whyReveal.revealClassName}`}
+      >
         <div className="container-page">
           <SectionHeading
             align="center"
@@ -411,10 +435,10 @@ export default function HomeClient({
             ].map((item) => (
               <div
                 key={item.title}
-                className="group rounded-3xl border border-border bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
+                className="card-hover-lift group rounded-3xl border border-border bg-white p-6 shadow-soft"
               >
                 <div
-                  className={`mb-4 flex size-14 items-center justify-center rounded-2xl transition-transform group-hover:scale-110 ${item.bg}`}
+                  className={`mb-4 flex size-14 items-center justify-center rounded-2xl ${item.bg}`}
                 >
                   <item.icon className="size-7" />
                 </div>
@@ -501,20 +525,20 @@ export default function HomeClient({
                       ))}
                     </div>
                     <blockquote className="text-base leading-relaxed text-foreground">
-                      {t.content}
+                      {pick(t.content, t.contentEn)}
                     </blockquote>
                   </div>
                   <figcaption className="flex items-center gap-3 border-t border-border pt-4">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-red-tint text-lg font-bold text-primary">
-                      {t.name.charAt(0)}
+                      {pick(t.name, t.nameEn).charAt(0)}
                     </span>
                     <div className="min-w-0 leading-snug">
                       <p className="text-base font-bold text-foreground">
-                        {t.name}
+                        {pick(t.name, t.nameEn)}
                       </p>
-                      {t.location && (
+                      {(t.location || t.locationEn) && (
                         <p className="text-sm text-muted-foreground">
-                          {t.location}
+                          {pick(t.location, t.locationEn)}
                         </p>
                       )}
                     </div>

@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LanguageToggle } from "@/components/shared/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -22,6 +23,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useTranslation } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n/bn";
 import { cn } from "@/lib/utils";
 import Logo from "../Logo";
 import { navLinks } from "./navLinks";
@@ -38,6 +41,18 @@ const iconFor = (href: string) => {
 export function MobileMenu({ phone }: { phone: string }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { t } = useTranslation();
+
+  const navKeyByHref: Record<string, TranslationKey> = {
+    "/": "nav.home",
+    "/shop": "nav.shop",
+    "/categories/mango": "nav.mango",
+    "/categories/khejur-gur": "nav.gur",
+    "/categories/modhu": "nav.honey",
+    "/offers": "nav.offers",
+    "/track-order": "nav.trackOrder",
+    "/contact": "nav.contact",
+  };
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -92,17 +107,23 @@ export function MobileMenu({ phone }: { phone: string }) {
                 >
                   <Icon className="size-[1.125rem]" />
                 </span>
-                {item.label}
+                {navKeyByHref[item.href]
+                  ? t(navKeyByHref[item.href])
+                  : item.label}
               </Link>
             );
           })}
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-muted/50 px-3.5 py-2.5">
+            <span className="text-sm font-medium">Language</span>
+            <LanguageToggle />
+          </div>
         </nav>
         {phone && (
           <div className="border-t border-border bg-muted p-4">
             <Button asChild variant="secondary" size="lg" className="w-full">
               <a href={`tel:${phone}`}>
                 <Phone />
-                কল করুন: {phone}
+                {t("common.call")}: {phone}
               </a>
             </Button>
           </div>

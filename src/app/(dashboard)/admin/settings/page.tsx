@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { ImageIcon, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createBanner,
@@ -13,6 +13,11 @@ import {
   triggerSiteRebuild,
   updateSiteSettings,
 } from "@/api";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
+import { MetaTrackingCard } from "@/components/admin/MetaTrackingCard";
+import { WhatsAppAlertsCard } from "@/components/admin/WhatsAppAlertsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -33,11 +38,23 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { SiteSetting } from "@/types";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
+import {
+  type SiteSettingFormValues,
+  siteSettingToApiPayload,
+  siteSettingToFormValues,
+} from "@/lib/formHelpers";
+import { useTranslation } from "@/lib/i18n";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
-export default function AdminSettingsPage() {
+const TAB_OPTS = ["settings", "banners"] as const;
+
+function AdminSettingsContent() {
   const qc = useQueryClient();
+  const { t, pick } = useTranslation();
+  const { getEnumParam, setParams } = useUrlFilters();
+  const tab = getEnumParam<"settings" | "banners">("tab", TAB_OPTS, "settings");
+
   const { data: settingsRes } = useQuery({
     queryKey: ["site-settings"],
     queryFn: getSiteSettings,
@@ -47,24 +64,29 @@ export default function AdminSettingsPage() {
     queryFn: getAdminBanners,
   });
 
-  const [form, setForm] = useState<Partial<SiteSetting>>({});
+  const [form, setForm] = useState<SiteSettingFormValues>(() =>
+    siteSettingToFormValues(),
+  );
   const [bannerOpen, setBannerOpen] = useState(false);
   const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerTitleEn, setBannerTitleEn] = useState("");
   const [bannerSubtitle, setBannerSubtitle] = useState("");
+  const [bannerSubtitleEn, setBannerSubtitleEn] = useState("");
   const [bannerLink, setBannerLink] = useState("/shop");
   const [bannerBtn, setBannerBtn] = useState("অর্ডার করুন");
+  const [bannerBtnEn, setBannerBtnEn] = useState("Order Now");
   const [bannerFile, setBannerFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (settingsRes?.data) {
-      setForm(settingsRes.data);
+      setForm(siteSettingToFormValues(settingsRes.data));
     }
   }, [settingsRes]);
 
   const { mutate: saveSettings, isPending: isSaving } = useMutation({
-    mutationFn: () => updateSiteSettings(form),
+    mutationFn: () => updateSiteSettings(siteSettingToApiPayload(form)),
     onSuccess: () => {
-      toast.success("সাইট সেটিংস আপডেট হয়েছে");
+      toast.success(t("common.save"));
       qc.invalidateQueries({ queryKey: ["site-settings"] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -72,7 +94,7 @@ export default function AdminSettingsPage() {
 
   const { mutate: rebuild, isPending: isRebuilding } = useMutation({
     mutationFn: triggerSiteRebuild,
-    onSuccess: () => toast.success("স্ট্যাটিক সাইট রিবিল্ড ট্রিগার হয়েছে!"),
+    onSuccess: () => toast.success("Rebuild triggered!"),
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
@@ -83,9 +105,12 @@ export default function AdminSettingsPage() {
         "data",
         JSON.stringify({
           title: bannerTitle,
+          titleEn: bannerTitleEn.trim() || undefined,
           subtitle: bannerSubtitle || undefined,
+          subtitleEn: bannerSubtitleEn.trim() || undefined,
           link: bannerLink || undefined,
           buttonText: bannerBtn || undefined,
+          buttonTextEn: bannerBtnEn.trim() || undefined,
           isActive: true,
         }),
       );
@@ -93,7 +118,7 @@ export default function AdminSettingsPage() {
       return createBanner(fd);
     },
     onSuccess: () => {
-      toast.success("নতুন ব্যানার যোগ হয়েছে");
+      toast.success(t("common.create"));
       qc.invalidateQueries({ queryKey: ["admin-banners"] });
       setBannerOpen(false);
     },
@@ -103,7 +128,7 @@ export default function AdminSettingsPage() {
   const { mutate: removeBanner } = useMutation({
     mutationFn: deleteBanner,
     onSuccess: () => {
-      toast.success("ব্যানার মুছে ফেলা হয়েছে");
+      toast.success(t("common.delete"));
       qc.invalidateQueries({ queryKey: ["admin-banners"] });
     },
   });
@@ -111,31 +136,46 @@ export default function AdminSettingsPage() {
   const banners = bannersRes?.data || [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-subtitle text-foreground">ব্যানার ও সাইট সেটিংস</h1>
-        <Button
-          variant="outline"
-          disabled={isRebuilding}
-          onClick={() => rebuild()}
-          className="rounded-xl gap-2 border-[#2D620B] text-secondary"
-        >
-          <RefreshCw className="h-4 w-4" />
-          স্ট্যাটিক সাইট রিবিল্ড (Vercel)
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("admin.settings.title")}
+        description={t("admin.settings.subtitle")}
+        actions={
+          <Button
+            variant="outline"
+            disabled={isRebuilding}
+            onClick={() => rebuild()}
+            className="w-full gap-2 border-[#2D620B] text-secondary sm:w-auto"
+          >
+            <RefreshCw className="size-4" />
+            {t("admin.settings.rebuild")}
+          </Button>
+        }
+      />
 
-      <Tabs defaultValue="settings">
-        <TabsList>
-          <TabsTrigger value="settings">সাধারণ ও বিকাশ সেটিংস</TabsTrigger>
-          <TabsTrigger value="banners">হিরো ব্যানার</TabsTrigger>
+      <Tabs
+        value={tab}
+        onValueChange={(v) =>
+          setParams({ tab: v }, { defaults: { tab: "settings" } })
+        }
+      >
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1 sm:w-auto">
+          <TabsTrigger
+            value="settings"
+            className="min-h-10 flex-1 sm:flex-none"
+          >
+            {t("admin.settings.tabSettings")}
+          </TabsTrigger>
+          <TabsTrigger value="banners" className="min-h-10 flex-1 sm:flex-none">
+            {t("admin.settings.tabBanners")}
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="settings" className="pt-4">
-          <Card className="border-border rounded-2xl bg-white shadow-soft">
+        <TabsContent value="settings" className="space-y-5 pt-3">
+          <Card className="rounded-2xl border-border/80 bg-white shadow-soft">
             <CardHeader>
-              <CardTitle className="text-base font-bold">
-                শপ, যোগাযোগ ও বিকাশ পেমেন্ট তথ্য
+              <CardTitle className="text-base font-bold leading-[1.35]">
+                {t("admin.settings.tabSettings")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -146,9 +186,9 @@ export default function AdminSettingsPage() {
                 }}
                 className="space-y-4"
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <Label>শপের নাম</Label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Shop Name (Bn)</Label>
                     <Input
                       value={form.shopName || ""}
                       onChange={(e) =>
@@ -156,8 +196,17 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>ট্যাগলাইন</Label>
+                  <div className="space-y-1.5">
+                    <Label>Shop Name (En)</Label>
+                    <Input
+                      value={form.shopNameEn || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, shopNameEn: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Tagline (Bn)</Label>
                     <Input
                       value={form.tagline || ""}
                       onChange={(e) =>
@@ -165,8 +214,17 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>ফোন নম্বর</Label>
+                  <div className="space-y-1.5">
+                    <Label>Tagline (En)</Label>
+                    <Input
+                      value={form.taglineEn || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, taglineEn: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Phone</Label>
                     <Input
                       value={form.phone || ""}
                       onChange={(e) =>
@@ -174,8 +232,8 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>WhatsApp নম্বর (880...)</Label>
+                  <div className="space-y-1.5">
+                    <Label>WhatsApp (880...)</Label>
                     <Input
                       value={form.whatsapp || ""}
                       onChange={(e) =>
@@ -183,8 +241,8 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>ইমেইল</Label>
+                  <div className="space-y-1.5">
+                    <Label>Email</Label>
                     <Input
                       value={form.email || ""}
                       onChange={(e) =>
@@ -192,8 +250,8 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>Facebook পেজ লিংক</Label>
+                  <div className="space-y-1.5">
+                    <Label>Facebook URL</Label>
                     <Input
                       value={form.facebookUrl || ""}
                       onChange={(e) =>
@@ -203,9 +261,9 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                  <div className="space-y-1">
-                    <Label>বিকাশ নম্বর *</Label>
+                <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label>bKash Number *</Label>
                     <Input
                       value={form.bkashNumber || ""}
                       onChange={(e) =>
@@ -213,15 +271,21 @@ export default function AdminSettingsPage() {
                       }
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label>বিকাশ অ্যাকাউন্ট টাইপ</Label>
+                  <div className="space-y-1.5">
+                    <Label>bKash Type</Label>
                     <Select
-                      value={form.bkashAccountType || "Personal"}
+                      value={form.bkashAccountType}
                       onValueChange={(v) =>
-                        setForm({ ...form, bkashAccountType: v })
+                        setForm({
+                          ...form,
+                          bkashAccountType: v as
+                            | "Personal"
+                            | "Merchant"
+                            | "Agent",
+                        })
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -231,40 +295,66 @@ export default function AdminSettingsPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1">
-                    <Label>ফ্রি ডেলিভারি সীমা (৳, 0 = বন্ধ)</Label>
+                  <div className="space-y-1.5">
+                    <Label>Free Delivery Threshold (৳)</Label>
                     <Input
                       type="number"
-                      value={form.freeDeliveryThreshold ?? 0}
+                      value={form.freeDeliveryThreshold}
                       onChange={(e) =>
                         setForm({
                           ...form,
-                          freeDeliveryThreshold: Number(e.target.value) || 0,
+                          freeDeliveryThreshold: e.target.value,
                         })
                       }
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label>বিকাশ নির্দেশনা (চেকআউটে দেখাবে)</Label>
-                  <Textarea
-                    rows={3}
-                    value={form.bkashInstructions || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, bkashInstructions: e.target.value })
-                    }
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>bKash Instructions (Bn)</Label>
+                    <Textarea
+                      rows={3}
+                      value={form.bkashInstructions || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, bkashInstructions: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>bKash Instructions (En)</Label>
+                    <Textarea
+                      rows={3}
+                      value={form.bkashInstructionsEn || ""}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          bkashInstructionsEn: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label>অ্যানাউন্সমেন্ট বার টেক্সট</Label>
-                  <Input
-                    value={form.announcementText || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, announcementText: e.target.value })
-                    }
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Announcement Bar (Bn)</Label>
+                    <Input
+                      value={form.announcementText || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, announcementText: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Announcement Bar (En)</Label>
+                    <Input
+                      value={form.announcementTextEn || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, announcementTextEn: e.target.value })
+                      }
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -274,73 +364,85 @@ export default function AdminSettingsPage() {
                       setForm({ ...form, announcementActive: v })
                     }
                   />
-                  <Label>অ্যানাউন্সমেন্ট বার চালু রাখুন</Label>
+                  <Label>Announcement Active</Label>
                 </div>
 
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-xl bg-primary hover:bg-brand-red-dark text-white gap-2"
+                  className="w-full gap-2 sm:w-auto"
                 >
-                  <Save className="h-4 w-4" />
-                  {isSaving ? "সংরক্ষণ হচ্ছে..." : "সেটিংস সংরক্ষণ করুন"}
+                  <Save className="size-4" />
+                  {isSaving
+                    ? t("common.saving")
+                    : t("admin.settings.saveSettings")}
                 </Button>
               </form>
             </CardContent>
           </Card>
+
+          <WhatsAppAlertsCard />
+          <MetaTrackingCard />
         </TabsContent>
 
-        <TabsContent value="banners" className="space-y-4 pt-4">
+        <TabsContent value="banners" className="space-y-4 pt-3">
           <div className="flex justify-end">
             <Button
               onClick={() => setBannerOpen(true)}
-              className="rounded-xl bg-primary hover:bg-brand-red-dark text-white gap-2"
+              className="w-full gap-2 sm:w-auto"
             >
-              <Plus className="h-4 w-4" />
-              নতুন ব্যানার যোগ
+              <Plus className="size-4" />
+              {t("common.add")}
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {banners.map((b) => (
-              <div
-                key={b.id}
-                className="rounded-2xl border border-border bg-white overflow-hidden"
-              >
-                <div className="relative h-44 w-full bg-muted">
-                  <Image
-                    src={b.imageUrl}
-                    alt={b.title}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-4 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-sm">{b.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {b.subtitle}
-                    </p>
+          {banners.length === 0 ? (
+            <AdminEmptyState icon={ImageIcon} title={t("common.noData")} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {banners.map((b) => (
+                <div
+                  key={b.id}
+                  className="overflow-hidden rounded-2xl border border-border/80 bg-white shadow-xs"
+                >
+                  <div className="relative h-44 w-full bg-muted">
+                    <Image
+                      src={b.imageUrl}
+                      alt={pick(b.title, b.titleEn)}
+                      fill
+                      className="object-cover"
+                    />
                   </div>
-                  <Button
-                    size="icon-sm"
-                    variant="outline"
-                    onClick={() => removeBanner(b.id)}
-                    className="text-primary"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold">
+                        {pick(b.title, b.titleEn)}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {pick(b.subtitle, b.subtitleEn)}
+                      </p>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      aria-label={t("common.delete")}
+                      onClick={() => removeBanner(b.id)}
+                      className="shrink-0 text-primary hover:bg-brand-red-tint"
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
       <Dialog open={bannerOpen} onOpenChange={setBannerOpen}>
-        <DialogContent className="bg-white">
+        <DialogContent className="bg-white sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>নতুন ব্যানার</DialogTitle>
+            <DialogTitle>{t("admin.settings.tabBanners")}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -349,39 +451,64 @@ export default function AdminSettingsPage() {
             }}
             className="space-y-4"
           >
-            <div className="space-y-1">
-              <Label>শিরোনাম *</Label>
-              <Input
-                value={bannerTitle}
-                onChange={(e) => setBannerTitle(e.target.value)}
-                required
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Title (Bn) *</Label>
+                <Input
+                  value={bannerTitle}
+                  onChange={(e) => setBannerTitle(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Title (En)</Label>
+                <Input
+                  value={bannerTitleEn}
+                  onChange={(e) => setBannerTitleEn(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label>সাবটাইটেল</Label>
-              <Input
-                value={bannerSubtitle}
-                onChange={(e) => setBannerSubtitle(e.target.value)}
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Subtitle (Bn)</Label>
+                <Input
+                  value={bannerSubtitle}
+                  onChange={(e) => setBannerSubtitle(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Subtitle (En)</Label>
+                <Input
+                  value={bannerSubtitleEn}
+                  onChange={(e) => setBannerSubtitleEn(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>লিংক</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>Link</Label>
                 <Input
                   value={bannerLink}
                   onChange={(e) => setBannerLink(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label>বাটন টেক্সট</Label>
+              <div className="space-y-1.5">
+                <Label>Button (Bn)</Label>
                 <Input
                   value={bannerBtn}
                   onChange={(e) => setBannerBtn(e.target.value)}
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label>Button (En)</Label>
+                <Input
+                  value={bannerBtnEn}
+                  onChange={(e) => setBannerBtnEn(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label>ব্যানার ছবি *</Label>
+            <div className="space-y-1.5">
+              <Label>Image *</Label>
               <Input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -389,16 +516,20 @@ export default function AdminSettingsPage() {
                 required
               />
             </div>
-            <Button
-              type="submit"
-              disabled={isAddingBanner}
-              className="w-full bg-primary hover:bg-brand-red-dark text-white"
-            >
-              {isAddingBanner ? "আপলোড হচ্ছে..." : "ব্যানার যোগ করুন"}
+            <Button type="submit" disabled={isAddingBanner} className="w-full">
+              {isAddingBanner ? t("common.saving") : t("common.add")}
             </Button>
           </form>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminSettingsPage() {
+  return (
+    <Suspense fallback={<AdminTableSkeleton rows={4} />}>
+      <AdminSettingsContent />
+    </Suspense>
   );
 }

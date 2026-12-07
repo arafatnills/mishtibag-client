@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicOffers } from "@/hooks";
 import { formatBDT, toBanglaDigits } from "@/lib/format";
+import { optimizeImageUrl } from "@/lib/imageUrl";
 
 export default function OffersPage() {
   const { data, isLoading } = usePublicOffers();
@@ -47,15 +48,16 @@ export default function OffersPage() {
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className="group flex flex-col items-center gap-5 rounded-3xl border border-border bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:flex-row"
+                className="card-hover-lift group flex flex-col items-center gap-5 rounded-3xl border border-border bg-white p-6 shadow-soft sm:flex-row"
               >
                 <div className="relative size-36 shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border sm:size-40">
                   <Image
-                    src={offer.product?.images?.[0]?.url || "/logo.png"}
+                    src={optimizeImageUrl(offer.product?.images?.[0]?.url, 400)}
                     alt={offer.product?.nameBn || offer.title}
                     fill
+                    loading="lazy"
                     sizes="160px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="card-img-zoom object-cover"
                   />
                 </div>
                 <div className="flex-1 space-y-3 text-center sm:text-left">

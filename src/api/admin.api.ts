@@ -1,5 +1,8 @@
 import apiClient from "@/lib/apiClient";
 import type {
+  AbandonedCart,
+  AbandonedCartStatus,
+  AbandonedCartSummary,
   ApiResponse,
   Banner,
   Category,
@@ -9,6 +12,8 @@ import type {
   DashboardAnalytics,
   DeliveryZone,
   District,
+  MetaTrackingStatusResponse,
+  MetaTrackingTestResult,
   Offer,
   Order,
   OrderStatus,
@@ -18,11 +23,25 @@ import type {
   Product,
   SiteSetting,
   Testimonial,
+  WhatsAppStatusResponse,
+  WhatsAppTestResult,
 } from "@/types";
 
 // Dashboard
-export function getDashboardAnalytics() {
-  return apiClient<ApiResponse<DashboardAnalytics>>("/analytics/dashboard");
+export function getDashboardAnalytics(
+  params: {
+    range?: "today" | "7d" | "30d" | "custom";
+    from?: string;
+    to?: string;
+  } = {},
+) {
+  const query: Record<string, string> = {};
+  if (params.range) query.range = params.range;
+  if (params.from) query.from = params.from;
+  if (params.to) query.to = params.to;
+  return apiClient<ApiResponse<DashboardAnalytics>>("/analytics/dashboard", {
+    query,
+  });
 }
 
 // Orders
@@ -35,6 +54,10 @@ export function getAdminOrders(
     paymentStatus?: PaymentStatus | "";
     paymentMethod?: PaymentMethod | "";
     districtId?: number | "";
+    dateFrom?: string;
+    dateTo?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
   } = {},
 ) {
   const query: Record<string, string | number> = {};
@@ -45,6 +68,10 @@ export function getAdminOrders(
   if (params.paymentStatus) query.paymentStatus = params.paymentStatus;
   if (params.paymentMethod) query.paymentMethod = params.paymentMethod;
   if (params.districtId) query.districtId = params.districtId;
+  if (params.dateFrom) query.dateFrom = params.dateFrom;
+  if (params.dateTo) query.dateTo = params.dateTo;
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
   return apiClient<ApiResponse<Order[]>>("/orders/admin/all", { query });
 }
 
@@ -110,6 +137,12 @@ export function getAdminProducts(
     limit?: number;
     search?: string;
     category?: string;
+    status?: "active" | "inactive" | "";
+    featured?: "true" | "false" | "";
+    stock?: "in" | "low" | "out" | "";
+    hasOffer?: "true" | "false" | "";
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
   } = {},
 ) {
   const query: Record<string, string | number> = {};
@@ -117,6 +150,12 @@ export function getAdminProducts(
   if (params.limit) query.limit = params.limit;
   if (params.search) query.search = params.search;
   if (params.category) query.category = params.category;
+  if (params.status) query.status = params.status;
+  if (params.featured) query.featured = params.featured;
+  if (params.stock) query.stock = params.stock;
+  if (params.hasOffer) query.hasOffer = params.hasOffer;
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
   return apiClient<ApiResponse<Product[]>>("/products/admin/all", { query });
 }
 
@@ -146,8 +185,20 @@ export function deleteProductImage(productId: string, imageId: string) {
 }
 
 // Categories
-export function getAdminCategories() {
-  return apiClient<ApiResponse<Category[]>>("/categories/admin/all");
+export function getAdminCategories(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "active" | "inactive" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  return apiClient<ApiResponse<Category[]>>("/categories/admin/all", { query });
 }
 
 export function createCategory(formData: FormData) {
@@ -171,8 +222,20 @@ export function deleteCategory(id: string) {
 }
 
 // Offers & Coupons
-export function getAdminOffers() {
-  return apiClient<ApiResponse<Offer[]>>("/offers/admin/all");
+export function getAdminOffers(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "active" | "inactive" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  return apiClient<ApiResponse<Offer[]>>("/offers/admin/all", { query });
 }
 
 export function createOffer(payload: Record<string, unknown>) {
@@ -193,8 +256,20 @@ export function deleteOffer(id: string) {
   return apiClient<ApiResponse<null>>(`/offers/${id}`, { method: "DELETE" });
 }
 
-export function getAdminCoupons() {
-  return apiClient<ApiResponse<Coupon[]>>("/coupons/admin/all");
+export function getAdminCoupons(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "active" | "inactive" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  return apiClient<ApiResponse<Coupon[]>>("/coupons/admin/all", { query });
 }
 
 export function createCoupon(payload: Record<string, unknown>) {
@@ -294,8 +369,22 @@ export function deleteBanner(id: string) {
 }
 
 // Testimonials
-export function getAdminTestimonials() {
-  return apiClient<ApiResponse<Testimonial[]>>("/testimonials/admin/all");
+export function getAdminTestimonials(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "active" | "inactive" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  return apiClient<ApiResponse<Testimonial[]>>("/testimonials/admin/all", {
+    query,
+  });
 }
 
 export function createTestimonial(payload: Record<string, unknown>) {
@@ -322,9 +411,30 @@ export function deleteTestimonial(id: string) {
 }
 
 // Contact messages
-export function getAdminContactMessages(page = 1, limit = 20) {
+export function getAdminContactMessages(
+  pageOrParams:
+    | number
+    | {
+        page?: number;
+        limit?: number;
+        search?: string;
+        isRead?: "true" | "false" | "";
+        sortOrder?: "asc" | "desc";
+      } = 1,
+  limitArg = 20,
+) {
+  const params =
+    typeof pageOrParams === "number"
+      ? { page: pageOrParams, limit: limitArg }
+      : pageOrParams;
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.isRead) query.isRead = params.isRead;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
   return apiClient<ApiResponse<ContactMessage[]>>("/contacts/admin/all", {
-    query: { page, limit },
+    query,
   });
 }
 
@@ -341,12 +451,24 @@ export function deleteContactMessage(id: string) {
 
 // Customers
 export function getAdminCustomers(
-  params: { page?: number; limit?: number; search?: string } = {},
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    district?: string;
+    minOrders?: number;
+    sortBy?: "lastOrderAt" | "totalSpent" | "totalOrders";
+    sortOrder?: "asc" | "desc";
+  } = {},
 ) {
   const query: Record<string, string | number> = {};
   if (params.page) query.page = params.page;
   if (params.limit) query.limit = params.limit;
   if (params.search) query.search = params.search;
+  if (params.district) query.district = params.district;
+  if (params.minOrders) query.minOrders = params.minOrders;
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
   return apiClient<ApiResponse<CustomerSummary[]>>("/customers/admin/all", {
     query,
   });
@@ -354,4 +476,143 @@ export function getAdminCustomers(
 
 export function getAdminCustomerOrders(phone: string) {
   return apiClient<ApiResponse<Order[]>>(`/customers/admin/${phone}/orders`);
+}
+
+// WhatsApp Notifications
+export function getWhatsAppNotificationStatus() {
+  return apiClient<ApiResponse<WhatsAppStatusResponse>>(
+    "/admin/notifications/whatsapp/status",
+  );
+}
+
+export function updateWhatsAppNotificationSettings(payload: {
+  whatsappAlertsEnabled?: boolean;
+  whatsappExtraNumbers?: string[];
+}) {
+  return apiClient<ApiResponse<WhatsAppStatusResponse>>(
+    "/admin/notifications/whatsapp/settings",
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
+}
+
+export function sendWhatsAppTestAlert() {
+  return apiClient<ApiResponse<WhatsAppTestResult>>(
+    "/admin/notifications/whatsapp/test",
+    { method: "POST" },
+  );
+}
+
+// Meta Pixel & CAPI Tracking
+export function getMetaTrackingStatus() {
+  return apiClient<ApiResponse<MetaTrackingStatusResponse>>(
+    "/admin/tracking/meta/status",
+  );
+}
+
+export function updateMetaTrackingSettings(metaTrackingEnabled: boolean) {
+  return apiClient<ApiResponse<MetaTrackingStatusResponse>>(
+    "/admin/tracking/meta/settings",
+    {
+      method: "PATCH",
+      body: { metaTrackingEnabled },
+    },
+  );
+}
+
+export function sendMetaTestEvent() {
+  return apiClient<ApiResponse<MetaTrackingTestResult>>(
+    "/admin/tracking/meta/test",
+    { method: "POST" },
+  );
+}
+
+// Abandoned Carts
+export interface AdminAbandonedCartListResponse {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  data: AbandonedCart[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  summary: AbandonedCartSummary;
+}
+
+export function getAdminAbandonedCarts(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: AbandonedCartStatus | "";
+    dateFrom?: string;
+    dateTo?: string;
+    minTotal?: number | "";
+    sortBy?: "lastActivityAt" | "subtotal" | "createdAt";
+    sortOrder?: "asc" | "desc";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  if (params.dateFrom) query.dateFrom = params.dateFrom;
+  if (params.dateTo) query.dateTo = params.dateTo;
+  if (params.minTotal !== undefined && params.minTotal !== "") {
+    query.minTotal = params.minTotal;
+  }
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
+
+  return apiClient<AdminAbandonedCartListResponse>("/admin/abandoned-carts", {
+    query,
+  });
+}
+
+export function getAdminAbandonedCartById(id: string) {
+  return apiClient<ApiResponse<AbandonedCart>>(`/admin/abandoned-carts/${id}`);
+}
+
+export function updateAdminAbandonedCart(
+  id: string,
+  payload: {
+    status?: "ACTIVE" | "CONTACTED" | "EXPIRED";
+    adminNote?: string | null;
+  },
+) {
+  return apiClient<ApiResponse<AbandonedCart>>(`/admin/abandoned-carts/${id}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function deleteAdminAbandonedCart(id: string) {
+  return apiClient<ApiResponse<{ deletedId: string }>>(
+    `/admin/abandoned-carts/${id}`,
+    { method: "DELETE" },
+  );
+}
+
+export function bulkDeleteAdminAbandonedCarts(payload: {
+  confirm: true;
+  mode: "expired" | "filtered";
+  status?: AbandonedCartStatus;
+  search?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  minTotal?: number;
+}) {
+  return apiClient<ApiResponse<{ deletedCount: number }>>(
+    "/admin/abandoned-carts",
+    {
+      method: "DELETE",
+      body: payload,
+    },
+  );
 }

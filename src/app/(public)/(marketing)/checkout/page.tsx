@@ -16,10 +16,14 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import CopyButton from "@/components/shared/CopyButton";
+import {
+  FreeDeliveryProgressHint,
+  OfferProgressBar,
+} from "@/components/shared/OfferProgressBar";
 import PageHero from "@/components/shared/PageHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,17 +49,28 @@ import {
   useValidateCoupon,
 } from "@/hooks";
 import {
+  clearAbandonedCartToken,
+  getStoredAbandonedCartToken,
+  useAbandonedCartCapture,
+} from "@/hooks/useAbandonedCartCapture";
+import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
+import { optimizeImageUrl } from "@/lib/imageUrl";
+import { getMetaBrowserContext } from "@/lib/meta/cookies";
+import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import type { UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { type CheckoutFormValues, checkoutZodSchema } from "@/validation";
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { t, lang } = useTranslation();
   const { items, subtotal } = useCartTotals();
   const clearCart = useCartStore((s) => s.clearCart);
   const savedCoupon = useCartStore((s) => s.couponCode);
@@ -64,6 +79,26 @@ export default function CheckoutPage() {
   const [districtSearch, setDistrictSearch] = useState("");
   const [couponInput, setCouponInput] = useState(savedCoupon);
   const [discount, setDiscount] = useState(0);
+  const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const initiatedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (items.length === 0 || initiatedCheckoutRef.current) return;
+    initiatedCheckoutRef.current = true;
+    const numItems = items.reduce((sum, i) => sum + i.quantity, 0);
+    trackMetaEvent("InitiateCheckout", {
+      value: Math.max(0, subtotal - discount),
+      currency: "BDT",
+      content_type: "product",
+      content_ids: items.map((i) => i.productId),
+      contents: items.map((i) => ({
+        id: i.productId,
+        quantity: i.quantity,
+        item_price: i.unitPrice,
+      })),
+      num_items: numItems,
+    });
+  }, [items, subtotal, discount]);
 
   const { data: settingsRes } = useSiteSettings();
   const siteSetting = settingsRes?.data;
@@ -106,11 +141,33 @@ export default function CheckoutPage() {
   });
 
   const selectedDistrictId = watch("districtId");
+  const selectedThanaId = watch("thanaId");
+  const watchedPhone = watch("phone");
+  const watchedName = watch("customerName");
   const paymentMethod = watch("paymentMethod");
 
   const { data: thanasRes, isLoading: isThanasLoading } =
     useThanas(selectedDistrictId);
   const thanas = thanasRes?.data || [];
+
+  const selectedDistrict = useMemo(
+    () => allDistricts.find((d) => d.id === selectedDistrictId),
+    [allDistricts, selectedDistrictId],
+  );
+  const selectedThana = useMemo(
+    () => thanas.find((th) => th.id === selectedThanaId),
+    [thanas, selectedThanaId],
+  );
+
+  useAbandonedCartCapture({
+    phone: watchedPhone || "",
+    customerName: watchedName,
+    districtName: selectedDistrict?.nameBn,
+    thanaName: selectedThana?.nameBn,
+    items,
+    language: lang,
+    enabled: !orderSubmitted,
+  });
 
   const { data: deliveryRes } = useDeliveryCalculation(
     selectedDistrictId,
@@ -164,6 +221,8 @@ export default function CheckoutPage() {
       {
         ...values,
         couponCode: savedCoupon || undefined,
+        abandonedCartToken: getStoredAbandonedCartToken(),
+        metaTracking: getMetaBrowserContext(),
         items: items.map((i) => ({
           productId: i.productId,
           variantId: i.variantId,
@@ -172,6 +231,8 @@ export default function CheckoutPage() {
       },
       {
         onSuccess: (res) => {
+          setOrderSubmitted(true);
+          clearAbandonedCartToken();
           const order = res.data;
           if (typeof window !== "undefined") {
             window.sessionStorage.setItem(
@@ -280,6 +341,9 @@ export default function CheckoutPage() {
                       {errors.phone.message}
                     </p>
                   )}
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t("checkout.phoneNotice")}
+                  </p>
                 </div>
               </div>
 
@@ -459,13 +523,26 @@ export default function CheckoutPage() {
                 render={({ field }) => (
                   <RadioGroup
                     value={field.value}
-                    onValueChange={field.onChange}
+                    onValueChange={(val) => {
+                      field.onChange(val);
+                      const numItems = items.reduce(
+                        (sum, i) => sum + i.quantity,
+                        0,
+                      );
+                      trackMetaEvent("AddPaymentInfo", {
+                        value: Math.max(0, subtotal - discount),
+                        currency: "BDT",
+                        content_type: "product",
+                        content_ids: items.map((i) => i.productId),
+                        num_items: numItems,
+                      });
+                    }}
                     className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                   >
                     <label
                       htmlFor="pay-cod"
                       className={cn(
-                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all",
+                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all active:scale-[0.98]",
                         field.value === "COD"
                           ? "border-secondary bg-brand-green-tint/70 shadow-sm"
                           : "border-border bg-white hover:bg-muted",
@@ -490,7 +567,7 @@ export default function CheckoutPage() {
                     <label
                       htmlFor="pay-bkash"
                       className={cn(
-                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all",
+                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all active:scale-[0.98]",
                         field.value === "BKASH"
                           ? "border-[#E2136E] bg-pink-50/70 shadow-sm"
                           : "border-border bg-white hover:bg-muted",
@@ -606,37 +683,49 @@ export default function CheckoutPage() {
                   return (
                     <div
                       key={item.key}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white p-3"
+                      className="space-y-2 rounded-2xl border border-border bg-white p-3"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
-                          <Image
-                            src={item.imageUrl || "/logo.png"}
-                            alt={item.nameBn}
-                            fill
-                            sizes="56px"
-                            className="object-cover"
-                          />
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
+                            <Image
+                              src={optimizeImageUrl(item.imageUrl, 200)}
+                              alt={item.nameBn}
+                              fill
+                              loading="lazy"
+                              sizes="56px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-base leading-snug font-bold text-foreground">
+                              {item.nameBn}
+                            </p>
+                            <p className="text-sm leading-relaxed text-muted-foreground">
+                              {item.variantName ? `${item.variantName} × ` : ""}
+                              {toBanglaDigits(item.quantity)}
+                            </p>
+                            {offer.freeQuantity > 0 && (
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-secondary">
+                                <Gift className="size-3.5" />+
+                                {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-base leading-snug font-bold text-foreground">
-                            {item.nameBn}
-                          </p>
-                          <p className="text-sm leading-relaxed text-muted-foreground">
-                            {item.variantName ? `${item.variantName} × ` : ""}
-                            {toBanglaDigits(item.quantity)}
-                          </p>
-                          {offer.freeQuantity > 0 && (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-secondary">
-                              <Gift className="size-3.5" />+
-                              {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
-                            </span>
-                          )}
-                        </div>
+                        <p className="shrink-0 text-base font-bold text-foreground">
+                          {formatBDT(item.unitPrice * item.quantity)}
+                        </p>
                       </div>
-                      <p className="shrink-0 text-base font-bold text-foreground">
-                        {formatBDT(item.unitPrice * item.quantity)}
-                      </p>
+                      <OfferProgressBar
+                        compact
+                        offers={item.offers}
+                        variantId={item.variantId}
+                        quantity={item.quantity}
+                        unitType={item.unitType ?? (item.unitLabel as UnitType)}
+                        variantName={item.variantName}
+                        stock={item.stock}
+                      />
                     </div>
                   );
                 })}
@@ -661,6 +750,11 @@ export default function CheckoutPage() {
               </div>
 
               <Separator className="bg-border" />
+
+              <FreeDeliveryProgressHint
+                subtotal={Math.max(0, subtotal - discount)}
+                threshold={siteSetting?.freeDeliveryThreshold}
+              />
 
               <div className="space-y-2.5 text-base leading-relaxed">
                 <div className="flex justify-between">

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { calculateCartLineOffer } from "@/lib/format";
-import type { Offer, Product, ProductVariant } from "@/types";
+import type { Offer, Product, ProductVariant, UnitType } from "@/types";
 
 export interface CartItem {
   key: string; // `${productId}:${variantId || 'base'}`
@@ -16,6 +16,7 @@ export interface CartItem {
   variantName: string | null;
   unitPrice: number;
   unitLabel: string;
+  unitType?: UnitType;
   quantity: number;
   stock: number;
   offers: Offer[];
@@ -77,6 +78,7 @@ export const useCartStore = create<CartState>()(
             variantName: variant?.nameBn ?? null,
             unitPrice,
             unitLabel: variant?.nameBn || product.unitType,
+            unitType: product.unitType,
             quantity: Math.min(stock, Math.max(1, quantity)),
             stock,
             offers: product.offers || [],

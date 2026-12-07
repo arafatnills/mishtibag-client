@@ -3,6 +3,7 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useSiteSettings } from "@/hooks";
+import { useTranslation } from "@/lib/i18n";
 
 export default function AnnouncementBar({
   initialText,
@@ -11,12 +12,13 @@ export default function AnnouncementBar({
   initialText?: string;
   initialActive?: boolean;
 }) {
+  const { pick } = useTranslation();
   const { data } = useSiteSettings();
   const setting = data?.data;
 
   const isActive = setting ? setting.announcementActive : initialActive;
   const text =
-    setting?.announcementText ||
+    pick(setting?.announcementText, setting?.announcementTextEn) ||
     initialText ||
     "খেজুরের পাটালি গুড় মাত্র ৩৯৯ টাকা/কেজি — ৫ কেজি নিলে ১ কেজি সম্পূর্ণ ফ্রি!";
 

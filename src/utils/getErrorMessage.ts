@@ -20,5 +20,19 @@ export function getErrorMessage(
     }
   }
 
-  return e?.data?.message ?? e?.message ?? fallback;
+  const data = e?.data as
+    | {
+        message?: string;
+        issues?: Array<{ path?: string; message?: string }>;
+      }
+    | undefined;
+
+  if (Array.isArray(data?.issues) && data.issues.length > 0) {
+    const first = data.issues[0];
+    if (first?.message) {
+      return first.path ? `${first.path}: ${first.message}` : first.message;
+    }
+  }
+
+  return data?.message ?? e?.message ?? fallback;
 }

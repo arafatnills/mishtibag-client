@@ -1,9 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  Edit,
+  Filter,
+  Package,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createProduct,
@@ -13,6 +27,14 @@ import {
   getAdminProducts,
   updateProduct,
 } from "@/api";
+import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import {
+  AdminFilterChips,
+  type FilterChip,
+} from "@/components/admin/AdminFilterChips";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminPagination } from "@/components/admin/AdminPagination";
+import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +62,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -50,11 +80,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { formatBDT, toBanglaDigits } from "@/lib/format";
+import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
+import {
+  toNullableInt,
+  toNullableString,
+  toOptionalInt,
+  toOptionalString,
+} from "@/lib/formHelpers";
+import { useTranslation } from "@/lib/i18n";
 import type { Product, UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 interface VariantFormItem {
+  _key: string;
   id?: string;
   nameBn: string;
   nameEn: string;
@@ -63,9 +101,54 @@ interface VariantFormItem {
   stock: string;
 }
 
-export default function AdminProductsPage() {
+const STATUS_OPTS = ["", "active", "inactive"] as const;
+const STOCK_OPTS = ["", "in", "low", "out"] as const;
+const SORT_OPTS = [
+  "sortOrder",
+  "createdAt",
+  "effectivePrice",
+  "stock",
+  "soldCount",
+] as const;
+
+function AdminProductsContent() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState("");
+  const { t, pick, formatPrice, formatNumber } = useTranslation();
+  const { getParam, getEnumParam, getNumParam, setParams, clearParams } =
+    useUrlFilters();
+
+  const urlSearch = getParam("search", "");
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const debouncedSearch = useDebouncedValue(searchInput, 400);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) {
+      setParams({ search: debouncedSearch });
+    }
+  }, [debouncedSearch, urlSearch, setParams]);
+
+  const category = getParam("category", "");
+  const status = getEnumParam<"active" | "inactive" | "">(
+    "status",
+    STATUS_OPTS,
+    "",
+  );
+  const stockFilter = getEnumParam<"in" | "low" | "out" | "">(
+    "stock",
+    STOCK_OPTS,
+    "",
+  );
+  const sortBy = getEnumParam<
+    "sortOrder" | "createdAt" | "effectivePrice" | "stock" | "soldCount"
+  >("sortBy", SORT_OPTS, "sortOrder");
+  const page = getNumParam("page", 1, 1, 1000);
+  const limit = getNumParam("limit", 15, 5, 100);
+
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
@@ -90,18 +173,51 @@ export default function AdminProductsPage() {
   const [files, setFiles] = useState<File[]>([]);
 
   const { data: prodRes, isLoading } = useQuery({
-    queryKey: ["admin-products", search],
+    queryKey: [
+      "admin-products",
+      {
+        page,
+        limit,
+        search: urlSearch,
+        category,
+        status,
+        stock: stockFilter,
+        sortBy,
+      },
+    ],
     queryFn: () =>
-      getAdminProducts({ search: search.trim() || undefined, limit: 100 }),
+      getAdminProducts({
+        page,
+        limit,
+        search: urlSearch.trim() || undefined,
+        category: category || undefined,
+        status,
+        stock: stockFilter,
+        sortBy,
+        sortOrder: sortBy === "sortOrder" ? "asc" : "desc",
+      }),
+    placeholderData: keepPreviousData,
   });
 
   const { data: catRes } = useQuery({
     queryKey: ["admin-categories"],
-    queryFn: getAdminCategories,
+    queryFn: () => getAdminCategories(),
   });
 
   const products = prodRes?.data || [];
+  const meta = prodRes?.meta;
   const categories = catRes?.data || [];
+
+  const activeFilterCount =
+    (category ? 1 : 0) +
+    (status ? 1 : 0) +
+    (stockFilter ? 1 : 0) +
+    (sortBy !== "sortOrder" ? 1 : 0);
+
+  const resetFilters = () => {
+    setSearchInput("");
+    clearParams();
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -144,6 +260,7 @@ export default function AdminProductsPage() {
     setMetaDescription(p.metaDescription || "");
     setVariants(
       (p.variants || []).map((v) => ({
+        _key: v.id,
         id: v.id,
         nameBn: v.nameBn,
         nameEn: v.nameEn || "",
@@ -160,30 +277,30 @@ export default function AdminProductsPage() {
     mutationFn: () => {
       const fd = new FormData();
       const payload = {
-        nameBn,
-        nameEn,
-        slug: slug || undefined,
+        nameBn: nameBn.trim(),
+        nameEn: nameEn.trim(),
+        slug: toOptionalString(slug),
         categoryId,
-        origin: origin || undefined,
+        origin: toNullableString(origin),
         unitType,
         basePrice: Number(basePrice),
-        salePrice: salePrice ? Number(salePrice) : null,
-        stock: Number(stock) || 0,
-        shortDescription: shortDescription || undefined,
-        description,
+        salePrice: toNullableInt(salePrice),
+        stock: toOptionalInt(stock) ?? 0,
+        shortDescription: toNullableString(shortDescription),
+        description: description.trim(),
         isFeatured,
         isActive,
-        metaTitle: metaTitle || undefined,
-        metaDescription: metaDescription || undefined,
+        metaTitle: toNullableString(metaTitle),
+        metaDescription: toNullableString(metaDescription),
         variants: variants
           .filter((v) => v.nameBn.trim() && v.price)
           .map((v, idx) => ({
             ...(v.id ? { id: v.id } : {}),
             nameBn: v.nameBn.trim(),
-            nameEn: v.nameEn.trim() || undefined,
+            nameEn: toNullableString(v.nameEn),
             price: Number(v.price),
-            salePrice: v.salePrice ? Number(v.salePrice) : null,
-            stock: Number(v.stock) || 0,
+            salePrice: toNullableInt(v.salePrice),
+            stock: toOptionalInt(v.stock) ?? 0,
             sortOrder: idx,
           })),
       };
@@ -194,7 +311,7 @@ export default function AdminProductsPage() {
       return editing ? updateProduct(editing.id, fd) : createProduct(fd);
     },
     onSuccess: () => {
-      toast.success(editing ? "পণ্য আপডেট হয়েছে" : "নতুন পণ্য যোগ হয়েছে");
+      toast.success(t("admin.products.saved"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       setDialogOpen(false);
     },
@@ -204,7 +321,7 @@ export default function AdminProductsPage() {
   const { mutate: removeProduct } = useMutation({
     mutationFn: deleteProduct,
     onSuccess: () => {
-      toast.success("পণ্য মুছে ফেলা হয়েছে");
+      toast.success(t("admin.products.deleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       setDeleteTarget(null);
     },
@@ -219,150 +336,508 @@ export default function AdminProductsPage() {
       productId: string;
       imageId: string;
     }) => deleteProductImage(productId, imageId),
-    onSuccess: () => {
-      toast.success("ছবি মুছে ফেলা হয়েছে");
+    onSuccess: (_res, vars) => {
+      toast.success(t("admin.products.imageDeleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       if (editing) {
         setEditing({
           ...editing,
-          images: editing.images.filter((i) => i.id !== undefined),
+          images: editing.images.filter((i) => i.id !== vars.imageId),
         });
       }
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const chips: FilterChip[] = [];
+  if (urlSearch) {
+    chips.push({
+      key: "search",
+      label: `"${urlSearch}"`,
+      onRemove: () => {
+        setSearchInput("");
+        setParams({ search: "" });
+      },
+    });
+  }
+  if (category) {
+    const matched = categories.find(
+      (c) => c.slug === category || c.id === category,
+    );
+    chips.push({
+      key: "category",
+      label: matched ? pick(matched.nameBn, matched.nameEn) : category,
+      onRemove: () => setParams({ category: "" }),
+    });
+  }
+  if (status) {
+    chips.push({
+      key: "status",
+      label: status === "active" ? t("common.active") : t("common.inactive"),
+      onRemove: () => setParams({ status: "" }),
+    });
+  }
+  if (stockFilter) {
+    chips.push({
+      key: "stock",
+      label: t(`status.stock.${stockFilter}`),
+      onRemove: () => setParams({ stock: "" }),
+    });
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-subtitle text-foreground">পণ্য ব্যবস্থাপনা</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            নতুন পণ্য যোগ করুন, ভ্যারিয়েন্ট ও স্টক আপডেট করুন
-          </p>
-        </div>
-        <Button
-          onClick={openCreate}
-          className="rounded-xl bg-primary hover:bg-brand-red-dark text-white gap-2"
-        >
-          <Plus className="h-4 w-4" />
-          নতুন পণ্য যোগ করুন
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title={t("admin.products.title")}
+        description={t("admin.products.subtitle")}
+        actions={
+          <Button onClick={openCreate} className="w-full gap-2 sm:w-auto">
+            <Plus className="size-4" />
+            {t("admin.products.addNew")}
+          </Button>
+        }
+      />
 
-      <div className="relative max-w-sm">
-        <Input
-          placeholder="পণ্যের নাম দিয়ে খুঁজুন..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pr-8 rounded-xl bg-white border-border"
-        />
-        <Search className="h-4 w-4 text-muted-foreground absolute right-2.5 top-2.5" />
-      </div>
+      <div className="space-y-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-12">
+          <div className="flex items-center gap-2 md:col-span-4">
+            <div className="relative flex-1">
+              <Input
+                placeholder={t("admin.products.searchPlaceholder")}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="pr-10"
+              />
+              <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>পণ্য</TableHead>
-              <TableHead>ক্যাটাগরি</TableHead>
-              <TableHead>মূল্য</TableHead>
-              <TableHead>স্টক</TableHead>
-              <TableHead>স্ট্যাটাস</TableHead>
-              <TableHead className="text-right">অ্যাকশন</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-8">
-                  লোড হচ্ছে...
-                </TableCell>
-              </TableRow>
-            ) : (
-              products.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="relative h-11 w-11 rounded-lg overflow-hidden border border-border shrink-0">
-                        <Image
-                          src={p.images?.[0]?.url || "/logo.png"}
-                          alt={p.nameBn}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div>
-                        <p className="font-bold text-sm">{p.nameBn}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {p.nameEn}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{p.category?.nameBn}</TableCell>
-                  <TableCell className="font-bold text-primary">
-                    {formatBDT(p.effectivePrice)}
-                    {p.variants.length > 0 && (
-                      <span className="text-xs font-normal text-muted-foreground block">
-                        {toBanglaDigits(p.variants.length)}টি ধরন
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      className={
-                        p.stock > 10
-                          ? "bg-[#EAF4E4] text-secondary"
-                          : "bg-amber-100 text-amber-800"
+            <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="relative shrink-0 md:hidden"
+                >
+                  <Filter className="size-4" />
+                  <span>{t("common.filter")}</span>
+                  {activeFilterCount > 0 && (
+                    <span className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
+                      {formatNumber(activeFilterCount)}
+                    </span>
+                  )}
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="rounded-t-2xl">
+                <SheetHeader>
+                  <SheetTitle>{t("common.filter")}</SheetTitle>
+                </SheetHeader>
+                <div className="space-y-4 px-4 pb-2">
+                  <div className="space-y-1.5">
+                    <Label>{t("admin.nav.categories")}</Label>
+                    <Select
+                      value={category || "ALL"}
+                      onValueChange={(v) =>
+                        setParams({ category: v === "ALL" ? "" : v })
                       }
                     >
-                      {toBanglaDigits(p.stock)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">
+                          {t("admin.products.allCategories")}
+                        </SelectItem>
+                        {categories.map((c) => (
+                          <SelectItem key={c.id} value={c.slug}>
+                            {pick(c.nameBn, c.nameEn)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("common.status")}</Label>
+                    <Select
+                      value={status || "ALL"}
+                      onValueChange={(v) =>
+                        setParams({ status: v === "ALL" ? "" : v })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">{t("common.all")}</SelectItem>
+                        <SelectItem value="active">
+                          {t("common.active")}
+                        </SelectItem>
+                        <SelectItem value="inactive">
+                          {t("common.inactive")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("common.stock")}</Label>
+                    <Select
+                      value={stockFilter || "ALL"}
+                      onValueChange={(v) =>
+                        setParams({ stock: v === "ALL" ? "" : v })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">
+                          {t("admin.products.allStock")}
+                        </SelectItem>
+                        <SelectItem value="in">
+                          {t("status.stock.in")}
+                        </SelectItem>
+                        <SelectItem value="low">
+                          {t("status.stock.low")}
+                        </SelectItem>
+                        <SelectItem value="out">
+                          {t("status.stock.out")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <SheetFooter className="flex-row gap-2 border-t bg-muted/40 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  {activeFilterCount > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetFilters}
+                      className="flex-1"
+                    >
+                      {t("common.reset")}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => setFilterSheetOpen(false)}
+                    className="flex-1"
+                  >
+                    {t("common.apply")}
+                  </Button>
+                </SheetFooter>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <div className="hidden gap-2.5 md:col-span-8 md:grid md:grid-cols-4">
+            <Select
+              value={category || "ALL"}
+              onValueChange={(v) =>
+                setParams({ category: v === "ALL" ? "" : v })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">
+                  {t("admin.products.allCategories")}
+                </SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.slug}>
+                    {pick(c.nameBn, c.nameEn)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={status || "ALL"}
+              onValueChange={(v) => setParams({ status: v === "ALL" ? "" : v })}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">{t("common.all")}</SelectItem>
+                <SelectItem value="active">{t("common.active")}</SelectItem>
+                <SelectItem value="inactive">{t("common.inactive")}</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={stockFilter || "ALL"}
+              onValueChange={(v) => setParams({ stock: v === "ALL" ? "" : v })}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">
+                  {t("admin.products.allStock")}
+                </SelectItem>
+                <SelectItem value="in">{t("status.stock.in")}</SelectItem>
+                <SelectItem value="low">{t("status.stock.low")}</SelectItem>
+                <SelectItem value="out">{t("status.stock.out")}</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={sortBy}
+              onValueChange={(v) =>
+                setParams({ sortBy: v }, { defaults: { sortBy: "sortOrder" } })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sortOrder">{t("common.sortBy")}</SelectItem>
+                <SelectItem value="createdAt">{t("common.newest")}</SelectItem>
+                <SelectItem value="effectivePrice">
+                  {t("common.price")}
+                </SelectItem>
+                <SelectItem value="stock">{t("common.stock")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <AdminFilterChips chips={chips} onClearAll={resetFilters} />
+      </div>
+
+      {isLoading && products.length === 0 ? (
+        <AdminTableSkeleton rows={6} />
+      ) : products.length === 0 ? (
+        <AdminEmptyState
+          icon={Package}
+          title={t("admin.products.emptyTitle")}
+          description={t("admin.products.emptyDesc")}
+          action={
+            urlSearch || activeFilterCount > 0 ? (
+              <Button
+                variant="outline"
+                onClick={resetFilters}
+                className="gap-2"
+              >
+                <RotateCcw className="size-4" />
+                {t("common.reset")}
+              </Button>
+            ) : (
+              <Button onClick={openCreate} className="gap-2">
+                <Plus className="size-4" />
+                {t("admin.products.addNew")}
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          {/* Mobile Product Card List */}
+          <div className="space-y-3 md:hidden">
+            {products.map((p) => (
+              <div
+                key={p.id}
+                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                    <Image
+                      src={p.images?.[0]?.url || "/logo.png"}
+                      alt={pick(p.nameBn, p.nameEn)}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold leading-[1.35] text-foreground">
+                      {pick(p.nameBn, p.nameEn)}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {p.nameEn} ·{" "}
+                      {pick(p.category?.nameBn, p.category?.nameEn)}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <Badge variant={p.isActive ? "default" : "secondary"}>
-                        {p.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                        {p.isActive ? t("common.active") : t("common.inactive")}
                       </Badge>
                       {p.isFeatured && (
                         <Badge className="bg-[#FC9B04] text-foreground">
-                          ফিচার্ড
+                          {t("common.featured")}
                         </Badge>
                       )}
+                      <Badge
+                        className={
+                          p.stock > 10
+                            ? "bg-[#EAF4E4] text-secondary"
+                            : "bg-amber-100 text-amber-800"
+                        }
+                      >
+                        {t("common.stock")}: {formatNumber(p.stock)}
+                      </Badge>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      size="icon-sm"
-                      variant="outline"
-                      onClick={() => openEdit(p)}
-                      className="rounded-lg"
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-sm">
+                  <span className="font-extrabold text-primary">
+                    {formatPrice(p.effectivePrice)}
+                  </span>
+                  {p.variants.length > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      {formatNumber(p.variants.length)} variants
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => openEdit(p)}
+                    className="w-full gap-1.5"
+                  >
+                    <Edit className="size-4" />
+                    {t("common.edit")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDeleteTarget(p)}
+                    className="w-full gap-1.5 text-primary hover:bg-brand-red-tint hover:text-primary"
+                  >
+                    <Trash2 className="size-4" />
+                    {t("common.delete")}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead>{t("admin.nav.products")}</TableHead>
+                    <TableHead>{t("admin.nav.categories")}</TableHead>
+                    <TableHead>{t("common.price")}</TableHead>
+                    <TableHead>{t("common.stock")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("common.actions")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products.map((p) => (
+                    <TableRow
+                      key={p.id}
+                      className="transition-colors hover:bg-muted/30"
                     >
-                      <Edit className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="outline"
-                      onClick={() => setDeleteTarget(p)}
-                      className="rounded-lg text-primary"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border">
+                            <Image
+                              src={p.images?.[0]?.url || "/logo.png"}
+                              alt={pick(p.nameBn, p.nameEn)}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold">
+                              {pick(p.nameBn, p.nameEn)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {p.nameEn}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {pick(p.category?.nameBn, p.category?.nameEn)}
+                      </TableCell>
+                      <TableCell className="font-bold text-primary">
+                        {formatPrice(p.effectivePrice)}
+                        {p.variants.length > 0 && (
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {formatNumber(p.variants.length)} variants
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={
+                            p.stock > 10
+                              ? "bg-[#EAF4E4] text-secondary"
+                              : "bg-amber-100 text-amber-800"
+                          }
+                        >
+                          {formatNumber(p.stock)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={p.isActive ? "default" : "secondary"}>
+                            {p.isActive
+                              ? t("common.active")
+                              : t("common.inactive")}
+                          </Badge>
+                          {p.isFeatured && (
+                            <Badge className="bg-[#FC9B04] text-foreground">
+                              {t("common.featured")}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="space-x-2 text-right">
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          onClick={() => openEdit(p)}
+                          aria-label={`${p.nameBn} ${t("common.edit")}`}
+                          title={t("common.edit")}
+                          className="rounded-lg"
+                        >
+                          <Edit className="size-3.5" />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          onClick={() => setDeleteTarget(p)}
+                          aria-label={`${p.nameBn} ${t("common.delete")}`}
+                          title={t("common.delete")}
+                          className="rounded-lg text-primary hover:bg-brand-red-tint"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </>
+      )}
+
+      <AdminPagination
+        page={meta?.page ?? page}
+        totalPages={meta?.totalPages ?? 1}
+        limit={limit}
+        onPageChange={(nextPage) => setParams({ page: nextPage })}
+        onLimitChange={(nextLimit) =>
+          setParams({ limit: nextLimit, page: 1 }, { defaults: { limit: 15 } })
+        }
+      />
 
       {/* Create/Edit Product Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-white">
-          <DialogHeader>
+        <DialogContent className="bg-white sm:max-w-3xl">
+          <DialogHeader className="border-b border-border pb-3 pr-8">
             <DialogTitle>
-              {editing ? "পণ্য সম্পাদনা করুন" : "নতুন পণ্য যোগ করুন"}
+              {editing
+                ? t("admin.products.editTitle")
+                : t("admin.products.createTitle")}
             </DialogTitle>
           </DialogHeader>
 
@@ -373,17 +848,17 @@ export default function AdminProductsPage() {
             }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>বাংলা নাম *</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.nameBn")}</Label>
                 <Input
                   value={nameBn}
                   onChange={(e) => setNameBn(e.target.value)}
                   required
                 />
               </div>
-              <div className="space-y-1">
-                <Label>ইংরেজি নাম *</Label>
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.nameEn")}</Label>
                 <Input
                   value={nameEn}
                   onChange={(e) => setNameEn(e.target.value)}
@@ -392,52 +867,51 @@ export default function AdminProductsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <Label>ক্যাটাগরি *</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.category")}</Label>
                 <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="বাছাই করুন" />
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.nameBn}
+                        {pick(c.nameBn, c.nameEn)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>ইউনিট</Label>
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.unit")}</Label>
                 <Select
                   value={unitType}
                   onValueChange={(v) => setUnitType(v as UnitType)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="KG">কেজি (KG)</SelectItem>
-                    <SelectItem value="GRAM">গ্রাম (GRAM)</SelectItem>
-                    <SelectItem value="LITER">লিটার (LITER)</SelectItem>
-                    <SelectItem value="PIECE">পিস (PIECE)</SelectItem>
+                    <SelectItem value="KG">KG</SelectItem>
+                    <SelectItem value="GRAM">GRAM</SelectItem>
+                    <SelectItem value="LITER">LITER</SelectItem>
+                    <SelectItem value="PIECE">PIECE</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>উৎস (Origin)</Label>
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.origin")}</Label>
                 <Input
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
-                  placeholder="যেমন: রাজশাহী"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <Label>মূল দাম (৳) *</Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.basePrice")}</Label>
                 <Input
                   type="number"
                   value={basePrice}
@@ -445,16 +919,16 @@ export default function AdminProductsPage() {
                   required
                 />
               </div>
-              <div className="space-y-1">
-                <Label>অফার দাম (ঐচ্ছিক)</Label>
+              <div className="space-y-1.5">
+                <Label>{t("admin.products.salePrice")}</Label>
                 <Input
                   type="number"
                   value={salePrice}
                   onChange={(e) => setSalePrice(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label>স্টক</Label>
+              <div className="space-y-1.5">
+                <Label>{t("common.stock")}</Label>
                 <Input
                   type="number"
                   value={stock}
@@ -463,16 +937,16 @@ export default function AdminProductsPage() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label>সংক্ষিপ্ত বিবরণ</Label>
+            <div className="space-y-1.5">
+              <Label>{t("admin.products.shortDesc")}</Label>
               <Input
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
               />
             </div>
 
-            <div className="space-y-1">
-              <Label>বিস্তারিত বিবরণ</Label>
+            <div className="space-y-1.5">
+              <Label>{t("admin.products.desc")}</Label>
               <Textarea
                 rows={3}
                 value={description}
@@ -481,9 +955,11 @@ export default function AdminProductsPage() {
             </div>
 
             {/* Variants */}
-            <div className="space-y-2 rounded-xl border border-border p-3 bg-muted/60">
-              <div className="flex items-center justify-between">
-                <Label className="font-bold">ভ্যারিয়েন্ট / ওজন (ঐচ্ছিক)</Label>
+            <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="font-bold">
+                  {t("admin.products.variants")}
+                </Label>
                 <Button
                   type="button"
                   size="sm"
@@ -492,6 +968,7 @@ export default function AdminProductsPage() {
                     setVariants((prev) => [
                       ...prev,
                       {
+                        _key: `new-${Date.now()}-${prev.length}`,
                         nameBn: "",
                         nameEn: "",
                         price: "",
@@ -501,16 +978,16 @@ export default function AdminProductsPage() {
                     ])
                   }
                 >
-                  + ভ্যারিয়েন্ট যোগ
+                  {t("admin.products.addVariant")}
                 </Button>
               </div>
               {variants.map((v, idx) => (
                 <div
-                  key={`var-${idx}`}
-                  className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-center"
+                  key={v._key}
+                  className="grid grid-cols-1 gap-2 rounded-xl border border-border/80 bg-white p-3 sm:grid-cols-5 sm:items-center sm:border-none sm:bg-transparent sm:p-0"
                 >
                   <Input
-                    placeholder="নাম (যেমন: ৫ কেজি)"
+                    placeholder="Name (Bn)"
                     value={v.nameBn}
                     onChange={(e) =>
                       setVariants((prev) =>
@@ -522,7 +999,7 @@ export default function AdminProductsPage() {
                   />
                   <Input
                     type="number"
-                    placeholder="দাম"
+                    placeholder="Price"
                     value={v.price}
                     onChange={(e) =>
                       setVariants((prev) =>
@@ -534,7 +1011,7 @@ export default function AdminProductsPage() {
                   />
                   <Input
                     type="number"
-                    placeholder="সেল দাম"
+                    placeholder="Sale"
                     value={v.salePrice}
                     onChange={(e) =>
                       setVariants((prev) =>
@@ -546,7 +1023,7 @@ export default function AdminProductsPage() {
                   />
                   <Input
                     type="number"
-                    placeholder="স্টক"
+                    placeholder="Stock"
                     value={v.stock}
                     onChange={(e) =>
                       setVariants((prev) =>
@@ -558,21 +1035,24 @@ export default function AdminProductsPage() {
                   />
                   <Button
                     type="button"
-                    size="icon-sm"
+                    size="sm"
                     variant="ghost"
+                    aria-label="Remove variant"
                     onClick={() =>
                       setVariants((prev) => prev.filter((_, i) => i !== idx))
                     }
+                    className="w-full justify-center text-primary hover:bg-brand-red-tint sm:w-auto"
                   >
-                    <X className="h-4 w-4 text-primary" />
+                    <X className="size-4" />
+                    <span className="sm:hidden">{t("common.delete")}</span>
                   </Button>
                 </div>
               ))}
             </div>
 
             {/* Images */}
-            <div className="space-y-2">
-              <Label>পণ্যের ছবি আপলোড (Cloudinary, সর্বোচ্চ ৫MB)</Label>
+            <div className="space-y-2.5">
+              <Label>{t("admin.products.images")}</Label>
               <Input
                 type="file"
                 multiple
@@ -580,11 +1060,11 @@ export default function AdminProductsPage() {
                 onChange={(e) => setFiles(Array.from(e.target.files || []))}
               />
               {editing?.images && editing.images.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2">
+                <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
                   {editing.images.map((img) => (
                     <div
                       key={img.id}
-                      className="relative h-16 w-16 rounded-lg overflow-hidden border border-border"
+                      className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
                     >
                       <Image
                         src={img.url}
@@ -594,15 +1074,16 @@ export default function AdminProductsPage() {
                       />
                       <button
                         type="button"
+                        aria-label="Remove image"
                         onClick={() =>
                           removeImage({
                             productId: editing.id,
                             imageId: img.id,
                           })
                         }
-                        className="absolute top-0.5 right-0.5 bg-black/70 text-white rounded-full p-0.5"
+                        className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/75 text-white transition-colors hover:bg-primary"
                       >
-                        <X className="h-3 w-3" />
+                        <X className="size-3.5" />
                       </button>
                     </div>
                   ))}
@@ -610,45 +1091,46 @@ export default function AdminProductsPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
                 <Label>SEO Title</Label>
                 <Input
                   value={metaTitle}
                   onChange={(e) => setMetaTitle(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Slug (ঐচ্ছিক)</Label>
+              <div className="space-y-1.5">
+                <Label>Slug</Label>
                 <Input value={slug} onChange={(e) => setSlug(e.target.value)} />
               </div>
             </div>
 
-            <div className="flex items-center gap-6 pt-2">
+            <div className="flex flex-wrap items-center gap-6 pt-2">
               <div className="flex items-center gap-2">
                 <Switch checked={isActive} onCheckedChange={setIsActive} />
-                <Label>সক্রিয় (Active)</Label>
+                <Label>{t("admin.products.activeLabel")}</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch checked={isFeatured} onCheckedChange={setIsFeatured} />
-                <Label>হোম পেজে ফিচার্ড</Label>
+                <Label>{t("admin.products.featuredLabel")}</Label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-border bg-white/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
+                className="w-full sm:w-auto"
               >
-                বাতিল
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={isSaving}
-                className="bg-primary hover:bg-brand-red-dark text-white"
+                className="w-full sm:w-auto"
               >
-                {isSaving ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+                {isSaving ? t("common.saving") : t("common.save")}
               </Button>
             </div>
           </form>
@@ -661,22 +1143,34 @@ export default function AdminProductsPage() {
       >
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
-            <AlertDialogTitle>পণ্যটি মুছে ফেলতে চান?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("admin.products.deleteTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              “{deleteTarget?.nameBn}” স্থায়ীভাবে মুছে ফেলা হবে।
+              {t("admin.products.deleteDesc", {
+                name: pick(deleteTarget?.nameBn, deleteTarget?.nameEn),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && removeProduct(deleteTarget.id)}
               className="bg-[#BB020E] text-white"
             >
-              মুছে ফেলুন
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+export default function AdminProductsPage() {
+  return (
+    <Suspense fallback={<AdminTableSkeleton rows={6} />}>
+      <AdminProductsContent />
+    </Suspense>
   );
 }

@@ -19,6 +19,13 @@ export interface CreateOrderPayload {
   paymentMethod: PaymentMethod;
   bkashSenderNumber?: string;
   bkashTrxId?: string;
+  abandonedCartToken?: string;
+  metaTracking?: {
+    fbp?: string;
+    fbc?: string;
+    eventSourceUrl?: string;
+    consentGiven?: boolean;
+  };
   items: {
     productId: string;
     variantId?: string | null;

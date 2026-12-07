@@ -21,6 +21,8 @@ import {
   PAYMENT_STATUS_LABELS,
   toBanglaDigits,
 } from "@/lib/format";
+import { getPurchaseEventId } from "@/lib/meta/cookies";
+import { trackMetaEvent } from "@/lib/meta/pixel";
 import type { Order } from "@/types";
 
 function OrderSuccessContent() {
@@ -44,6 +46,42 @@ function OrderSuccessContent() {
       }
     }
   }, [orderParam]);
+
+  useEffect(() => {
+    if (!order?.orderNumber) return;
+    const guardKey = `mishtibag_tracked_purchase_${order.orderNumber}`;
+    try {
+      if (window.localStorage.getItem(guardKey)) return;
+      const numItems = order.items.reduce((sum, i) => sum + i.quantity, 0);
+      const tracked = trackMetaEvent(
+        "Purchase",
+        {
+          order_id: order.orderNumber,
+          value: order.grandTotal,
+          currency: "BDT",
+          content_type: "product",
+          content_ids: order.items
+            .map((i) => i.productId || i.id)
+            .filter(Boolean),
+          contents: order.items.map((i) => ({
+            id: i.productId || i.id,
+            quantity: i.quantity,
+            item_price: i.unitPrice,
+          })),
+          num_items: numItems,
+        },
+        {
+          eventId: getPurchaseEventId(order.orderNumber),
+          skipServerMirror: true,
+        },
+      );
+      if (tracked) {
+        window.localStorage.setItem(guardKey, "1");
+      }
+    } catch {
+      // ignore storage/tracking errors
+    }
+  }, [order]);
 
   const whatsapp = (site?.whatsapp || "8801700000000").replace(/\D/g, "");
 

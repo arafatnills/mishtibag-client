@@ -14,13 +14,16 @@
   --color-brand-red: #bb020e;
   --color-brand-red-dark: #8f000a;
   --color-brand-red-tint: #fdecee;
+  --color-brand-red-border: #f6c9cd;
   --color-brand-green: #2d620b;
   --color-brand-green-dark: #234818;
   --color-brand-green-tint: #eaf4e4;
   --color-brand-mango: #fc9b04;
+  --color-brand-mango-tint: #fff1d6;
   --color-brand-honey: #f2a516;
   --color-brand-gur: #882d04;
   --color-brand-cream: #fff8ec;
+  --color-brand-cream-2: #fbf1df;
 
   /* shadcn/ui Semantic Tokens */
   --color-sidebar-ring: var(--sidebar-ring);
@@ -216,9 +219,77 @@
   background-size: 18px 18px;
 }
 
-/* Scroll-reveal helper for stacked sections */
+/* Scroll-reveal & low-end-safe motion utilities (transform + opacity only) */
 @utility reveal {
-  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Content visibility for below-the-fold sections */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* Pointer-only card hover lift (avoids sticky hover on touch phones) */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover-lift {
+    transition: transform 200ms ease-out;
+  }
+  .card-hover-lift:hover {
+    transform: translateY(-3px);
+  }
+  .group:hover .card-img-zoom {
+    transform: scale(1.04);
+  }
+}
+
+.card-img-zoom {
+  transition: transform 250ms ease-out;
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .hero-float-desktop {
+    animation: hero-float 5s ease-in-out infinite;
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: badge-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Hide scrollbars for horizontal chip rows */

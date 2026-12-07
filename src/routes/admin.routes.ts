@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Package,
+  PhoneMissed,
   Settings,
   ShoppingCart,
   Truck,
@@ -23,6 +24,11 @@ export const adminRoute = [
     title: "অর্ডারসমূহ",
     url: `${prefix}/orders`,
     icon: ShoppingCart,
+  },
+  {
+    title: "অসম্পূর্ণ অর্ডার",
+    url: `${prefix}/abandoned-carts`,
+    icon: PhoneMissed,
   },
   {
     title: "পণ্য ব্যবস্থাপনা",

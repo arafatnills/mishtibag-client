@@ -185,21 +185,28 @@ export interface CouponValidationResult {
 export interface SiteSetting {
   id: number;
   shopName: string;
+  shopNameEn?: string | null;
   tagline: string;
+  taglineEn?: string | null;
   logoUrl: string;
   phone: string;
   whatsapp: string;
   email: string;
   address: string;
+  addressEn?: string | null;
   facebookUrl: string;
   youtubeUrl: string;
   bkashNumber: string;
   bkashAccountType: string;
   bkashInstructions: string;
+  bkashInstructionsEn?: string | null;
   codNote: string;
+  codNoteEn?: string | null;
   announcementText: string;
+  announcementTextEn?: string | null;
   announcementActive: boolean;
   footerText: string;
+  footerTextEn?: string | null;
   freeDeliveryThreshold: number;
   lowStockThreshold: number;
   metaTitle: string;
@@ -209,10 +216,13 @@ export interface SiteSetting {
 export interface Banner {
   id: string;
   title: string;
+  titleEn?: string | null;
   subtitle?: string | null;
+  subtitleEn?: string | null;
   imageUrl: string;
   link?: string | null;
   buttonText?: string | null;
+  buttonTextEn?: string | null;
   sortOrder: number;
   isActive: boolean;
 }
@@ -220,8 +230,11 @@ export interface Banner {
 export interface Testimonial {
   id: string;
   name: string;
+  nameEn?: string | null;
   location?: string | null;
+  locationEn?: string | null;
   content: string;
+  contentEn?: string | null;
   rating: number;
   imageUrl?: string | null;
   isActive: boolean;
@@ -386,4 +399,138 @@ export interface DashboardAnalytics {
   }[];
   recentOrders: Order[];
   revenueSeries: { date: string; revenue: number; orders: number }[];
+  abandonedSummary?: AbandonedCartSummary;
+}
+
+export type AbandonedCartStatus =
+  | "ACTIVE"
+  | "CONTACTED"
+  | "RECOVERED"
+  | "EXPIRED";
+
+export interface AbandonedCartItemSnapshot {
+  productId: string;
+  variantId: string | null;
+  productNameBn: string;
+  productNameEn: string;
+  variantName: string | null;
+  unitLabel: string;
+  unitPrice: number;
+  quantity: number;
+  freeQuantity: number;
+  lineTotal: number;
+}
+
+export interface AbandonedCartSummary {
+  abandoned7d: number;
+  activeCount: number;
+  contactedCount: number;
+  recoveredCount: number;
+  recoveredRevenue: number;
+  idleMinutesThreshold: number;
+}
+
+export interface AbandonedCart {
+  id: string;
+  clientToken: string;
+  phone: string;
+  maskedPhone: string;
+  name?: string | null;
+  districtName?: string | null;
+  thanaName?: string | null;
+  items: AbandonedCartItemSnapshot[];
+  subtotal: number;
+  language: string;
+  utmSource?: string | null;
+  status: AbandonedCartStatus;
+  contactedAt?: string | null;
+  adminNote?: string | null;
+  recoveredOrderId?: string | null;
+  lastActivityAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NotificationLogStatus = "SENT" | "FAILED" | "SKIPPED";
+
+export interface WhatsAppNotificationLog {
+  id: string;
+  type: string;
+  channel: string;
+  orderId?: string | null;
+  orderNumber?: string | null;
+  status: NotificationLogStatus;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  providerMessageId?: string | null;
+  createdAt: string;
+}
+
+export interface WhatsAppStatusResponse {
+  configured: {
+    accessToken: boolean;
+    phoneNumberId: boolean;
+    businessAccountId: boolean;
+    adminNumbers: boolean;
+    templateName: boolean;
+  };
+  isReady: boolean;
+  enabled: boolean;
+  mode: "text" | "template";
+  templateLang: string;
+  apiVersion: string;
+  maskedAdminNumbers: string[];
+  maskedExtraNumbers: string[];
+  recentLogs: WhatsAppNotificationLog[];
+}
+
+export interface WhatsAppTestResult {
+  success: boolean;
+  mode: "text" | "template";
+  errorCode?: string;
+  errorMessage?: string;
+  messageId?: string;
+  results: {
+    recipient: string;
+    success: boolean;
+    httpStatus?: number;
+    errorCode?: string;
+    errorMessage?: string;
+    messageId?: string;
+  }[];
+}
+
+export interface MetaTrackingLog {
+  id: string;
+  eventName: string;
+  eventId: string;
+  orderId?: string | null;
+  status: NotificationLogStatus;
+  httpStatus?: number | null;
+  errorMessage?: string | null;
+  createdAt: string;
+}
+
+export interface MetaTrackingStatusResponse {
+  configured: {
+    pixelId: boolean;
+    accessToken: boolean;
+    testEventCode: boolean;
+  };
+  isReady: boolean;
+  enabled: boolean;
+  testMode: boolean;
+  environment?: string;
+  deploymentId?: string | null;
+  commit?: string | null;
+  apiVersion: string;
+  recentLogs: MetaTrackingLog[];
+}
+
+export interface MetaTrackingTestResult {
+  success: boolean;
+  httpStatus?: number;
+  eventsReceived?: number;
+  errorCode?: string;
+  errorMessage?: string;
 }

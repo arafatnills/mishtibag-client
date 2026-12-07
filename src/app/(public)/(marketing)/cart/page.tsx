@@ -13,18 +13,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  FreeDeliveryProgressHint,
+  OfferProgressBar,
+} from "@/components/shared/OfferProgressBar";
 import PageHero from "@/components/shared/PageHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { useValidateCoupon } from "@/hooks";
+import { useSiteSettings, useValidateCoupon } from "@/hooks";
 import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { optimizeImageUrl } from "@/lib/imageUrl";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import type { UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 export default function CartPage() {
@@ -33,6 +39,8 @@ export default function CartPage() {
   const removeItem = useCartStore((s) => s.removeItem);
   const savedCoupon = useCartStore((s) => s.couponCode);
   const setCouponCode = useCartStore((s) => s.setCouponCode);
+  const { data: settingsRes } = useSiteSettings();
+  const freeDeliveryThreshold = settingsRes?.data?.freeDeliveryThreshold ?? 0;
 
   const [couponInput, setCouponInput] = useState(savedCoupon);
   const [discount, setDiscount] = useState(0);
@@ -99,87 +107,104 @@ export default function CartPage() {
               return (
                 <div
                   key={item.key}
-                  className="flex flex-col justify-between gap-4 rounded-3xl border border-border bg-white p-4 shadow-soft sm:flex-row sm:items-center sm:p-5"
+                  className="space-y-3 rounded-3xl border border-border bg-white p-4 shadow-soft sm:p-5"
                 >
-                  <div className="flex items-center gap-4">
-                    <Link
-                      href={`/products/${item.slug}`}
-                      className="relative size-22 shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border"
-                    >
-                      <Image
-                        src={item.imageUrl || "/logo.png"}
-                        alt={item.nameBn}
-                        fill
-                        sizes="88px"
-                        className="object-cover"
-                      />
-                    </Link>
-                    <div className="space-y-1">
+                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-4">
                       <Link
                         href={`/products/${item.slug}`}
-                        className="text-lg leading-snug font-bold text-foreground hover:text-primary"
+                        className="relative size-22 shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border"
                       >
-                        {item.nameBn}
+                        <Image
+                          src={optimizeImageUrl(item.imageUrl, 200)}
+                          alt={item.nameBn}
+                          fill
+                          loading="lazy"
+                          sizes="88px"
+                          className="object-cover"
+                        />
                       </Link>
-                      {item.variantName && (
-                        <p className="text-sm leading-relaxed text-muted-foreground">
-                          ধরন: {item.variantName}
+                      <div className="space-y-1">
+                        <Link
+                          href={`/products/${item.slug}`}
+                          className="text-lg leading-snug font-bold text-foreground hover:text-primary"
+                        >
+                          {item.nameBn}
+                        </Link>
+                        {item.variantName && (
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            ধরন: {item.variantName}
+                          </p>
+                        )}
+                        <p className="text-base leading-snug font-bold text-primary">
+                          {formatBDT(item.unitPrice)} /{" "}
+                          {item.variantName || "কেজি"}
                         </p>
-                      )}
-                      <p className="text-base leading-snug font-bold text-primary">
-                        {formatBDT(item.unitPrice)} /{" "}
-                        {item.variantName || "কেজি"}
+                        {offer.freeQuantity > 0 && (
+                          <Badge variant="success" className="gap-1">
+                            <Gift />
+                            {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                      <div className="inline-flex h-11 items-center rounded-xl border border-border bg-muted">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity - 1)
+                          }
+                          className="flex size-11 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
+                          aria-label="Decrease"
+                        >
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="flex min-w-10 items-center justify-center px-2 text-base leading-6 font-bold tabular-nums">
+                          {toBanglaDigits(item.quantity)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity + 1)
+                          }
+                          disabled={item.quantity >= item.stock}
+                          className="flex size-11 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
+                          aria-label="Increase"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+
+                      <p className="min-w-24 text-right text-lg leading-snug font-extrabold text-foreground">
+                        {formatBDT(item.unitPrice * item.quantity)}
                       </p>
-                      {offer.freeQuantity > 0 && (
-                        <Badge variant="success" className="gap-1">
-                          <Gift />
-                          {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <div className="inline-flex h-11 items-center rounded-xl border border-border bg-muted">
                       <button
                         type="button"
-                        onClick={() =>
-                          updateQuantity(item.key, item.quantity - 1)
-                        }
-                        className="flex size-11 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
-                        aria-label="Decrease"
+                        onClick={() => removeItem(item.key)}
+                        className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-primary"
+                        aria-label="Remove"
                       >
-                        <Minus className="size-4" />
-                      </button>
-                      <span className="flex min-w-10 items-center justify-center px-2 text-base leading-6 font-bold tabular-nums">
-                        {toBanglaDigits(item.quantity)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(item.key, item.quantity + 1)
-                        }
-                        disabled={item.quantity >= item.stock}
-                        className="flex size-11 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
-                        aria-label="Increase"
-                      >
-                        <Plus className="size-4" />
+                        <Trash2 className="size-4" />
                       </button>
                     </div>
-
-                    <p className="min-w-24 text-right text-lg leading-snug font-extrabold text-foreground">
-                      {formatBDT(item.unitPrice * item.quantity)}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.key)}
-                      className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-primary"
-                      aria-label="Remove"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
                   </div>
+                  <OfferProgressBar
+                    offers={item.offers}
+                    variantId={item.variantId}
+                    quantity={item.quantity}
+                    unitType={item.unitType ?? (item.unitLabel as UnitType)}
+                    variantName={item.variantName}
+                    stock={item.stock}
+                    onAddMore={(delta) =>
+                      updateQuantity(
+                        item.key,
+                        Math.round((item.quantity + delta) * 100) / 100,
+                      )
+                    }
+                  />
                 </div>
               );
             })}
@@ -238,6 +263,11 @@ export default function CartPage() {
             </div>
 
             <Separator className="bg-border" />
+
+            <FreeDeliveryProgressHint
+              subtotal={Math.max(0, subtotal - discount)}
+              threshold={freeDeliveryThreshold}
+            />
 
             <div className="flex items-baseline justify-between">
               <span className="text-base font-extrabold text-foreground">

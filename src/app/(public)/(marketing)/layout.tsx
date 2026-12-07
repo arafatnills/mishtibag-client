@@ -1,7 +1,9 @@
 import AnnouncementBar from "@/components/shared/AnnouncementBar";
 import CartDrawer from "@/components/shared/CartDrawer";
+import ConsentBanner from "@/components/shared/ConsentBanner";
 import FloatingActions from "@/components/shared/FloatingActions";
 import Footer from "@/components/shared/Footer";
+import MetaPixelTracker from "@/components/shared/MetaPixelTracker";
 import MobileBottomBar from "@/components/shared/MobileBottomBar";
 import Navbar from "@/components/shared/nav/navbar";
 
@@ -15,6 +17,8 @@ const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
       <CartDrawer />
       <FloatingActions />
       <MobileBottomBar />
+      <ConsentBanner />
+      <MetaPixelTracker />
     </div>
   );
 };
