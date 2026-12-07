@@ -33,7 +33,6 @@ import {
   type FilterChip,
 } from "@/components/admin/AdminFilterChips";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import {
   AlertDialog,
@@ -55,6 +54,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -88,6 +88,7 @@ import {
   toOptionalString,
 } from "@/lib/formHelpers";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import type { Product, UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -146,7 +147,7 @@ function AdminProductsContent() {
     "sortOrder" | "createdAt" | "effectivePrice" | "stock" | "soldCount"
   >("sortBy", SORT_OPTS, "sortOrder");
   const page = getNumParam("page", 1, 1, 1000);
-  const limit = getNumParam("limit", 15, 5, 100);
+  const limit = PAGINATION_LIMITS.ADMIN_PRODUCTS;
 
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -207,6 +208,12 @@ function AdminProductsContent() {
   const products = prodRes?.data || [];
   const meta = prodRes?.meta;
   const categories = catRes?.data || [];
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const activeFilterCount =
     (category ? 1 : 0) +
@@ -398,7 +405,7 @@ function AdminProductsContent() {
         }
       />
 
-      <div className="space-y-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+      <div className="space-y-3 rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 md:grid md:grid-cols-12">
           <div className="flex items-center gap-2 md:col-span-4">
             <div className="relative flex-1">
@@ -637,7 +644,7 @@ function AdminProductsContent() {
             {products.map((p) => (
               <div
                 key={p.id}
-                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                className="space-y-3 rounded-card border border-border bg-white p-4"
               >
                 <div className="flex items-start gap-3">
                   <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
@@ -661,15 +668,14 @@ function AdminProductsContent() {
                         {p.isActive ? t("common.active") : t("common.inactive")}
                       </Badge>
                       {p.isFeatured && (
-                        <Badge className="bg-[#FC9B04] text-foreground">
-                          {t("common.featured")}
-                        </Badge>
+                        <Badge variant="offer">{t("common.featured")}</Badge>
                       )}
                       <Badge
+                        variant="plain"
                         className={
                           p.stock > 10
-                            ? "bg-[#EAF4E4] text-secondary"
-                            : "bg-amber-100 text-amber-800"
+                            ? "bg-brand-mint text-primary"
+                            : "bg-brand-honey-tint text-foreground"
                         }
                       >
                         {t("common.stock")}: {formatNumber(p.stock)}
@@ -701,7 +707,7 @@ function AdminProductsContent() {
                   <Button
                     variant="outline"
                     onClick={() => setDeleteTarget(p)}
-                    className="w-full gap-1.5 text-primary hover:bg-brand-red-tint hover:text-primary"
+                    className="w-full gap-1.5 text-destructive hover:bg-brand-red-tint hover:text-destructive"
                   >
                     <Trash2 className="size-4" />
                     {t("common.delete")}
@@ -712,10 +718,10 @@ function AdminProductsContent() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+          <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/50">
+                <TableHeader className="bg-brand-mint/70">
                   <TableRow>
                     <TableHead>{t("admin.nav.products")}</TableHead>
                     <TableHead>{t("admin.nav.categories")}</TableHead>
@@ -766,10 +772,11 @@ function AdminProductsContent() {
                       </TableCell>
                       <TableCell>
                         <Badge
+                          variant="plain"
                           className={
                             p.stock > 10
-                              ? "bg-[#EAF4E4] text-secondary"
-                              : "bg-amber-100 text-amber-800"
+                              ? "bg-brand-mint text-primary"
+                              : "bg-brand-honey-tint text-foreground"
                           }
                         >
                           {formatNumber(p.stock)}
@@ -783,7 +790,7 @@ function AdminProductsContent() {
                               : t("common.inactive")}
                           </Badge>
                           {p.isFeatured && (
-                            <Badge className="bg-[#FC9B04] text-foreground">
+                            <Badge variant="offer">
                               {t("common.featured")}
                             </Badge>
                           )}
@@ -806,7 +813,7 @@ function AdminProductsContent() {
                           onClick={() => setDeleteTarget(p)}
                           aria-label={`${p.nameBn} ${t("common.delete")}`}
                           title={t("common.delete")}
-                          className="rounded-lg text-primary hover:bg-brand-red-tint"
+                          className="rounded-lg text-destructive hover:bg-brand-red-tint"
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
@@ -820,14 +827,9 @@ function AdminProductsContent() {
         </>
       )}
 
-      <AdminPagination
+      <PaginationNav
         page={meta?.page ?? page}
-        totalPages={meta?.totalPages ?? 1}
-        limit={limit}
-        onPageChange={(nextPage) => setParams({ page: nextPage })}
-        onLimitChange={(nextLimit) =>
-          setParams({ limit: nextLimit, page: 1 }, { defaults: { limit: 15 } })
-        }
+        totalPages={meta?.totalPages ?? 0}
       />
 
       {/* Create/Edit Product Dialog */}
@@ -1041,7 +1043,7 @@ function AdminProductsContent() {
                     onClick={() =>
                       setVariants((prev) => prev.filter((_, i) => i !== idx))
                     }
-                    className="w-full justify-center text-primary hover:bg-brand-red-tint sm:w-auto"
+                    className="w-full justify-center text-destructive hover:bg-brand-red-tint sm:w-auto"
                   >
                     <X className="size-4" />
                     <span className="sm:hidden">{t("common.delete")}</span>
@@ -1116,7 +1118,7 @@ function AdminProductsContent() {
               </div>
             </div>
 
-            <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-border bg-white/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
+            <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-border bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
               <Button
                 type="button"
                 variant="outline"
@@ -1156,7 +1158,7 @@ function AdminProductsContent() {
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && removeProduct(deleteTarget.id)}
-              className="bg-[#BB020E] text-white"
+              className="bg-destructive text-white hover:bg-brand-red-dark"
             >
               {t("common.delete")}
             </AlertDialogAction>

@@ -19,7 +19,6 @@ import {
 } from "@/api";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -42,6 +42,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const TAB_OPTS = ["messages", "testimonials"] as const;
@@ -73,6 +74,7 @@ function AdminEngagementContent() {
 
   const isRead = getEnumParam<"true" | "false" | "">("isRead", READ_OPTS, "");
   const page = getNumParam("page", 1, 1, 1000);
+  const testimonialPage = getNumParam("testimonialPage", 1, 1, 1000);
 
   const [testOpen, setTestOpen] = useState(false);
   const [name, setName] = useState("");
@@ -84,17 +86,36 @@ function AdminEngagementContent() {
   const [rating, setRating] = useState("5");
 
   const { data: testRes } = useQuery({
-    queryKey: ["admin-testimonials", urlSearch],
+    queryKey: [
+      "admin-testimonials",
+      {
+        page: testimonialPage,
+        limit: PAGINATION_LIMITS.ADMIN_TESTIMONIALS,
+        search: urlSearch,
+      },
+    ],
     queryFn: () =>
-      getAdminTestimonials({ search: urlSearch.trim() || undefined }),
+      getAdminTestimonials({
+        page: testimonialPage,
+        limit: PAGINATION_LIMITS.ADMIN_TESTIMONIALS,
+        search: urlSearch.trim() || undefined,
+      }),
     placeholderData: keepPreviousData,
   });
   const { data: msgRes } = useQuery({
-    queryKey: ["admin-contacts", { page, search: urlSearch, isRead }],
+    queryKey: [
+      "admin-contacts",
+      {
+        page,
+        limit: PAGINATION_LIMITS.ADMIN_MESSAGES,
+        search: urlSearch,
+        isRead,
+      },
+    ],
     queryFn: () =>
       getAdminContactMessages({
         page,
-        limit: 20,
+        limit: PAGINATION_LIMITS.ADMIN_MESSAGES,
         search: urlSearch.trim() || undefined,
         isRead,
       }),
@@ -102,8 +123,25 @@ function AdminEngagementContent() {
   });
 
   const testimonials = testRes?.data || [];
+  const testMeta = testRes?.meta;
   const messages = msgRes?.data || [];
   const msgMeta = msgRes?.meta;
+
+  useEffect(() => {
+    if (msgMeta && msgMeta.totalPages >= 1 && page > msgMeta.totalPages) {
+      setParams({ page: msgMeta.totalPages }, { resetPage: false });
+    }
+  }, [msgMeta, page, setParams]);
+
+  useEffect(() => {
+    if (
+      testMeta &&
+      testMeta.totalPages >= 1 &&
+      testimonialPage > testMeta.totalPages
+    ) {
+      setParams({ testimonialPage: testMeta.totalPages }, { resetPage: false });
+    }
+  }, [testMeta, testimonialPage, setParams]);
 
   const { mutate: addTestimonial } = useMutation({
     mutationFn: () =>
@@ -155,7 +193,7 @@ function AdminEngagementContent() {
         description={t("admin.engagement.subtitle")}
       />
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="relative w-full sm:max-w-sm">
           <Input
             placeholder={t("common.search")}
@@ -210,7 +248,7 @@ function AdminEngagementContent() {
             messages.map((m) => (
               <div
                 key={m.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-border/80 bg-white p-4 shadow-xs sm:flex-row sm:items-start"
+                className="flex flex-col justify-between gap-4 rounded-card border border-border bg-white p-4 sm:flex-row sm:items-start"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -218,12 +256,10 @@ function AdminEngagementContent() {
                     <span className="text-xs text-muted-foreground">
                       {m.phone}
                     </span>
-                    {!m.isRead && (
-                      <Badge className="bg-[#BB020E] text-white">New</Badge>
-                    )}
+                    {!m.isRead && <Badge variant="default">New</Badge>}
                   </div>
                   {m.subject && (
-                    <p className="text-xs font-semibold text-secondary">
+                    <p className="text-xs font-semibold text-primary">
                       {m.subject}
                     </p>
                   )}
@@ -248,7 +284,7 @@ function AdminEngagementContent() {
                     variant="outline"
                     aria-label={t("common.delete")}
                     onClick={() => removeMessage(m.id)}
-                    className="text-primary hover:bg-brand-red-tint"
+                    className="text-destructive hover:bg-brand-red-tint"
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -256,10 +292,9 @@ function AdminEngagementContent() {
               </div>
             ))
           )}
-          <AdminPagination
+          <PaginationNav
             page={msgMeta?.page ?? page}
-            totalPages={msgMeta?.totalPages ?? 1}
-            onPageChange={(nextPage) => setParams({ page: nextPage })}
+            totalPages={msgMeta?.totalPages ?? 0}
           />
         </TabsContent>
 
@@ -289,7 +324,7 @@ function AdminEngagementContent() {
               {testimonials.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                  className="flex items-start justify-between gap-3 rounded-card border border-border bg-white p-4"
                 >
                   <div className="min-w-0 space-y-1">
                     <p className="font-bold">{pick(item.name, item.nameEn)}</p>
@@ -305,7 +340,7 @@ function AdminEngagementContent() {
                     variant="outline"
                     aria-label={t("common.delete")}
                     onClick={() => removeTestimonial(item.id)}
-                    className="shrink-0 text-primary hover:bg-brand-red-tint"
+                    className="shrink-0 text-destructive hover:bg-brand-red-tint"
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -313,6 +348,11 @@ function AdminEngagementContent() {
               ))}
             </div>
           )}
+          <PaginationNav
+            page={testMeta?.page ?? testimonialPage}
+            totalPages={testMeta?.totalPages ?? 0}
+            pageParamKey="testimonialPage"
+          />
         </TabsContent>
       </Tabs>
 

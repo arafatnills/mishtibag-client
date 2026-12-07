@@ -12,15 +12,15 @@ export default function AboutPage() {
         crumbs={[{ label: "হোম", href: "/" }, { label: "আমাদের সম্পর্কে" }]}
       />
 
-      <div className="container-page space-y-12 py-10 md:py-16">
-        <div className="grid items-center gap-8 rounded-3xl border border-border bg-muted p-6 shadow-soft sm:p-10 md:grid-cols-12">
+      <div className="container-page space-y-10 py-10 md:py-14">
+        <div className="grid items-center gap-8 rounded-card border border-border bg-brand-green-tint p-6 sm:p-10 md:grid-cols-12">
           <div className="flex justify-center md:col-span-4">
             <Image
               src="/logo.png"
               alt="Mishtibag"
-              width={220}
-              height={220}
-              className="rounded-full border-4 border-white bg-white shadow-lift"
+              width={200}
+              height={200}
+              className="rounded-full border border-border bg-white"
             />
           </div>
           <div className="space-y-4 md:col-span-8">
@@ -46,35 +46,30 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {[
             {
               icon: Leaf,
               title: "১০০% কেমিক্যাল ও ভেজালমুক্ত",
               desc: "কোনো ফরমালিন, কার্বাইড, কৃত্রিম চিনি বা প্রিজারভেটিভ ছাড়াই প্রাকৃতিক পণ্য।",
-              bg: "bg-brand-green-tint text-secondary",
             },
             {
               icon: ShieldCheck,
               title: "সরাসরি উৎস থেকে সংগ্রহ",
               desc: "অভিজ্ঞ বাগানি, গাছি ও মৌয়ালদের সাথে সরাসরি কাজ করে সেরা মান নিশ্চিত করা হয়।",
-              bg: "bg-brand-red-tint text-primary",
             },
             {
               icon: Truck,
               title: "সারা বাংলাদেশে হোম ডেলিভারি",
               desc: "৬৪ জেলার প্রতিটি থানায় নিরাপদ প্যাকেজিংয়ে ক্যাশ অন ডেলিভারি ও বিকাশ সুবিধা।",
-              bg: "bg-brand-mango-tint text-brand-gur",
             },
           ].map((item) => (
             <div
               key={item.title}
-              className="card-hover-lift space-y-3 rounded-3xl border border-border bg-white p-6 shadow-soft"
+              className="space-y-3 rounded-card border border-border bg-white p-6"
             >
-              <span
-                className={`flex size-12 items-center justify-center rounded-2xl ${item.bg}`}
-              >
-                <item.icon className="size-6" />
+              <span className="flex size-11 items-center justify-center rounded-xl bg-brand-mint text-primary">
+                <item.icon className="size-5" strokeWidth={1.75} />
               </span>
               <h3 className="text-lg leading-snug font-bold text-foreground">
                 {item.title}

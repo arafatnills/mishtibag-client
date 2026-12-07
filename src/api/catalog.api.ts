@@ -44,6 +44,11 @@ export function getProductBySlug(slug: string) {
   >(`/products/${slug}`);
 }
 
-export function getPublicOffers() {
-  return apiClient<ApiResponse<Offer[]>>("/offers");
+export function getPublicOffers(
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<Offer[]>>("/offers", { query });
 }

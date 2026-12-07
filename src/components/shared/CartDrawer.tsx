@@ -40,10 +40,10 @@ export default function CartDrawer() {
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
       <SheetContent className="flex w-full flex-col gap-0 bg-white p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border bg-muted px-5 py-4">
-          <SheetTitle className="flex items-center gap-2.5 text-lg leading-snug font-bold">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-white text-primary shadow-sm ring-1 ring-border">
-              <ShoppingBag className="size-5" />
+        <SheetHeader className="border-b border-border bg-brand-green-tint px-5 py-4">
+          <SheetTitle className="flex items-center gap-2.5 text-lg leading-snug font-bold text-foreground">
+            <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-primary">
+              <ShoppingBag className="size-5" strokeWidth={1.75} />
             </span>
             আপনার কার্ট ({toBanglaDigits(itemCount)}টি পণ্য)
           </SheetTitle>
@@ -54,8 +54,8 @@ export default function CartDrawer() {
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
-            <div className="flex size-24 items-center justify-center rounded-full bg-muted">
-              <ShoppingBag className="size-10 text-primary/60" />
+            <div className="flex size-20 items-center justify-center rounded-full border border-border bg-brand-green-tint text-primary">
+              <ShoppingBag className="size-9" strokeWidth={1.75} />
             </div>
             <div className="space-y-1.5">
               <p className="text-lg leading-snug font-bold text-foreground">
@@ -81,13 +81,13 @@ export default function CartDrawer() {
                 return (
                   <div
                     key={item.key}
-                    className="rounded-2xl border border-border bg-white p-3 shadow-xs"
+                    className="rounded-card border border-border bg-white p-3.5"
                   >
                     <div className="flex gap-3">
                       <Link
                         href={`/products/${item.slug}`}
                         onClick={() => setOpen(false)}
-                        className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border"
+                        className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-green-tint"
                       >
                         <Image
                           src={optimizeImageUrl(item.imageUrl, 200)}
@@ -103,17 +103,17 @@ export default function CartDrawer() {
                           <Link
                             href={`/products/${item.slug}`}
                             onClick={() => setOpen(false)}
-                            className="text-base leading-snug font-bold text-foreground hover:text-primary"
+                            className="text-base leading-snug font-semibold text-foreground hover:text-primary"
                           >
                             {item.nameBn}
                           </Link>
                           <button
                             type="button"
                             onClick={() => removeItem(item.key)}
-                            className="-mt-1 -mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-primary"
+                            className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-red-tint hover:text-destructive"
                             aria-label="Remove item"
                           >
-                            <Trash2 className="size-4" />
+                            <Trash2 className="size-4" strokeWidth={1.75} />
                           </button>
                         </div>
                         {item.variantName && (
@@ -129,7 +129,7 @@ export default function CartDrawer() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between gap-2">
-                      <div className="inline-flex h-10 items-center rounded-xl border border-border bg-muted">
+                      <div className="inline-flex h-10 items-center rounded-xl border border-border bg-brand-green-tint">
                         <button
                           type="button"
                           onClick={() =>
@@ -138,7 +138,7 @@ export default function CartDrawer() {
                           className="flex size-10 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
                           aria-label="Decrease quantity"
                         >
-                          <Minus className="size-4" />
+                          <Minus className="size-4" strokeWidth={1.75} />
                         </button>
                         <span className="flex min-w-9 items-center justify-center px-1 text-base leading-6 font-bold tabular-nums">
                           {toBanglaDigits(item.quantity)}
@@ -152,24 +152,21 @@ export default function CartDrawer() {
                           className="flex size-10 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
-                          <Plus className="size-4" />
+                          <Plus className="size-4" strokeWidth={1.75} />
                         </button>
                       </div>
-                      <p className="text-lg leading-snug font-extrabold text-primary">
+                      <p className="text-lg leading-snug font-bold text-primary">
                         {formatBDT(item.unitPrice * item.quantity)}
                       </p>
                     </div>
 
                     {offer.freeQuantity > 0 && (
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-secondary/20 bg-brand-green-tint px-3 py-2">
-                        <Badge
-                          variant="plain"
-                          className="gap-1 bg-secondary text-white"
-                        >
-                          <Gift />
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-brand-mint px-3 py-2">
+                        <Badge variant="default" className="gap-1">
+                          <Gift strokeWidth={1.75} />
                           ফ্রি
                         </Badge>
-                        <span className="text-sm leading-relaxed font-semibold text-secondary">
+                        <span className="text-sm leading-relaxed font-semibold text-primary">
                           {toBanglaDigits(offer.freeQuantity)}{" "}
                           {item.variantName ? "টি" : "কেজি"} ফ্রি পাচ্ছেন — ৳০
                         </span>
@@ -196,7 +193,7 @@ export default function CartDrawer() {
               })}
             </div>
 
-            <SheetFooter className="gap-3 border-t border-border bg-muted p-4">
+            <SheetFooter className="gap-3 border-t border-border bg-brand-green-tint p-4">
               <div className="w-full space-y-2 text-base">
                 <FreeDeliveryProgressHint
                   subtotal={subtotal}
@@ -204,12 +201,12 @@ export default function CartDrawer() {
                 />
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>মোট মূল্য (Subtotal)</span>
-                  <span className="text-lg leading-snug font-extrabold text-foreground">
+                  <span className="text-lg leading-snug font-bold text-foreground">
                     {formatBDT(subtotal)}
                   </span>
                 </div>
                 {freeItemCount > 0 && (
-                  <div className="flex items-center justify-between font-semibold text-secondary">
+                  <div className="flex items-center justify-between font-semibold text-primary">
                     <span>অফার বোনাস</span>
                     <span>+{toBanglaDigits(freeItemCount)}টি ফ্রি</span>
                   </div>

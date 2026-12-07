@@ -1,5 +1,5 @@
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { placeOrder, trackOrder, validateCoupon } from "@/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
 
 export const usePlaceOrder = () => {
   return useMutation({
@@ -26,6 +26,7 @@ export const useTrackOrder = (
     queryKey: ["track-order", params],
     queryFn: () => trackOrder(params),
     enabled: enabled && Boolean(params.orderNumber || params.phone),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 };

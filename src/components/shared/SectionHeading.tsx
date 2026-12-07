@@ -14,9 +14,9 @@ interface SectionHeadingProps {
 }
 
 const toneClass = {
-  green: "bg-brand-green-tint text-secondary",
-  red: "bg-brand-red-tint text-primary",
-  gold: "bg-[#FFF1D6] text-brand-gur",
+  green: "bg-brand-mint text-primary",
+  red: "bg-brand-mint text-primary",
+  gold: "bg-brand-honey-tint text-foreground border border-brand-honey/30",
 };
 
 export default function SectionHeading({
@@ -33,18 +33,18 @@ export default function SectionHeading({
   return (
     <div
       className={cn(
-        "mb-8 flex flex-col gap-4 md:mb-12",
+        "mb-6 flex flex-col gap-3 md:mb-10",
         centered
           ? "items-center text-center"
           : "sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
-      <div className={cn("space-y-3", centered && "max-w-2xl")}>
+      <div className={cn("space-y-2", centered && "max-w-2xl")}>
         {eyebrow && (
           <span
             className={cn(
-              "inline-flex items-center rounded-full px-3.5 py-1 text-sm font-semibold leading-relaxed",
+              "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold leading-relaxed sm:text-sm",
               toneClass[tone],
             )}
           >
@@ -53,7 +53,7 @@ export default function SectionHeading({
         )}
         <h2 className="text-title text-foreground">{title}</h2>
         {description && (
-          <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
+          <p className="text-base leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}
@@ -61,10 +61,13 @@ export default function SectionHeading({
       {actionLabel && actionHref && (
         <Link
           href={actionHref}
-          className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:text-brand-red-dark"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:text-brand-green-dark"
         >
           {actionLabel}
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+          <ArrowRight
+            className="size-4 transition-transform group-hover:translate-x-0.5"
+            strokeWidth={1.75}
+          />
         </Link>
       )}
     </div>

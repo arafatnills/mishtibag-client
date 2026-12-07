@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Gift, Plus, Search, Trash2 } from "lucide-react";
+import { Edit, Gift, Plus, Search, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,6 +17,7 @@ import {
   getAdminCoupons,
   getAdminOffers,
   getAdminProducts,
+  updateCoupon,
 } from "@/api";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -49,6 +51,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const TAB_OPTS = ["offers", "coupons"] as const;
@@ -56,9 +59,11 @@ const TAB_OPTS = ["offers", "coupons"] as const;
 function AdminOffersContent() {
   const qc = useQueryClient();
   const { t, pick, formatPrice, formatNumber } = useTranslation();
-  const { getParam, getEnumParam, setParams } = useUrlFilters();
+  const { getParam, getEnumParam, getNumParam, setParams } = useUrlFilters();
 
   const tab = getEnumParam<"offers" | "coupons">("tab", TAB_OPTS, "offers");
+  const offerPage = getNumParam("page", 1, 1, 1000);
+  const couponPage = getNumParam("couponPage", 1, 1, 1000);
   const urlSearch = getParam("search", "");
   const [searchInput, setSearchInput] = useState(urlSearch);
   const debouncedSearch = useDebouncedValue(searchInput, 400);
@@ -84,21 +89,47 @@ function AdminOffersContent() {
   const [freeQuantity, setFreeQuantity] = useState("1");
 
   // Coupon state
+  const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<"PERCENTAGE" | "FIXED">(
     "PERCENTAGE",
   );
   const [discountValue, setDiscountValue] = useState("10");
   const [minOrderAmount, setMinOrderAmount] = useState("500");
+  const [usageLimit, setUsageLimit] = useState("1");
 
   const { data: offersRes } = useQuery({
-    queryKey: ["admin-offers", urlSearch],
-    queryFn: () => getAdminOffers({ search: urlSearch.trim() || undefined }),
+    queryKey: [
+      "admin-offers",
+      {
+        page: offerPage,
+        limit: PAGINATION_LIMITS.ADMIN_OFFERS,
+        search: urlSearch,
+      },
+    ],
+    queryFn: () =>
+      getAdminOffers({
+        page: offerPage,
+        limit: PAGINATION_LIMITS.ADMIN_OFFERS,
+        search: urlSearch.trim() || undefined,
+      }),
     placeholderData: keepPreviousData,
   });
   const { data: couponsRes } = useQuery({
-    queryKey: ["admin-coupons", urlSearch],
-    queryFn: () => getAdminCoupons({ search: urlSearch.trim() || undefined }),
+    queryKey: [
+      "admin-coupons",
+      {
+        page: couponPage,
+        limit: PAGINATION_LIMITS.ADMIN_COUPONS,
+        search: urlSearch,
+      },
+    ],
+    queryFn: () =>
+      getAdminCoupons({
+        page: couponPage,
+        limit: PAGINATION_LIMITS.ADMIN_COUPONS,
+        search: urlSearch.trim() || undefined,
+      }),
     placeholderData: keepPreviousData,
   });
   const { data: productsRes } = useQuery({
@@ -107,8 +138,30 @@ function AdminOffersContent() {
   });
 
   const offers = offersRes?.data || [];
+  const offersMeta = offersRes?.meta;
   const coupons = couponsRes?.data || [];
+  const couponsMeta = couponsRes?.meta;
   const products = productsRes?.data || [];
+
+  useEffect(() => {
+    if (
+      offersMeta &&
+      offersMeta.totalPages >= 1 &&
+      offerPage > offersMeta.totalPages
+    ) {
+      setParams({ page: offersMeta.totalPages }, { resetPage: false });
+    }
+  }, [offersMeta, offerPage, setParams]);
+
+  useEffect(() => {
+    if (
+      couponsMeta &&
+      couponsMeta.totalPages >= 1 &&
+      couponPage > couponsMeta.totalPages
+    ) {
+      setParams({ couponPage: couponsMeta.totalPages }, { resetPage: false });
+    }
+  }, [couponsMeta, couponPage, setParams]);
 
   const { mutate: addOffer } = useMutation({
     mutationFn: () =>
@@ -136,17 +189,47 @@ function AdminOffersContent() {
     },
   });
 
-  const { mutate: addCoupon } = useMutation({
-    mutationFn: () =>
-      createCoupon({
+  const openCreateCoupon = () => {
+    setEditingCouponId(null);
+    setCode("");
+    setDiscountType("PERCENTAGE");
+    setDiscountValue("10");
+    setMinOrderAmount("500");
+    setUsageLimit("1");
+    setCouponOpen(true);
+  };
+
+  const openEditCoupon = (c: (typeof coupons)[number]) => {
+    setEditingCouponId(c.id);
+    setCode(c.code);
+    setDiscountType(c.discountType);
+    setDiscountValue(String(c.discountValue));
+    setMinOrderAmount(String(c.minOrderAmount));
+    setUsageLimit(
+      c.usageLimit !== null && c.usageLimit !== undefined
+        ? String(c.usageLimit)
+        : "",
+    );
+    setCouponOpen(true);
+  };
+
+  const { mutate: saveCoupon, isPending: isSavingCoupon } = useMutation({
+    mutationFn: () => {
+      const parsedLimit = usageLimit.trim() ? Number(usageLimit.trim()) : null;
+      const payload = {
         code,
         discountType,
         discountValue: Number(discountValue),
         minOrderAmount: Number(minOrderAmount) || 0,
+        usageLimit: parsedLimit,
         isActive: true,
-      }),
+      };
+      return editingCouponId
+        ? updateCoupon(editingCouponId, payload)
+        : createCoupon(payload);
+    },
     onSuccess: () => {
-      toast.success(t("common.create"));
+      toast.success(t(editingCouponId ? "common.save" : "common.create"));
       qc.invalidateQueries({ queryKey: ["admin-coupons"] });
       setCouponOpen(false);
     },
@@ -168,7 +251,7 @@ function AdminOffersContent() {
         description={t("admin.offers.subtitle")}
       />
 
-      <div className="rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+      <div className="rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="relative w-full sm:max-w-sm">
           <Input
             placeholder={t("common.search")}
@@ -219,14 +302,14 @@ function AdminOffersContent() {
                 {offers.map((o) => (
                   <div
                     key={o.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                    className="flex items-start justify-between gap-3 rounded-card border border-border bg-white p-4"
                   >
                     <div className="min-w-0 space-y-1">
                       <p className="font-bold">{pick(o.title, o.titleEn)}</p>
                       <p className="text-xs text-muted-foreground">
                         {pick(o.product?.nameBn, o.product?.nameEn)}
                       </p>
-                      <p className="text-xs font-medium text-secondary">
+                      <p className="text-xs font-medium text-primary">
                         Buy {formatNumber(o.buyQuantity)} Get{" "}
                         {formatNumber(o.freeQuantity)} {t("common.free")}
                       </p>
@@ -239,7 +322,7 @@ function AdminOffersContent() {
                       variant="outline"
                       aria-label={t("common.delete")}
                       onClick={() => removeOffer(o.id)}
-                      className="shrink-0 text-primary hover:bg-brand-red-tint"
+                      className="shrink-0 text-destructive hover:bg-brand-red-tint"
                     >
                       <Trash2 className="size-4" />
                     </Button>
@@ -247,10 +330,10 @@ function AdminOffersContent() {
                 ))}
               </div>
 
-              <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+              <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader className="bg-brand-mint/70">
                       <TableRow>
                         <TableHead>{t("admin.offers.tabOffers")}</TableHead>
                         <TableHead>{t("admin.nav.products")}</TableHead>
@@ -287,7 +370,7 @@ function AdminOffersContent() {
                               variant="outline"
                               aria-label={t("common.delete")}
                               onClick={() => removeOffer(o.id)}
-                              className="text-primary hover:bg-brand-red-tint"
+                              className="text-destructive hover:bg-brand-red-tint"
                             >
                               <Trash2 className="size-3.5" />
                             </Button>
@@ -298,6 +381,10 @@ function AdminOffersContent() {
                   </Table>
                 </div>
               </div>
+              <PaginationNav
+                page={offersMeta?.page ?? offerPage}
+                totalPages={offersMeta?.totalPages ?? 0}
+              />
             </>
           )}
         </TabsContent>
@@ -305,7 +392,7 @@ function AdminOffersContent() {
         <TabsContent value="coupons" className="space-y-4 pt-3">
           <div className="flex justify-end">
             <Button
-              onClick={() => setCouponOpen(true)}
+              onClick={openCreateCoupon}
               className="w-full gap-2 sm:w-auto"
             >
               <Plus className="size-4" />
@@ -321,7 +408,7 @@ function AdminOffersContent() {
                 {coupons.map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                    className="flex items-start justify-between gap-3 rounded-card border border-border bg-white p-4"
                   >
                     <div className="space-y-1">
                       <p className="font-mono text-base font-bold text-primary">
@@ -334,32 +421,46 @@ function AdminOffersContent() {
                           : formatPrice(c.discountValue)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Min: {formatPrice(c.minOrderAmount)} · Used:{" "}
-                        {formatNumber(c.usedCount)}
+                        Min: {formatPrice(c.minOrderAmount)} ·{" "}
+                        {t("admin.offers.usedLimitCol")}:{" "}
+                        {formatNumber(c.usedCount)} /{" "}
+                        {c.usageLimit != null
+                          ? formatNumber(c.usageLimit)
+                          : "∞"}
                       </p>
                     </div>
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      aria-label={t("common.delete")}
-                      onClick={() => removeCoupon(c.id)}
-                      className="shrink-0 text-primary hover:bg-brand-red-tint"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        aria-label={t("common.edit")}
+                        onClick={() => openEditCoupon(c)}
+                      >
+                        <Edit className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        aria-label={t("common.delete")}
+                        onClick={() => removeCoupon(c.id)}
+                        className="text-destructive hover:bg-brand-red-tint"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
 
-              <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+              <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader className="bg-brand-mint/70">
                       <TableRow>
                         <TableHead>Code</TableHead>
                         <TableHead>{t("common.discount")}</TableHead>
                         <TableHead>Min Order</TableHead>
-                        <TableHead>Used</TableHead>
+                        <TableHead>{t("admin.offers.usedLimitCol")}</TableHead>
                         <TableHead className="text-right">
                           {t("common.actions")}
                         </TableHead>
@@ -377,14 +478,27 @@ function AdminOffersContent() {
                               : formatPrice(c.discountValue)}
                           </TableCell>
                           <TableCell>{formatPrice(c.minOrderAmount)}</TableCell>
-                          <TableCell>{formatNumber(c.usedCount)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell>
+                            {formatNumber(c.usedCount)} /{" "}
+                            {c.usageLimit != null
+                              ? formatNumber(c.usageLimit)
+                              : t("admin.offers.unlimited")}
+                          </TableCell>
+                          <TableCell className="space-x-1.5 text-right">
+                            <Button
+                              size="icon-sm"
+                              variant="outline"
+                              aria-label={t("common.edit")}
+                              onClick={() => openEditCoupon(c)}
+                            >
+                              <Edit className="size-3.5" />
+                            </Button>
                             <Button
                               size="icon-sm"
                               variant="outline"
                               aria-label={t("common.delete")}
                               onClick={() => removeCoupon(c.id)}
-                              className="text-primary hover:bg-brand-red-tint"
+                              className="text-destructive hover:bg-brand-red-tint"
                             >
                               <Trash2 className="size-3.5" />
                             </Button>
@@ -395,6 +509,11 @@ function AdminOffersContent() {
                   </Table>
                 </div>
               </div>
+              <PaginationNav
+                page={couponsMeta?.page ?? couponPage}
+                totalPages={couponsMeta?.totalPages ?? 0}
+                pageParamKey="couponPage"
+              />
             </>
           )}
         </TabsContent>
@@ -472,12 +591,16 @@ function AdminOffersContent() {
       <Dialog open={couponOpen} onOpenChange={setCouponOpen}>
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("admin.offers.addCoupon")}</DialogTitle>
+            <DialogTitle>
+              {editingCouponId
+                ? t("admin.offers.editCoupon")
+                : t("admin.offers.addCoupon")}
+            </DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              addCoupon();
+              saveCoupon();
             }}
             className="space-y-4"
           >
@@ -518,16 +641,36 @@ function AdminOffersContent() {
                 />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Min Order (৳)</Label>
-              <Input
-                type="number"
-                value={minOrderAmount}
-                onChange={(e) => setMinOrderAmount(e.target.value)}
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Min Order (৳)</Label>
+                <Input
+                  type="number"
+                  value={minOrderAmount}
+                  onChange={(e) => setMinOrderAmount(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="couponUsageLimit">
+                  {t("admin.offers.usageLimitLabel")}
+                </Label>
+                <Input
+                  id="couponUsageLimit"
+                  type="number"
+                  min={1}
+                  placeholder="1"
+                  value={usageLimit}
+                  onChange={(e) => setUsageLimit(e.target.value)}
+                />
+              </div>
             </div>
-            <Button type="submit" className="w-full">
-              {t("common.create")}
+            <p className="text-xs text-muted-foreground">
+              {t("admin.offers.usageLimitHint")}
+            </p>
+            <Button type="submit" disabled={isSavingCoupon} className="w-full">
+              {isSavingCoupon
+                ? t("common.saving")
+                : t(editingCouponId ? "common.save" : "common.create")}
             </Button>
           </form>
         </DialogContent>

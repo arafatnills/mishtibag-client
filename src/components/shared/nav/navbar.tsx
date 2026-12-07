@@ -1,6 +1,6 @@
 "use client";
 
-import { Phone, Search, ShoppingBag } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
@@ -23,7 +23,6 @@ export default function Navbar() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [mounted, setMounted] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const { itemCount } = useCartTotals();
   const { t, formatNumber } = useTranslation();
 
@@ -40,11 +39,8 @@ export default function Navbar() {
 
   useEffect(() => {
     setMounted(true);
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
   const setCartOpen = useCartStore((s) => s.setOpen);
   const { data } = useSiteSettings();
   const phone = data?.data?.phone || "01700000000";
@@ -65,34 +61,26 @@ export default function Navbar() {
         onChange={(e) => setSearch(e.target.value)}
         placeholder={t("nav.searchPlaceholder")}
         aria-label={t("nav.searchPlaceholder")}
-        className="h-10 rounded-full border-border bg-muted pr-11 pl-4 text-base shadow-none sm:h-10 sm:text-sm"
+        className="h-11 rounded-xl border-border bg-white pr-11 pl-3.5 text-base md:h-10 md:text-sm"
       />
       <button
         type="submit"
         aria-label="Search"
-        className="absolute right-1 flex size-8 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-brand-red-dark"
+        className="absolute right-1.5 flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-mint hover:text-primary"
       >
-        <Search className="size-4" />
+        <Search className="size-4" strokeWidth={1.75} />
       </button>
     </form>
   );
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 w-full border-b transition-all duration-200",
-        scrolled
-          ? "border-border bg-white/85 shadow-soft backdrop-blur-md"
-          : "border-transparent bg-white",
-      )}
-    >
-      <div className="mx-auto flex h-16 w-full max-w-[88rem] items-center gap-3 px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-white">
+      <div className="container-page flex h-16 items-center gap-3 lg:h-18">
         <div className="flex items-center gap-1.5">
           <MobileMenu phone={phone} />
-          <Logo size={42} showTagline={false} showWordmark={false} />
+          <Logo size={38} showTagline={false} />
         </div>
 
-        {/* Desktop navigation */}
         <nav
           aria-label="Primary"
           className="hidden flex-1 items-center justify-center gap-1 xl:flex"
@@ -108,10 +96,10 @@ export default function Navbar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "shrink-0 rounded-full px-3.5 py-2 text-sm leading-relaxed font-medium whitespace-nowrap transition-colors",
+                  "shrink-0 rounded-full px-3 py-1.5 text-sm leading-relaxed font-medium whitespace-nowrap transition-colors",
                   active
-                    ? "bg-brand-red-tint font-semibold text-primary"
-                    : "text-foreground/80 hover:bg-muted hover:text-primary",
+                    ? "bg-brand-mint font-semibold text-primary"
+                    : "text-foreground/80 hover:bg-brand-green-tint hover:text-primary",
                 )}
               >
                 {navKeyByHref[item.href]
@@ -123,44 +111,36 @@ export default function Navbar() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div className="hidden w-60 md:block xl:hidden 2xl:block">
+          <div className="hidden w-52 md:block xl:hidden 2xl:block">
             {searchForm}
           </div>
-          <LanguageToggle className="hidden sm:inline-flex" />
           <Button
             asChild
             variant="ghost"
             size="icon"
-            className="hidden rounded-full xl:inline-flex 2xl:hidden"
+            className="hidden rounded-xl xl:inline-flex 2xl:hidden"
           >
             <Link href="/shop" aria-label="Search products">
-              <Search className="size-5" />
+              <Search className="size-5" strokeWidth={1.75} />
             </Link>
           </Button>
 
-          <a
-            href={`tel:${phone}`}
-            title={phone}
-            className="hidden items-center gap-2 rounded-full bg-brand-green-tint px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-secondary transition-colors hover:bg-secondary hover:text-white sm:inline-flex"
-          >
-            <Phone className="size-4 shrink-0" />
-            <span className="hidden lg:inline xl:hidden 2xl:inline">
-              {phone}
-            </span>
-          </a>
+          <LanguageToggle className="hidden sm:inline-flex" />
 
           <Button
             variant="outline"
             onClick={() => setCartOpen(true)}
-            className="relative gap-2 rounded-full border-border px-3.5 sm:px-4"
+            className="relative min-h-11 gap-2 rounded-xl border-border px-3 text-foreground hover:border-primary hover:bg-brand-green-tint hover:text-primary sm:px-3.5"
             aria-label={t("nav.cart")}
           >
-            <ShoppingBag className="size-5 text-primary" />
-            <span className="hidden sm:inline">{t("nav.cart")}</span>
+            <ShoppingBag className="size-5 text-primary" strokeWidth={1.75} />
+            <span className="hidden text-sm font-semibold sm:inline">
+              {t("nav.cart")}
+            </span>
             {mounted && itemCount > 0 && (
               <Badge
                 key={itemCount}
-                className="animate-badge-pop absolute -top-1.5 -right-1.5 min-h-5 min-w-5 justify-center px-1.5 py-0 text-xs shadow-sm"
+                className="animate-badge-pop absolute -top-1.5 -right-1.5 min-h-5 min-w-5 justify-center px-1.5 py-0 text-xs"
               >
                 {formatNumber(itemCount)}
               </Badge>
@@ -169,8 +149,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile search */}
-      <div className="px-4 pb-3 sm:px-6 md:hidden">{searchForm}</div>
+      <div className="border-t border-border/60 px-4 py-2.5 sm:px-6 md:hidden">
+        {searchForm}
+      </div>
     </header>
   );
 }

@@ -209,6 +209,8 @@ export interface SiteSetting {
   footerTextEn?: string | null;
   freeDeliveryThreshold: number;
   lowStockThreshold: number;
+  bannerAutoplayEnabled?: boolean;
+  bannerAutoplaySeconds?: number;
   metaTitle: string;
   metaDescription: string;
 }
@@ -220,11 +222,28 @@ export interface Banner {
   subtitle?: string | null;
   subtitleEn?: string | null;
   imageUrl: string;
+  mobileImageUrl?: string | null;
+  altText?: string | null;
+  altTextEn?: string | null;
   link?: string | null;
   buttonText?: string | null;
   buttonTextEn?: string | null;
   sortOrder: number;
-  isActive: boolean;
+  isActive?: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BannerAutoplaySettings {
+  enabled: boolean;
+  seconds: number;
+}
+
+export interface PublicBannersResponse {
+  banners: Banner[];
+  autoplay: BannerAutoplaySettings;
 }
 
 export interface Testimonial {

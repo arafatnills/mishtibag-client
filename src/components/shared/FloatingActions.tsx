@@ -18,14 +18,14 @@ export default function FloatingActions() {
   }, []);
 
   const base =
-    "flex size-12 items-center justify-center rounded-full text-white shadow-lift transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0";
+    "flex size-11 items-center justify-center rounded-full border border-border bg-white text-primary shadow-float transition-colors duration-200 hover:border-primary hover:bg-brand-green-tint";
 
   return (
-    <div className="no-print fixed right-4 bottom-20 z-30 flex flex-col items-end gap-3 lg:right-6 lg:bottom-6">
+    <div className="no-print fixed right-4 bottom-5 z-30 flex flex-col items-end gap-2.5 lg:right-6 lg:bottom-6">
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className={`flex size-11 items-center justify-center rounded-full border border-border bg-white text-foreground shadow-soft transition-all duration-200 hover:bg-muted ${
+        className={`${base} text-foreground ${
           showTop
             ? "translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0"
@@ -33,25 +33,25 @@ export default function FloatingActions() {
         aria-label="Back to top"
         tabIndex={showTop ? 0 : -1}
       >
-        <ArrowUp className="size-5" />
+        <ArrowUp className="size-5" strokeWidth={1.75} />
       </button>
       <a
         href={`tel:${phone}`}
-        className={`${base} bg-primary hover:bg-brand-red-dark`}
+        className={base}
         aria-label="Call Mishtibag"
         title="কল করুন"
       >
-        <Phone className="size-5" />
+        <Phone className="size-5" strokeWidth={1.75} />
       </a>
       <a
         href={`https://wa.me/${whatsapp}`}
         target="_blank"
         rel="noreferrer"
-        className={`${base} size-14 bg-[#128C4A] hover:bg-[#0E7A40]`}
+        className="flex size-12 items-center justify-center rounded-full bg-primary text-white shadow-float transition-colors duration-200 hover:bg-brand-green-dark"
         aria-label="WhatsApp Mishtibag"
         title="WhatsApp-এ মেসেজ দিন"
       >
-        <MessageCircle className="size-6" />
+        <MessageCircle className="size-5" strokeWidth={1.75} />
       </a>
     </div>
   );

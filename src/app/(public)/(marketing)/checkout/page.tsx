@@ -258,8 +258,8 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="container-page flex max-w-2xl flex-col items-center gap-5 py-20 text-center">
-        <span className="flex size-24 items-center justify-center rounded-full bg-muted text-primary shadow-soft">
-          <ShoppingBag className="size-10" />
+        <span className="flex size-20 items-center justify-center rounded-full border border-border bg-brand-green-tint text-primary">
+          <ShoppingBag className="size-9" strokeWidth={1.75} />
         </span>
         <h1 className="text-title text-foreground">
           চেকআউট করার জন্য কার্টে পণ্য যোগ করুন
@@ -279,7 +279,9 @@ export default function CheckoutPage() {
         title="অর্ডার কনফার্ম করুন"
         eyebrow="Checkout"
         description="সঠিক ঠিকানা ও পেমেন্ট তথ্য দিয়ে সহজেই অর্ডার সম্পন্ন করুন — কোনো লগইন প্রয়োজন নেই।"
-        icon={<ShieldCheck className="size-7 text-secondary" />}
+        icon={
+          <ShieldCheck className="size-6 text-primary" strokeWidth={1.75} />
+        }
         crumbs={[
           { label: "হোম", href: "/" },
           { label: "কার্ট", href: "/cart" },
@@ -295,10 +297,10 @@ export default function CheckoutPage() {
           {/* Left: Step-like sections */}
           <div className="space-y-6 lg:col-span-7">
             {/* Step 1: Contact */}
-            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+            <section className="space-y-5 rounded-card border border-border bg-white p-5 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-red-tint text-primary">
-                  <User className="size-5" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-primary">
+                  <User className="size-5" strokeWidth={1.75} />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">
@@ -320,7 +322,7 @@ export default function CheckoutPage() {
                     {...register("customerName")}
                   />
                   {errors.customerName && (
-                    <p className="text-sm leading-relaxed text-primary">
+                    <p className="text-sm leading-relaxed text-destructive">
                       {errors.customerName.message}
                     </p>
                   )}
@@ -337,7 +339,7 @@ export default function CheckoutPage() {
                     {...register("phone")}
                   />
                   {errors.phone && (
-                    <p className="text-sm leading-relaxed text-primary">
+                    <p className="text-sm leading-relaxed text-destructive">
                       {errors.phone.message}
                     </p>
                   )}
@@ -357,7 +359,7 @@ export default function CheckoutPage() {
                   {...register("email")}
                 />
                 {errors.email && (
-                  <p className="text-sm leading-relaxed text-primary">
+                  <p className="text-sm leading-relaxed text-destructive">
                     {errors.email.message}
                   </p>
                 )}
@@ -365,10 +367,10 @@ export default function CheckoutPage() {
             </section>
 
             {/* Step 2: Address */}
-            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+            <section className="space-y-5 rounded-card border border-border bg-white p-5 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-red-tint text-primary">
-                  <MapPin className="size-5" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-primary">
+                  <MapPin className="size-5" strokeWidth={1.75} />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">
@@ -426,7 +428,7 @@ export default function CheckoutPage() {
                     )}
                   />
                   {errors.districtId && (
-                    <p className="text-sm leading-relaxed text-primary">
+                    <p className="text-sm leading-relaxed text-destructive">
                       {errors.districtId.message}
                     </p>
                   )}
@@ -468,7 +470,7 @@ export default function CheckoutPage() {
                     )}
                   />
                   {errors.thanaId && (
-                    <p className="text-sm leading-relaxed text-primary">
+                    <p className="text-sm leading-relaxed text-destructive">
                       {errors.thanaId.message}
                     </p>
                   )}
@@ -485,7 +487,7 @@ export default function CheckoutPage() {
                   {...register("address")}
                 />
                 {errors.address && (
-                  <p className="text-sm leading-relaxed text-primary">
+                  <p className="text-sm leading-relaxed text-destructive">
                     {errors.address.message}
                   </p>
                 )}
@@ -502,10 +504,10 @@ export default function CheckoutPage() {
             </section>
 
             {/* Step 3: Payment Method (COD + bKash ONLY) */}
-            <section className="space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-7">
+            <section className="space-y-5 rounded-card border border-border bg-white p-5 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-green-tint text-secondary">
-                  <ShieldCheck className="size-5" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-primary">
+                  <ShieldCheck className="size-5" strokeWidth={1.75} />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">
@@ -542,10 +544,10 @@ export default function CheckoutPage() {
                     <label
                       htmlFor="pay-cod"
                       className={cn(
-                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all active:scale-[0.98]",
+                        "flex cursor-pointer items-start gap-3.5 rounded-card border p-4 transition-colors",
                         field.value === "COD"
-                          ? "border-secondary bg-brand-green-tint/70 shadow-sm"
-                          : "border-border bg-white hover:bg-muted",
+                          ? "border-primary bg-brand-green-tint"
+                          : "border-border bg-white hover:border-primary/50",
                       )}
                     >
                       <RadioGroupItem
@@ -555,7 +557,10 @@ export default function CheckoutPage() {
                       />
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 font-bold text-foreground">
-                          <Banknote className="size-5 text-secondary" />
+                          <Banknote
+                            className="size-5 text-primary"
+                            strokeWidth={1.75}
+                          />
                           <span>ক্যাশ অন ডেলিভারি (COD)</span>
                         </div>
                         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -567,10 +572,10 @@ export default function CheckoutPage() {
                     <label
                       htmlFor="pay-bkash"
                       className={cn(
-                        "flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all active:scale-[0.98]",
+                        "flex cursor-pointer items-start gap-3.5 rounded-card border p-4 transition-colors",
                         field.value === "BKASH"
-                          ? "border-[#E2136E] bg-pink-50/70 shadow-sm"
-                          : "border-border bg-white hover:bg-muted",
+                          ? "border-primary bg-brand-green-tint"
+                          : "border-border bg-white hover:border-primary/50",
                       )}
                     >
                       <RadioGroupItem
@@ -579,8 +584,11 @@ export default function CheckoutPage() {
                         className="mt-1"
                       />
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 font-bold text-[#E2136E]">
-                          <Smartphone className="size-5" />
+                        <div className="flex items-center gap-2 font-bold text-foreground">
+                          <Smartphone
+                            className="size-5 text-primary"
+                            strokeWidth={1.75}
+                          />
                           <span>বিকাশ (bKash)</span>
                         </div>
                         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -593,27 +601,27 @@ export default function CheckoutPage() {
               />
 
               {paymentMethod === "BKASH" && (
-                <div className="space-y-4 rounded-2xl border border-[#E2136E]/30 bg-pink-50/50 p-4 sm:p-5">
+                <div className="space-y-4 rounded-card border border-border bg-brand-green-tint p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-bold text-[#E2136E]">
-                      <Smartphone className="size-5" />
+                    <div className="flex items-center gap-2 font-bold text-foreground">
+                      <Smartphone
+                        className="size-5 text-primary"
+                        strokeWidth={1.75}
+                      />
                       বিকাশ পেমেন্ট নির্দেশনা
                     </div>
-                    <Badge
-                      variant="plain"
-                      className="bg-[#E2136E] px-3 py-1 text-sm text-white"
-                    >
+                    <Badge variant="default" className="px-3 py-1 text-sm">
                       পাঠাতে হবে: {formatBDT(grandTotal)}
                     </Badge>
                   </div>
 
-                  <div className="space-y-2 rounded-2xl border border-pink-200 bg-white p-4">
+                  <div className="space-y-2 rounded-xl border border-border bg-white p-4">
                     <p className="text-sm leading-relaxed text-muted-foreground">
                       আমাদের বিকাশ নম্বর (
                       {siteSetting?.bkashAccountType || "Personal"}):
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-2xl font-extrabold text-[#E2136E]">
+                      <p className="text-2xl font-bold text-primary">
                         {bkashNumber}
                       </p>
                       <CopyButton value={bkashNumber} label="নম্বর কপি করুন" />
@@ -635,11 +643,10 @@ export default function CheckoutPage() {
                         inputMode="tel"
                         placeholder="01XXXXXXXXX"
                         aria-invalid={Boolean(errors.bkashSenderNumber)}
-                        className="border-pink-200"
                         {...register("bkashSenderNumber")}
                       />
                       {errors.bkashSenderNumber && (
-                        <p className="text-sm leading-relaxed text-primary">
+                        <p className="text-sm leading-relaxed text-destructive">
                           {errors.bkashSenderNumber.message}
                         </p>
                       )}
@@ -651,11 +658,11 @@ export default function CheckoutPage() {
                         id="bkashTrxId"
                         placeholder="যেমন: 9K7A2B4C1D"
                         aria-invalid={Boolean(errors.bkashTrxId)}
-                        className="border-pink-200 font-mono"
+                        className="font-mono"
                         {...register("bkashTrxId")}
                       />
                       {errors.bkashTrxId && (
-                        <p className="text-sm leading-relaxed text-primary">
+                        <p className="text-sm leading-relaxed text-destructive">
                           {errors.bkashTrxId.message}
                         </p>
                       )}
@@ -668,8 +675,8 @@ export default function CheckoutPage() {
 
           {/* Right: Sticky Review / Order Summary */}
           <aside className="lg:col-span-5">
-            <div className="space-y-5 rounded-3xl border border-border bg-muted p-5 shadow-soft sm:p-6 lg:sticky lg:top-24">
-              <h2 className="text-xl leading-snug font-extrabold text-foreground">
+            <div className="space-y-5 rounded-card border border-border bg-brand-green-tint p-5 sm:p-6 lg:sticky lg:top-24">
+              <h2 className="text-xl leading-snug font-bold text-foreground">
                 অর্ডার সারাংশ
               </h2>
 
@@ -683,11 +690,11 @@ export default function CheckoutPage() {
                   return (
                     <div
                       key={item.key}
-                      className="space-y-2 rounded-2xl border border-border bg-white p-3"
+                      className="space-y-2 rounded-xl border border-border bg-white p-3"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
+                          <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-brand-green-tint">
                             <Image
                               src={optimizeImageUrl(item.imageUrl, 200)}
                               alt={item.nameBn}
@@ -698,7 +705,7 @@ export default function CheckoutPage() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-base leading-snug font-bold text-foreground">
+                            <p className="truncate text-base leading-snug font-semibold text-foreground">
                               {item.nameBn}
                             </p>
                             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -706,9 +713,9 @@ export default function CheckoutPage() {
                               {toBanglaDigits(item.quantity)}
                             </p>
                             {offer.freeQuantity > 0 && (
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-secondary">
-                                <Gift className="size-3.5" />+
-                                {toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                                <Gift className="size-3.5" strokeWidth={1.75} />
+                                +{toBanglaDigits(offer.freeQuantity)}টি ফ্রি (৳০)
                               </span>
                             )}
                           </div>
@@ -742,9 +749,9 @@ export default function CheckoutPage() {
                   variant="outline"
                   disabled={isValidatingCoupon}
                   onClick={handleApplyCoupon}
-                  className="shrink-0 border-secondary text-secondary hover:border-secondary hover:bg-secondary hover:text-white"
+                  className="shrink-0"
                 >
-                  <Tag />
+                  <Tag strokeWidth={1.75} />
                   প্রয়োগ
                 </Button>
               </div>
@@ -764,7 +771,7 @@ export default function CheckoutPage() {
                   <span className="font-bold">{formatBDT(subtotal)}</span>
                 </div>
                 {discount > 0 && (
-                  <div className="flex justify-between font-semibold text-secondary">
+                  <div className="flex justify-between font-semibold text-primary">
                     <span>কুপন ছাড় ({savedCoupon})</span>
                     <span>-{formatBDT(discount)}</span>
                   </div>
@@ -780,7 +787,7 @@ export default function CheckoutPage() {
                         জেলা বাছুন
                       </span>
                     ) : deliveryInfo?.isFreeDelivery ? (
-                      <span className="text-secondary">ফ্রি! (৳০)</span>
+                      <span className="text-primary">ফ্রি! (৳০)</span>
                     ) : (
                       formatBDT(deliveryCharge)
                     )}
@@ -791,10 +798,10 @@ export default function CheckoutPage() {
               <Separator className="bg-border" />
 
               <div className="flex items-baseline justify-between">
-                <span className="text-base font-extrabold text-foreground">
+                <span className="text-base font-bold text-foreground">
                   সর্বমোট পরিশোধযোগ্য
                 </span>
-                <span className="text-3xl leading-snug font-extrabold text-primary">
+                <span className="text-2xl leading-snug font-bold text-primary sm:text-3xl">
                   {formatBDT(grandTotal)}
                 </span>
               </div>

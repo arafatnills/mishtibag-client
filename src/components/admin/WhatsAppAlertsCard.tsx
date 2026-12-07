@@ -1,10 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { MessageSquare, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
+  getWhatsAppNotificationLogs,
   getWhatsAppNotificationStatus,
   sendWhatsAppTestAlert,
   updateWhatsAppNotificationSettings,
@@ -14,21 +20,26 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const STATUS_BADGE: Record<string, string> = {
-  SENT: "bg-brand-green-tint text-secondary border-secondary/20",
-  FAILED: "bg-brand-red-tint text-primary border-primary/20",
+  SENT: "bg-brand-mint text-primary border-primary/20",
+  FAILED: "bg-brand-red-tint text-destructive border-brand-red-border",
   SKIPPED: "bg-muted text-muted-foreground border-border",
 };
 
 export function WhatsAppAlertsCard() {
   const qc = useQueryClient();
   const { t, formatDate } = useTranslation();
+  const { getNumParam, setParams } = useUrlFilters();
+  const waPage = getNumParam("waPage", 1, 1, 1000);
   const [extraInput, setExtraInput] = useState("");
 
   const { data: statusRes, isLoading } = useQuery({
@@ -36,7 +47,25 @@ export function WhatsAppAlertsCard() {
     queryFn: getWhatsAppNotificationStatus,
   });
 
+  const { data: logsRes } = useQuery({
+    queryKey: ["whatsapp-notification-logs", waPage],
+    queryFn: () =>
+      getWhatsAppNotificationLogs({
+        page: waPage,
+        limit: PAGINATION_LIMITS.ADMIN_WHATSAPP_LOGS,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
   const status = statusRes?.data;
+  const logs = logsRes?.data ?? status?.recentLogs ?? [];
+  const logsMeta = logsRes?.meta;
+
+  useEffect(() => {
+    if (logsMeta && logsMeta.totalPages >= 1 && waPage > logsMeta.totalPages) {
+      setParams({ waPage: logsMeta.totalPages }, { resetPage: false });
+    }
+  }, [logsMeta, waPage, setParams]);
 
   const { mutate: toggleAlerts, isPending: isToggling } = useMutation({
     mutationFn: (enabled: boolean) =>
@@ -44,6 +73,7 @@ export function WhatsAppAlertsCard() {
     onSuccess: () => {
       toast.success(t("common.save"));
       qc.invalidateQueries({ queryKey: ["whatsapp-notification-status"] });
+      qc.invalidateQueries({ queryKey: ["whatsapp-notification-logs"] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -62,6 +92,7 @@ export function WhatsAppAlertsCard() {
       toast.success(t("common.save"));
       setExtraInput("");
       qc.invalidateQueries({ queryKey: ["whatsapp-notification-status"] });
+      qc.invalidateQueries({ queryKey: ["whatsapp-notification-logs"] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -71,6 +102,7 @@ export function WhatsAppAlertsCard() {
     onSuccess: (res) => {
       const result = res.data;
       qc.invalidateQueries({ queryKey: ["whatsapp-notification-status"] });
+      qc.invalidateQueries({ queryKey: ["whatsapp-notification-logs"] });
       if (result.success) {
         toast.success(t("admin.whatsapp.testSuccess"));
       } else {
@@ -86,11 +118,11 @@ export function WhatsAppAlertsCard() {
   });
 
   return (
-    <Card className="rounded-2xl border-border/80 bg-white shadow-soft">
+    <Card className="rounded-card border-border bg-white">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-green-tint text-secondary">
-            <MessageSquare className="size-5" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-mint text-primary">
+            <MessageSquare className="size-5" strokeWidth={1.75} />
           </span>
           <CardTitle className="text-base leading-[1.35] font-bold">
             {t("admin.whatsapp.title")}
@@ -102,8 +134,8 @@ export function WhatsAppAlertsCard() {
               variant="plain"
               className={
                 status.isReady
-                  ? "bg-brand-green-tint text-secondary"
-                  : "bg-brand-red-tint text-primary"
+                  ? "bg-brand-mint text-primary"
+                  : "bg-brand-red-tint text-destructive"
               }
             >
               {status.isReady
@@ -151,7 +183,7 @@ export function WhatsAppAlertsCard() {
                 size="sm"
                 disabled={isTesting}
                 onClick={() => triggerTest()}
-                className="w-full gap-2 border-secondary text-secondary sm:w-auto"
+                className="w-full gap-2 sm:w-auto"
               >
                 <Send className="size-4" />
                 {isTesting
@@ -224,7 +256,7 @@ export function WhatsAppAlertsCard() {
               ) : (
                 <div className="max-h-56 overflow-x-auto rounded-xl border border-border">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/70 text-muted-foreground">
+                    <thead className="bg-brand-mint/70 text-foreground">
                       <tr>
                         <th className="px-3 py-2 font-semibold">
                           {t("admin.whatsapp.colTime")}
@@ -241,7 +273,7 @@ export function WhatsAppAlertsCard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {status.recentLogs.map((log) => (
+                      {logs.map((log) => (
                         <tr key={log.id} className="bg-white">
                           <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                             {formatDate(log.createdAt, true)}
@@ -269,6 +301,11 @@ export function WhatsAppAlertsCard() {
                   </table>
                 </div>
               )}
+              <PaginationNav
+                page={logsMeta?.page ?? waPage}
+                totalPages={logsMeta?.totalPages ?? 0}
+                pageParamKey="waPage"
+              />
             </div>
           </>
         )}

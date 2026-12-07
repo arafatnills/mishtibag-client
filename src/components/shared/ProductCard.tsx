@@ -1,12 +1,10 @@
 "use client";
 
-import { Gift, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { isOfferActiveNow } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { trackMetaEvent } from "@/lib/meta/pixel";
@@ -37,9 +35,12 @@ export default function ProductCard({ product }: { product: Product }) {
       ? Math.round((1 - displayPrice / originalPrice) * 100)
       : 0;
 
-  const activeOffer = (product.offers || []).find(isOfferActiveNow);
   const isOutOfStock = product.stock <= 0;
   const imageUrl = optimizeImageUrl(product.images?.[0]?.url, 500);
+  const productName = pick(product.nameBn, product.nameEn);
+  const unitText = defaultVariant
+    ? pick(defaultVariant.nameBn, defaultVariant.nameEn)
+    : unitLabel(product.unitType, product.unitValue);
 
   const handleQuickAdd = () => {
     if (isOutOfStock) return;
@@ -53,82 +54,40 @@ export default function ProductCard({ product }: { product: Product }) {
       value: displayPrice,
       num_items: 1,
     });
-    toast.success(
-      `${pick(product.nameBn, product.nameEn)} — ${t("shop.addToCart")}`,
-    );
+    toast.success(`${productName} — ${t("shop.addToCart")}`);
     setOpen(true);
   };
 
   return (
-    <article className="card-hover-lift group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
+    <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border bg-white transition-colors duration-200 hover:border-primary">
       <Link
         href={`/products/${product.slug}`}
-        className="relative block aspect-square w-full overflow-hidden bg-muted"
-        aria-label={pick(product.nameBn, product.nameEn)}
+        className="relative block aspect-square w-full overflow-hidden bg-brand-green-tint"
+        aria-label={productName}
       >
         <Image
           src={imageUrl}
-          alt={pick(product.nameBn, product.nameEn)}
+          alt={productName}
           fill
           loading="lazy"
-          sizes="(min-width: 1024px) 25vw, 50vw"
-          className="card-img-zoom object-cover"
+          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+          className="object-cover"
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/15 to-transparent" />
-        <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
-          {activeOffer && (
-            <Badge
-              variant="plain"
-              className="bg-brand-mango text-foreground shadow-sm"
-            >
-              <Gift />
-              অফার
-            </Badge>
-          )}
-          {discountPercent > 0 && (
-            <Badge className="shadow-sm">
-              {formatNumber(discountPercent)}%
-            </Badge>
-          )}
-        </div>
-        <div className="absolute top-2.5 right-2.5">
-          {isOutOfStock ? (
-            <Badge variant="plain" className="bg-foreground/80 text-white">
-              {t("shop.outOfStock")}
-            </Badge>
-          ) : (
-            <Badge
-              variant="plain"
-              className="bg-white/95 text-secondary shadow-sm"
-            >
-              <span className="size-1.5 rounded-full bg-secondary" />
-              {t("status.stock.in")}
-            </Badge>
-          )}
-        </div>
       </Link>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
-        <span className="text-xs font-semibold leading-relaxed text-secondary sm:text-sm">
-          {pick(product.category?.nameBn, product.category?.nameEn)}
-        </span>
+      <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
         <Link href={`/products/${product.slug}`} className="block">
-          <h3 className="text-base leading-snug font-bold text-foreground transition-colors group-hover:text-primary sm:text-lg">
-            {pick(product.nameBn, product.nameEn)}
+          <h3 className="text-base leading-relaxed font-semibold text-foreground transition-colors group-hover:text-primary">
+            {productName}
           </h3>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">
-            {product.nameEn}
-          </p>
         </Link>
 
-        {activeOffer && (
-          <p className="rounded-lg border border-brand-honey/30 bg-[#FFF8E6] px-2.5 py-1.5 text-xs leading-relaxed font-semibold text-brand-gur">
-            {pick(activeOffer.title, activeOffer.titleEn)}
-          </p>
-        )}
+        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          {unitText}
+        </p>
 
-        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-1">
-          <span className="text-xl leading-snug font-extrabold text-primary sm:text-2xl">
+        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-1">
+          <span className="text-lg leading-snug font-bold text-primary sm:text-xl">
             {formatPrice(displayPrice)}
           </span>
           {originalPrice && (
@@ -136,20 +95,31 @@ export default function ProductCard({ product }: { product: Product }) {
               {formatPrice(originalPrice)}
             </span>
           )}
-          <span className="text-xs text-muted-foreground sm:text-sm">
-            /{" "}
-            {defaultVariant
-              ? pick(defaultVariant.nameBn, defaultVariant.nameEn)
-              : unitLabel(product.unitType, product.unitValue)}
-          </span>
+          {discountPercent > 0 && (
+            <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold leading-snug text-white">
+              -{formatNumber(discountPercent)}%
+            </span>
+          )}
         </div>
 
+        <p
+          className={
+            isOutOfStock
+              ? "text-xs leading-relaxed font-medium text-muted-foreground"
+              : "text-xs leading-relaxed font-medium text-primary"
+          }
+        >
+          {isOutOfStock ? t("shop.outOfStock") : t("status.stock.in")}
+        </p>
+
         <Button
+          variant="outline"
+          size="sm"
           onClick={handleQuickAdd}
           disabled={isOutOfStock}
-          className="mt-1 w-full active:scale-[0.98]"
+          className="mt-1 min-h-11 w-full sm:min-h-9"
         >
-          <ShoppingBag />
+          <ShoppingBag strokeWidth={1.75} />
           {isOutOfStock ? t("shop.outOfStock") : t("shop.addToCart")}
         </Button>
       </div>

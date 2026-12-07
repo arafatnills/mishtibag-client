@@ -20,11 +20,11 @@ export function AdminEmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-card border border-dashed border-border bg-white px-6 py-12 text-center",
         className,
       )}
     >
-      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-brand-mint text-primary">
         <Icon className="size-6" />
       </div>
       <h3 className="text-base font-bold leading-[1.35] text-foreground">

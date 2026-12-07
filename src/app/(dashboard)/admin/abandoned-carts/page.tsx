@@ -35,7 +35,6 @@ import {
   type FilterChip,
 } from "@/components/admin/AdminFilterChips";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminStatCard } from "@/components/admin/AdminStatCard";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import {
@@ -59,6 +58,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -86,6 +86,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import type { AbandonedCart, AbandonedCartStatus } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -99,9 +100,9 @@ const SORT_BY_OPTIONS = ["lastActivityAt", "subtotal", "createdAt"] as const;
 const SORT_ORDER_OPTIONS = ["desc", "asc"] as const;
 
 const STATUS_BADGE_CLASS: Record<AbandonedCartStatus, string> = {
-  ACTIVE: "bg-brand-mango-tint text-brand-gur border-brand-honey/40",
-  CONTACTED: "bg-blue-50 text-blue-700 border-blue-200",
-  RECOVERED: "bg-brand-green-tint text-secondary border-secondary/20",
+  ACTIVE: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  CONTACTED: "bg-brand-green-tint text-primary border-border",
+  RECOVERED: "bg-brand-mint text-primary border-primary/20",
   EXPIRED: "bg-muted text-muted-foreground border-border",
 };
 
@@ -170,7 +171,7 @@ function AbandonedCartsContent() {
     queryFn: () =>
       getAdminAbandonedCarts({
         page,
-        limit: 15,
+        limit: PAGINATION_LIMITS.ADMIN_ABANDONED_CARTS,
         search: urlSearch || undefined,
         status: status || undefined,
         dateFrom: dateFrom || undefined,
@@ -185,6 +186,12 @@ function AbandonedCartsContent() {
   const carts = data?.data || [];
   const meta = data?.meta;
   const summary = data?.summary;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const { mutate: updateCart, isPending: isUpdating } = useMutation({
     mutationFn: (args: {
@@ -301,7 +308,7 @@ function AbandonedCartsContent() {
             type="button"
             variant="outline"
             onClick={() => setBulkDeleteOpen(true)}
-            className="min-h-11 w-full gap-2 border-primary/40 text-primary hover:bg-brand-red-tint sm:w-auto"
+            className="min-h-11 w-full gap-2 border-destructive/30 text-destructive hover:bg-brand-red-tint sm:w-auto"
           >
             <Trash2 className="size-4" />
             {t("admin.abandoned.deleteExpired")}
@@ -315,24 +322,24 @@ function AbandonedCartsContent() {
           title={t("admin.abandoned.stat7d")}
           value={formatNumber(summary?.abandoned7d ?? 0)}
           icon={PhoneMissed}
-          iconClassName="text-brand-gur bg-brand-mango-tint"
+          iconClassName="text-foreground bg-brand-honey-tint"
         />
         <AdminStatCard
           title={t("admin.abandoned.statRecovered")}
           value={formatNumber(summary?.recoveredCount ?? 0)}
           icon={TrendingUp}
-          iconClassName="text-secondary bg-brand-green-tint"
+          iconClassName="text-primary bg-brand-mint"
         />
         <AdminStatCard
           title={t("admin.abandoned.statRevenue")}
           value={formatPrice(summary?.recoveredRevenue ?? 0)}
           icon={Banknote}
-          iconClassName="text-primary bg-brand-red-tint"
+          iconClassName="text-primary bg-brand-green-tint"
         />
       </div>
 
       {/* Filters Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs">
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-white p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -480,9 +487,9 @@ function AbandonedCartsContent() {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-xs md:block">
+          <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
             <Table>
-              <TableHeader className="bg-muted/60">
+              <TableHeader className="bg-brand-mint/70">
                 <TableRow>
                   <TableHead>{t("admin.abandoned.colTime")}</TableHead>
                   <TableHead>{t("admin.abandoned.colCustomer")}</TableHead>
@@ -600,7 +607,7 @@ function AbandonedCartsContent() {
                             asChild
                             size="icon"
                             variant="ghost"
-                            className="size-9 text-secondary"
+                            className="size-9 text-primary"
                             title={t("admin.abandoned.whatsapp")}
                           >
                             <a
@@ -616,7 +623,7 @@ function AbandonedCartsContent() {
                               type="button"
                               size="icon"
                               variant="ghost"
-                              className="size-9 text-blue-600"
+                              className="size-9 text-primary"
                               title={t("admin.abandoned.markContacted")}
                               onClick={() =>
                                 updateCart({
@@ -641,7 +648,7 @@ function AbandonedCartsContent() {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            className="size-9 text-primary"
+                            className="size-9 text-destructive hover:bg-brand-red-tint"
                             onClick={() => setDeleteTargetId(cart.id)}
                             aria-label="Delete"
                           >
@@ -663,7 +670,7 @@ function AbandonedCartsContent() {
               return (
                 <div
                   key={cart.id}
-                  className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                  className="space-y-3 rounded-card border border-border bg-white p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -745,7 +752,7 @@ function AbandonedCartsContent() {
                     <Button
                       asChild
                       variant="outline"
-                      className="min-h-11 gap-1.5 border-secondary text-secondary"
+                      className="min-h-11 gap-1.5"
                     >
                       <a
                         href={buildWhatsAppFollowUpUrl(cart)}
@@ -758,7 +765,7 @@ function AbandonedCartsContent() {
                     </Button>
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="outline"
                       className="min-h-11"
                       onClick={() => openDetails(cart)}
                     >
@@ -780,7 +787,7 @@ function AbandonedCartsContent() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-11 gap-1.5 text-primary"
+                        className="min-h-11 gap-1.5 text-destructive hover:bg-brand-red-tint"
                         onClick={() => setDeleteTargetId(cart.id)}
                       >
                         <Trash2 className="size-4" />
@@ -793,13 +800,10 @@ function AbandonedCartsContent() {
             })}
           </div>
 
-          {meta && meta.totalPages > 1 && (
-            <AdminPagination
-              page={meta.page}
-              totalPages={meta.totalPages}
-              onPageChange={(p) => setParams({ page: p })}
-            />
-          )}
+          <PaginationNav
+            page={meta?.page ?? page}
+            totalPages={meta?.totalPages ?? 0}
+          />
         </>
       )}
 
@@ -943,7 +947,7 @@ function AbandonedCartsContent() {
             <AlertDialogAction
               disabled={isDeleting}
               onClick={() => deleteTargetId && removeCart(deleteTargetId)}
-              className="bg-primary text-white hover:bg-primary/90"
+              className="bg-destructive text-white hover:bg-brand-red-dark"
             >
               {t("common.delete")}
             </AlertDialogAction>
@@ -967,7 +971,7 @@ function AbandonedCartsContent() {
             <AlertDialogAction
               disabled={isBulkDeleting}
               onClick={() => removeExpired()}
-              className="bg-primary text-white hover:bg-primary/90"
+              className="bg-destructive text-white hover:bg-brand-red-dark"
             >
               {t("admin.abandoned.deleteExpired")}
             </AlertDialogAction>

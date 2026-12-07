@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  PackageSearch,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { PackageSearch, Search, SlidersHorizontal, X } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import PageHero from "@/components/shared/PageHero";
 import ProductCard from "@/components/shared/ProductCard";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -38,6 +32,7 @@ import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { toBanglaDigits } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { trackMetaEvent } from "@/lib/meta/pixel";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 function ShopContent() {
@@ -75,6 +70,7 @@ function ShopContent() {
   );
   const page = getNumParam("page", 1, 1, 1000);
   const [filterOpen, setFilterOpen] = useState(false);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   const search = urlSearch;
   const setSearch = (v: string) => setSearchInput(v);
@@ -85,10 +81,6 @@ function ShopContent() {
   const setHasOffer = (v: boolean) => setParams({ hasOffer: v ? "true" : "" });
   const setSort = (v: "newest" | "price_asc" | "price_desc" | "popular") =>
     setParams({ sort: v }, { defaults: { sort: "newest" } });
-  const setPage = (next: number | ((prev: number) => number)) => {
-    const val = typeof next === "function" ? next(page) : next;
-    setParams({ page: val });
-  };
 
   const { data: categoriesRes } = usePublicCategories();
   const categories = categoriesRes?.data || [];
@@ -102,11 +94,17 @@ function ShopContent() {
     hasOffer: hasOffer || undefined,
     sort,
     page,
-    limit: 12,
+    limit: PAGINATION_LIMITS.SHOP_PRODUCTS,
   });
 
   const products = productsRes?.data || [];
   const meta = productsRes?.meta;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const activeFilterCount =
     (category ? 1 : 0) +
@@ -140,10 +138,10 @@ function ShopContent() {
                 setCategory(cat.slug);
               }}
               className={cn(
-                "rounded-xl px-3.5 py-2.5 text-left text-base leading-relaxed font-medium transition-colors",
+                "rounded-xl border px-3.5 py-2.5 text-left text-base leading-relaxed font-medium transition-colors",
                 category === cat.slug
-                  ? "bg-primary text-white shadow-brand"
-                  : "bg-white text-foreground ring-1 ring-border hover:bg-brand-red-tint hover:text-primary",
+                  ? "border-primary bg-brand-mint font-semibold text-primary"
+                  : "border-border bg-white text-foreground hover:border-primary/50 hover:bg-brand-green-tint hover:text-primary",
               )}
             >
               {pick(cat.nameBn, cat.nameEn)}
@@ -162,7 +160,6 @@ function ShopContent() {
             value={minPrice}
             onChange={(e) => {
               setMinPrice(e.target.value);
-              setPage(1);
             }}
           />
           <Input
@@ -172,7 +169,6 @@ function ShopContent() {
             value={maxPrice}
             onChange={(e) => {
               setMaxPrice(e.target.value);
-              setPage(1);
             }}
           />
         </div>
@@ -181,28 +177,26 @@ function ShopContent() {
       <div className="space-y-3">
         <label
           htmlFor="inStock"
-          className="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-border"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-3.5 py-2.5"
         >
           <Checkbox
             id="inStock"
             checked={inStock}
             onCheckedChange={(v) => {
               setInStock(Boolean(v));
-              setPage(1);
             }}
           />
           <span className="text-base leading-relaxed">শুধুমাত্র স্টকে আছে</span>
         </label>
         <label
           htmlFor="hasOffer"
-          className="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-border"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-3.5 py-2.5"
         >
           <Checkbox
             id="hasOffer"
             checked={hasOffer}
             onCheckedChange={(v) => {
               setHasOffer(Boolean(v));
-              setPage(1);
             }}
           />
           <span className="text-base leading-relaxed">অফারযুক্ত পণ্য</span>
@@ -220,12 +214,18 @@ function ShopContent() {
         crumbs={[{ label: "হোম", href: "/" }, { label: "সব পণ্য" }]}
       />
 
-      <div className="container-page py-8 md:py-12">
+      <div
+        ref={listTopRef}
+        className="container-page scroll-mt-20 py-8 md:py-12"
+      >
         {/* Toolbar */}
         <div className="mb-6 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.75}
+              />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearch(e.target.value)}
@@ -239,7 +239,6 @@ function ShopContent() {
                 value={sort}
                 onValueChange={(v) => {
                   setSort(v as typeof sort);
-                  setPage(1);
                 }}
               >
                 <SelectTrigger className="flex-1 sm:w-52 sm:flex-none">
@@ -256,7 +255,7 @@ function ShopContent() {
               <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
                 <SheetTrigger asChild>
                   <Button variant="outline" className="lg:hidden">
-                    <SlidersHorizontal />
+                    <SlidersHorizontal strokeWidth={1.75} />
                     ফিল্টার
                     {activeFilterCount > 0 && (
                       <Badge className="ml-0.5 min-h-5 min-w-5 justify-center px-1.5 py-0">
@@ -267,7 +266,7 @@ function ShopContent() {
                 </SheetTrigger>
                 <SheetContent
                   side="left"
-                  className="w-[88%] max-w-sm gap-0 bg-muted p-0"
+                  className="w-[88%] max-w-sm gap-0 bg-brand-green-tint p-0"
                 >
                   <SheetHeader className="border-b border-border bg-white p-5">
                     <SheetTitle className="text-lg font-bold">ফিল্টার</SheetTitle>
@@ -300,13 +299,12 @@ function ShopContent() {
                   type="button"
                   onClick={() => {
                     setCategory(cat.slug);
-                    setPage(1);
                   }}
                   className={cn(
-                    "shrink-0 rounded-full px-4 py-2 text-sm leading-relaxed font-semibold transition-colors",
+                    "min-h-10 shrink-0 rounded-full border px-4 py-1.5 text-sm leading-relaxed font-semibold transition-colors",
                     category === cat.slug
-                      ? "bg-primary text-white shadow-brand"
-                      : "bg-white text-foreground ring-1 ring-border hover:bg-brand-red-tint hover:text-primary",
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-foreground hover:border-primary hover:bg-brand-green-tint hover:text-primary",
                   )}
                 >
                   {cat.nameBn}
@@ -314,14 +312,81 @@ function ShopContent() {
               ),
             )}
           </div>
+
+          {/* Active filter chips */}
+          {(activeFilterCount > 0 || search.trim()) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearchInput("")}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  খোঁজ: {search.trim()}
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              {category && (
+                <button
+                  type="button"
+                  onClick={() => setCategory("")}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  {categories.find((c) => c.slug === category)?.nameBn ||
+                    category}
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              {(minPrice || maxPrice) && (
+                <button
+                  type="button"
+                  onClick={() => setParams({ minPrice: "", maxPrice: "" })}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  দাম: {minPrice || "০"} – {maxPrice || "∞"}
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              {inStock && (
+                <button
+                  type="button"
+                  onClick={() => setInStock(false)}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  স্টকে আছে
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              {hasOffer && (
+                <button
+                  type="button"
+                  onClick={() => setHasOffer(false)}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  অফারযুক্ত
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                সব রিসেট করুন
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Desktop filters */}
-          <aside className="hidden h-fit space-y-5 rounded-3xl border border-border bg-muted p-5 lg:sticky lg:top-28 lg:col-span-3 lg:block">
+          <aside className="hidden h-fit space-y-5 rounded-card border border-border bg-brand-green-tint p-5 lg:sticky lg:top-24 lg:col-span-3 lg:block">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold">
-                <SlidersHorizontal className="size-4 text-primary" />
+                <SlidersHorizontal
+                  className="size-4 text-primary"
+                  strokeWidth={1.75}
+                />
                 ফিল্টার
               </h2>
               <button
@@ -329,7 +394,7 @@ function ShopContent() {
                 onClick={clearFilters}
                 className="flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
               >
-                <X className="size-3.5" /> রিসেট
+                <X className="size-3.5" strokeWidth={1.75} /> রিসেট
               </button>
             </div>
             {filterFields}
@@ -343,24 +408,27 @@ function ShopContent() {
               </p>
             )}
             {isLoading ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
                 {["sk1", "sk2", "sk3", "sk4", "sk5", "sk6"].map((skKey) => (
                   <div
                     key={skKey}
-                    className="space-y-3 rounded-2xl border border-border bg-white p-3"
+                    className="flex flex-col overflow-hidden rounded-card border border-border bg-white"
                   >
-                    <Skeleton className="aspect-square w-full" />
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-11 w-full" />
+                    <Skeleton className="aspect-square w-full rounded-none" />
+                    <div className="space-y-2.5 p-3.5 sm:p-4">
+                      <Skeleton className="h-5 w-4/5" />
+                      <Skeleton className="h-4 w-1/3" />
+                      <Skeleton className="h-6 w-1/2" />
+                      <Skeleton className="h-4 w-1/4" />
+                      <Skeleton className="h-9 w-full" />
+                    </div>
                   </div>
                 ))}
               </div>
             ) : products.length === 0 ? (
-              <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border bg-muted px-6 py-16 text-center">
-                <span className="flex size-20 items-center justify-center rounded-full bg-white text-primary shadow-soft">
-                  <PackageSearch className="size-9" />
+              <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-border bg-brand-green-tint px-6 py-16 text-center">
+                <span className="flex size-16 items-center justify-center rounded-full border border-border bg-white text-primary">
+                  <PackageSearch className="size-8" strokeWidth={1.75} />
                 </span>
                 <div className="space-y-1">
                   <p className="text-xl leading-snug font-bold text-foreground">
@@ -376,36 +444,17 @@ function ShopContent() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
                   {products.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
                 </div>
 
-                {meta && meta.totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-3 pt-2">
-                    <Button
-                      variant="outline"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => p - 1)}
-                    >
-                      <ChevronLeft />
-                      আগের
-                    </Button>
-                    <span className="min-w-24 text-center text-base leading-relaxed font-semibold">
-                      {toBanglaDigits(meta.page)} /{" "}
-                      {toBanglaDigits(meta.totalPages)}
-                    </span>
-                    <Button
-                      variant="outline"
-                      disabled={page >= meta.totalPages}
-                      onClick={() => setPage((p) => p + 1)}
-                    >
-                      পরের
-                      <ChevronRight />
-                    </Button>
-                  </div>
-                )}
+                <PaginationNav
+                  page={meta?.page ?? page}
+                  totalPages={meta?.totalPages ?? 0}
+                  scrollTargetRef={listTopRef}
+                />
               </>
             )}
           </div>

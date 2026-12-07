@@ -7,11 +7,11 @@ export default function DeliveryPolicyPage() {
       <PageHero
         title="ডেলিভারি নীতিমালা"
         eyebrow="Delivery Policy"
-        icon={<Truck className="size-7 text-primary" />}
+        icon={<Truck className="size-6 text-primary" strokeWidth={1.75} />}
         crumbs={[{ label: "হোম", href: "/" }, { label: "ডেলিভারি নীতিমালা" }]}
       />
       <div className="container-page max-w-4xl py-10 md:py-14">
-        <div className="space-y-5 rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-10">
+        <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="text-foreground font-medium">
             মিষ্টিব্যাগ সারা বাংলাদেশের ৬৪টি জেলা ও সকল উপজেলায় নির্ভরযোগ্য কুরিয়ার ও নিজস্ব
             ডেলিভারি নেটওয়ার্কের মাধ্যমে পণ্য পৌঁছে দেয়।

@@ -19,10 +19,15 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { OfferProgressBar } from "@/components/shared/OfferProgressBar";
 import ProductCard from "@/components/shared/ProductCard";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProductBySlug } from "@/hooks";
 import {
   calculateCartLineOffer,
@@ -90,7 +95,7 @@ export default function ProductDetailClient({
   if (isLoading && !product) {
     return (
       <div className="container-page grid gap-8 py-10 md:grid-cols-2">
-        <Skeleton className="aspect-square rounded-3xl" />
+        <Skeleton className="aspect-square rounded-card" />
         <div className="space-y-4">
           <Skeleton className="h-8 w-3/4" />
           <Skeleton className="h-6 w-1/3" />
@@ -174,56 +179,56 @@ export default function ProductDetailClient({
   };
 
   const stepper = (
-    <div className="inline-flex h-12 items-center rounded-xl border border-border bg-muted">
+    <div className="inline-flex h-11 items-center rounded-xl border border-border bg-brand-green-tint">
       <button
         type="button"
         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-        className="flex size-12 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
+        className="flex size-11 items-center justify-center rounded-l-xl transition-colors hover:text-primary"
         aria-label="Decrease"
       >
-        <Minus className="size-4" />
+        <Minus className="size-4" strokeWidth={1.75} />
       </button>
-      <span className="flex min-w-12 items-center justify-center px-2 text-lg leading-7 font-bold tabular-nums">
+      <span className="flex min-w-11 items-center justify-center px-2 text-base leading-6 font-bold tabular-nums">
         {toBanglaDigits(quantity)}
       </span>
       <button
         type="button"
         onClick={() => setQuantity((q) => Math.min(availableStock || 1, q + 1))}
         disabled={quantity >= availableStock}
-        className="flex size-12 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
+        className="flex size-11 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
         aria-label="Increase"
       >
-        <Plus className="size-4" />
+        <Plus className="size-4" strokeWidth={1.75} />
       </button>
     </div>
   );
 
   return (
-    <div className="pb-24 sm:pb-8">
-      <div className="border-b border-border bg-muted">
+    <div className="pb-24 sm:pb-10">
+      <div className="border-b border-border bg-brand-green-tint">
         <nav
           aria-label="Breadcrumb"
-          className="container-page flex flex-wrap items-center gap-1.5 py-3.5 text-sm leading-relaxed text-muted-foreground"
+          className="container-page flex flex-wrap items-center gap-1.5 py-3 text-sm leading-relaxed text-muted-foreground"
         >
           <Link href="/" className="hover:text-primary">
             হোম
           </Link>
-          <ChevronRight className="size-3.5" />
+          <ChevronRight className="size-3.5" strokeWidth={1.75} />
           <Link
             href={`/categories/${product.category?.slug || ""}`}
             className="hover:text-primary"
           >
             {product.category?.nameBn}
           </Link>
-          <ChevronRight className="size-3.5" />
+          <ChevronRight className="size-3.5" strokeWidth={1.75} />
           <span className="font-medium text-foreground">{product.nameBn}</span>
         </nav>
       </div>
 
-      <div className="container-page grid gap-8 py-8 md:py-12 lg:grid-cols-12 lg:gap-12">
+      <div className="container-page grid gap-8 py-8 md:py-10 lg:grid-cols-12 lg:gap-12">
         {/* Gallery */}
         <div className="space-y-3 lg:col-span-6">
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted shadow-soft ring-1 ring-border">
+          <div className="relative aspect-square overflow-hidden rounded-card border border-border bg-brand-green-tint">
             <Image
               src={optimizeImageUrl(activeImage.url, 900)}
               alt={product.nameBn}
@@ -233,13 +238,16 @@ export default function ProductDetailClient({
               className="object-cover"
             />
             {discountPercent > 0 && (
-              <Badge className="absolute top-4 left-4 px-3 py-1 text-sm shadow-sm">
-                {toBanglaDigits(discountPercent)}% ছাড়
+              <Badge
+                variant="sale"
+                className="absolute top-3.5 left-3.5 px-2.5 py-1 text-xs"
+              >
+                -{toBanglaDigits(discountPercent)}%
               </Badge>
             )}
           </div>
           {images.length > 1 && (
-            <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
               {images.map((img, idx) => (
                 <button
                   key={img.id}
@@ -247,10 +255,10 @@ export default function ProductDetailClient({
                   onClick={() => setSelectedImageIdx(idx)}
                   aria-label={`ছবি ${idx + 1}`}
                   className={cn(
-                    "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all active:scale-95",
+                    "relative size-20 shrink-0 overflow-hidden rounded-xl border transition-colors",
                     idx === selectedImageIdx
-                      ? "border-primary shadow-brand"
-                      : "border-transparent opacity-80 ring-1 ring-border hover:opacity-100",
+                      ? "border-2 border-primary"
+                      : "border-border opacity-80 hover:opacity-100",
                   )}
                 >
                   <Image
@@ -268,37 +276,40 @@ export default function ProductDetailClient({
         </div>
 
         {/* Info */}
-        <div className="space-y-6 lg:col-span-6">
-          <div className="space-y-3">
+        <div className="space-y-5 lg:col-span-6">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="success">{product.category?.nameBn}</Badge>
               {product.origin && (
                 <Badge variant="outline" className="gap-1">
-                  <MapPin className="text-primary" />
+                  <MapPin className="text-primary" strokeWidth={1.75} />
                   {product.origin}
                 </Badge>
               )}
               {availableStock > 0 ? (
                 <Badge variant="success">
-                  <span className="size-1.5 rounded-full bg-secondary" />
                   স্টকে আছে ({toBanglaDigits(availableStock)})
                 </Badge>
               ) : (
-                <Badge variant="destructive">স্টক শেষ</Badge>
+                <Badge variant="outline" className="text-muted-foreground">
+                  স্টক শেষ
+                </Badge>
               )}
             </div>
             <h1 className="text-title text-foreground">{product.nameBn}</h1>
-            <p className="text-base leading-relaxed font-medium text-muted-foreground">
-              {product.nameEn}
-            </p>
+            {product.nameEn && (
+              <p className="text-base leading-relaxed text-muted-foreground">
+                {product.nameEn}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl bg-muted p-4 ring-1 ring-border">
-            <span className="text-4xl leading-snug font-extrabold text-primary">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card border border-border bg-brand-green-tint p-4">
+            <span className="text-3xl leading-snug font-bold text-primary sm:text-4xl">
               {formatBDT(unitPrice)}
             </span>
             {originalPrice && (
-              <span className="text-xl text-muted-foreground line-through">
+              <span className="text-lg text-muted-foreground line-through">
                 {formatBDT(originalPrice)}
               </span>
             )}
@@ -314,11 +325,11 @@ export default function ProductDetailClient({
           )}
 
           {product.variants && product.variants.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-base leading-relaxed font-bold text-foreground">
+            <div className="space-y-2.5">
+              <p className="text-base leading-relaxed font-semibold text-foreground">
                 পরিমাণ / ধরন নির্বাচন করুন:
               </p>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2">
                 {product.variants.map((v) => {
                   const active = selectedVariant?.id === v.id;
                   return (
@@ -331,14 +342,14 @@ export default function ProductDetailClient({
                         setQuantity(1);
                       }}
                       className={cn(
-                        "min-h-12 rounded-xl border-2 px-4 py-2 text-left text-base leading-snug font-semibold transition-all active:scale-[0.98]",
+                        "min-h-11 rounded-xl border px-4 py-2 text-left text-sm leading-snug font-semibold transition-colors",
                         active
-                          ? "border-primary bg-brand-red-tint text-primary shadow-sm"
-                          : "border-border bg-white text-foreground hover:border-primary/40",
+                          ? "border-primary bg-brand-mint text-primary"
+                          : "border-border bg-white text-foreground hover:border-primary/50",
                       )}
                     >
                       {v.nameBn}
-                      <span className="block text-sm font-medium opacity-80">
+                      <span className="block text-xs font-medium text-muted-foreground">
                         {formatBDT(v.salePrice ?? v.price)}
                       </span>
                     </button>
@@ -349,14 +360,14 @@ export default function ProductDetailClient({
           )}
 
           <div className="space-y-3">
-            <p className="text-base leading-relaxed font-bold text-foreground">
+            <p className="text-base leading-relaxed font-semibold text-foreground">
               পরিমাণ:
             </p>
             <div className="flex flex-wrap items-center gap-4">
               {stepper}
               <div className="text-base leading-relaxed text-muted-foreground">
                 মোট মূল্য:{" "}
-                <span className="text-2xl leading-snug font-extrabold text-primary">
+                <span className="text-2xl leading-snug font-bold text-primary">
                   {formatBDT(unitPrice * quantity)}
                 </span>
               </div>
@@ -383,9 +394,8 @@ export default function ProductDetailClient({
               onClick={handleAddToCart}
               disabled={availableStock <= 0}
               variant="outline"
-              className="border-primary text-primary"
             >
-              <ShoppingBag />
+              <ShoppingBag strokeWidth={1.75} />
               কার্টে যোগ করুন
             </Button>
             <Button
@@ -393,7 +403,7 @@ export default function ProductDetailClient({
               onClick={handleOrderNow}
               disabled={availableStock <= 0}
             >
-              <Zap />
+              <Zap strokeWidth={1.75} />
               এখনই অর্ডার করুন
             </Button>
           </div>
@@ -403,7 +413,7 @@ export default function ProductDetailClient({
               onClick={handleOrderNow}
               disabled={availableStock <= 0}
             >
-              <Zap />
+              <Zap strokeWidth={1.75} />
               এখনই অর্ডার করুন
             </Button>
             <Button
@@ -411,84 +421,88 @@ export default function ProductDetailClient({
               onClick={handleAddToCart}
               disabled={availableStock <= 0}
               variant="outline"
-              className="border-primary text-primary"
             >
-              <ShoppingBag />
+              <ShoppingBag strokeWidth={1.75} />
               কার্টে যোগ করুন
             </Button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-3">
             {[
-              {
-                icon: Truck,
-                text: "সারা বাংলাদেশে হোম ডেলিভারি",
-                tone: "text-primary",
-              },
-              {
-                icon: Wallet,
-                text: "ক্যাশ অন ডেলিভারি ও বিকাশ",
-                tone: "text-secondary",
-              },
-              {
-                icon: ShieldCheck,
-                text: "১০০% খাঁটি পণ্যের নিশ্চয়তা",
-                tone: "text-secondary",
-              },
-            ].map((t) => (
+              { icon: Truck, text: "সারা বাংলাদেশে হোম ডেলিভারি" },
+              { icon: Wallet, text: "ক্যাশ অন ডেলিভারি ও বিকাশ" },
+              { icon: ShieldCheck, text: "১০০% খাঁটি পণ্যের নিশ্চয়তা" },
+            ].map((item) => (
               <div
-                key={t.text}
-                className="flex items-center gap-3 rounded-2xl border border-border bg-white p-3.5 text-sm leading-relaxed font-medium shadow-xs"
+                key={item.text}
+                className="flex items-center gap-2.5 rounded-xl border border-border bg-brand-green-tint p-3 text-sm leading-relaxed font-medium text-foreground"
               >
-                <t.icon className={cn("size-5 shrink-0", t.tone)} />
-                {t.text}
+                <item.icon
+                  className="size-4 shrink-0 text-primary"
+                  strokeWidth={1.75}
+                />
+                {item.text}
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Description tabs */}
+      {/* Accordion description & delivery */}
       <div className="container-page">
-        <Tabs defaultValue="description" className="gap-4">
-          <TabsList>
-            <TabsTrigger value="description">পণ্যের বিবরণ</TabsTrigger>
-            <TabsTrigger value="delivery">ডেলিভারি ও পেমেন্ট</TabsTrigger>
-          </TabsList>
-          <TabsContent
+        <Accordion
+          type="single"
+          collapsible
+          defaultValue="description"
+          className="overflow-hidden rounded-card border border-border bg-white"
+        >
+          <AccordionItem
             value="description"
-            className="rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-8"
+            className="border-border px-5 sm:px-6"
           >
-            <p className="whitespace-pre-line">
-              {product.description ||
-                "এই পণ্যের বিস্তারিত বিবরণ শীঘ্রই যোগ করা হবে।"}
-            </p>
-          </TabsContent>
-          <TabsContent
-            value="delivery"
-            className="space-y-3 rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-8"
-          >
-            {[
-              "রাজশাহী ও ঢাকায় ২৪-৪৮ ঘণ্টা এবং অন্যান্য জেলায় ২-৪ কর্মদিবসে ডেলিভারি।",
-              "চেকআউটে জেলা নির্বাচন করলে ডেলিভারি চার্জ স্বয়ংক্রিয়ভাবে হিসাব হবে।",
-              "পেমেন্ট: ক্যাশ অন ডেলিভারি (COD) অথবা বিকাশে আগাম পেমেন্ট।",
-              "পরিবহনে ক্ষতিগ্রস্ত হলে ২৪ ঘণ্টার মধ্যে জানালে রিপ্লেসমেন্ট বা রিফান্ড।",
-            ].map((t) => (
-              <p key={t} className="flex items-start gap-3">
-                <CheckCircle2 className="mt-1 size-5 shrink-0 text-secondary" />
-                {t}
+            <AccordionTrigger className="py-4 text-left text-base leading-relaxed font-semibold text-foreground hover:text-primary hover:no-underline">
+              পণ্যের বিবরণ
+            </AccordionTrigger>
+            <AccordionContent className="pb-5 text-base leading-relaxed text-muted-foreground">
+              <p className="whitespace-pre-line">
+                {product.description ||
+                  "এই পণ্যের বিস্তারিত বিবরণ শীঘ্রই যোগ করা হবে।"}
               </p>
-            ))}
-          </TabsContent>
-        </Tabs>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem
+            value="delivery"
+            className="border-border px-5 sm:px-6"
+          >
+            <AccordionTrigger className="py-4 text-left text-base leading-relaxed font-semibold text-foreground hover:text-primary hover:no-underline">
+              ডেলিভারি ও পেমেন্ট
+            </AccordionTrigger>
+            <AccordionContent className="space-y-2.5 pb-5 text-base leading-relaxed text-muted-foreground">
+              {[
+                "রাজশাহী ও ঢাকায় ২৪-৪৮ ঘণ্টা এবং অন্যান্য জেলায় ২-৪ কর্মদিবসে ডেলিভারি।",
+                "চেকআউটে জেলা নির্বাচন করলে ডেলিভারি চার্জ স্বয়ংক্রিয়ভাবে হিসাব হবে।",
+                "পেমেন্ট: ক্যাশ অন ডেলিভারি (COD) অথবা বিকাশে আগাম পেমেন্ট।",
+                "পরিবহনে ক্ষতিগ্রস্ত হলে ২৪ ঘণ্টার মধ্যে জানালে রিপ্লেসমেন্ট বা রিফান্ড।",
+              ].map((line) => (
+                <p key={line} className="flex items-start gap-2.5">
+                  <CheckCircle2
+                    className="mt-1 size-4 shrink-0 text-primary"
+                    strokeWidth={1.75}
+                  />
+                  {line}
+                </p>
+              ))}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </div>
 
       {relatedProducts.length > 0 && (
-        <section className="cv-auto container-page pt-12 md:pt-16">
-          <h2 className="text-subtitle mb-6 text-foreground">
+        <section className="cv-auto container-page pt-12 md:pt-14">
+          <h2 className="text-subtitle mb-5 text-foreground">
             একই ক্যাটাগরির আরও পণ্য
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -497,11 +511,11 @@ export default function ProductDetailClient({
       )}
 
       {/* Sticky mobile add-to-cart bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(31_26_23/0.2)] sm:hidden">
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-float sm:hidden">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 leading-snug">
             <p className="text-xs text-muted-foreground">মোট মূল্য</p>
-            <p className="text-xl font-extrabold text-primary">
+            <p className="text-lg font-bold text-primary">
               {formatBDT(unitPrice * quantity)}
             </p>
           </div>
@@ -510,17 +524,16 @@ export default function ProductDetailClient({
             size="icon"
             onClick={handleAddToCart}
             disabled={availableStock <= 0}
-            className="border-primary text-primary"
             aria-label="কার্টে যোগ করুন"
           >
-            <ShoppingBag />
+            <ShoppingBag strokeWidth={1.75} />
           </Button>
           <Button
             onClick={handleOrderNow}
             disabled={availableStock <= 0}
             className="flex-1"
           >
-            <Zap />
+            <Zap strokeWidth={1.75} />
             অর্ডার করুন
           </Button>
         </div>

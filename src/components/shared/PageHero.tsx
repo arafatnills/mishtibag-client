@@ -23,21 +23,9 @@ export default function PageHero({
 }: PageHeroProps) {
   return (
     <section
-      className={cn(
-        "relative overflow-hidden border-b border-border bg-muted",
-        className,
-      )}
+      className={cn("border-b border-border bg-brand-green-tint", className)}
     >
-      <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-60" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(242_165_22/0.18)_0%,transparent_70%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(187_2_14/0.09)_0%,transparent_70%)]"
-      />
-      <div className="container-page relative py-10 md:py-14">
+      <div className="container-page py-8 md:py-12">
         {crumbs && crumbs.length > 0 && (
           <nav
             aria-label="Breadcrumb"
@@ -48,7 +36,9 @@ export default function PageHero({
                 key={`${c.label}-${i}`}
                 className="flex items-center gap-1.5"
               >
-                {i > 0 && <ChevronRight className="size-3.5" />}
+                {i > 0 && (
+                  <ChevronRight className="size-3.5" strokeWidth={1.75} />
+                )}
                 {c.href ? (
                   <Link href={c.href} className="hover:text-primary">
                     {c.label}
@@ -60,15 +50,15 @@ export default function PageHero({
             ))}
           </nav>
         )}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
           {icon && (
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-primary shadow-soft ring-1 ring-border">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-white text-primary">
               {icon}
             </div>
           )}
           <div className="max-w-3xl space-y-2">
             {eyebrow && (
-              <span className="inline-flex rounded-full bg-white px-3.5 py-1 text-sm font-semibold leading-relaxed text-secondary ring-1 ring-border">
+              <span className="inline-flex rounded-full border border-border bg-brand-mint px-3 py-0.5 text-xs font-semibold leading-relaxed text-primary sm:text-sm">
                 {eyebrow}
               </span>
             )}

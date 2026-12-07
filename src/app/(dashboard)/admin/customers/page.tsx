@@ -10,7 +10,6 @@ import {
   type FilterChip,
 } from "@/components/admin/AdminFilterChips";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -39,6 +39,7 @@ import {
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { ORDER_STATUS_LABELS } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 
 const SORT_OPTS = ["lastOrderAt", "totalSpent", "totalOrders"] as const;
 
@@ -68,8 +69,9 @@ function AdminCustomersContent() {
     "lastOrderAt",
   );
   const page = getNumParam("page", 1, 1, 1000);
-  const limit = getNumParam("limit", 20, 5, 100);
+  const limit = PAGINATION_LIMITS.ADMIN_CUSTOMERS;
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
+  const [modalOrdersPage, setModalOrdersPage] = useState(1);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-customers", { page, limit, search: urlSearch, sortBy }],
@@ -85,14 +87,26 @@ function AdminCustomersContent() {
   });
 
   const { data: ordersRes } = useQuery({
-    queryKey: ["admin-customer-orders", selectedPhone],
-    queryFn: () => getAdminCustomerOrders(selectedPhone as string),
+    queryKey: ["admin-customer-orders", selectedPhone, modalOrdersPage],
+    queryFn: () =>
+      getAdminCustomerOrders(selectedPhone as string, {
+        page: modalOrdersPage,
+        limit: PAGINATION_LIMITS.ADMIN_CUSTOMER_ORDERS,
+      }),
     enabled: Boolean(selectedPhone),
+    placeholderData: keepPreviousData,
   });
 
   const customers = data?.data || [];
   const meta = data?.meta;
   const customerOrders = ordersRes?.data || [];
+  const ordersMeta = ordersRes?.meta;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const resetFilters = () => {
     setSearchInput("");
@@ -118,7 +132,7 @@ function AdminCustomersContent() {
         description={t("admin.customers.subtitle")}
       />
 
-      <div className="space-y-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+      <div className="space-y-3 rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Input
@@ -174,7 +188,7 @@ function AdminCustomersContent() {
             {customers.map((c) => (
               <div
                 key={c.phone}
-                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                className="space-y-3 rounded-card border border-border bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -208,10 +222,10 @@ function AdminCustomersContent() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+          <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/50">
+                <TableHeader className="bg-brand-mint/70">
                   <TableRow>
                     <TableHead>{t("admin.orders.col.customer")}</TableHead>
                     <TableHead>Phone</TableHead>
@@ -241,7 +255,10 @@ function AdminCustomersContent() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => setSelectedPhone(c.phone)}
+                          onClick={() => {
+                            setModalOrdersPage(1);
+                            setSelectedPhone(c.phone);
+                          }}
                           className="gap-1.5 rounded-xl"
                         >
                           <Eye className="size-3.5" />{" "}
@@ -257,19 +274,19 @@ function AdminCustomersContent() {
         </>
       )}
 
-      <AdminPagination
+      <PaginationNav
         page={meta?.page ?? page}
-        totalPages={meta?.totalPages ?? 1}
-        limit={limit}
-        onPageChange={(nextPage) => setParams({ page: nextPage })}
-        onLimitChange={(nextLimit) =>
-          setParams({ limit: nextLimit, page: 1 }, { defaults: { limit: 20 } })
-        }
+        totalPages={meta?.totalPages ?? 0}
       />
 
       <Dialog
         open={Boolean(selectedPhone)}
-        onOpenChange={(o) => !o && setSelectedPhone(null)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setSelectedPhone(null);
+            setModalOrdersPage(1);
+          }
+        }}
       >
         <DialogContent className="bg-white sm:max-w-xl">
           <DialogHeader>
@@ -300,6 +317,11 @@ function AdminCustomersContent() {
                 </div>
               </div>
             ))}
+            <PaginationNav
+              page={ordersMeta?.page ?? modalOrdersPage}
+              totalPages={ordersMeta?.totalPages ?? 0}
+              onPageChange={(next) => setModalOrdersPage(next)}
+            />
           </div>
         </DialogContent>
       </Dialog>

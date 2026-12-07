@@ -67,13 +67,13 @@ export function OfferProgressBar({
     return (
       <div
         className={cn(
-          "mt-2 space-y-1.5 rounded-xl border border-secondary/20 bg-brand-mango-tint/45 px-2.5 py-2",
+          "mt-2 space-y-1.5 rounded-xl border border-border bg-brand-green-tint px-3 py-2",
           className,
         )}
       >
         <div className="flex items-center justify-between gap-2 text-xs leading-snug font-semibold text-foreground">
           <span className="truncate">{primaryLabel}</span>
-          <Gift className="size-3.5 shrink-0 text-brand-honey" />
+          <Gift className="size-3.5 shrink-0 text-primary" strokeWidth={1.75} />
         </div>
         <div
           role="progressbar"
@@ -81,11 +81,11 @@ export function OfferProgressBar({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={primaryLabel}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-brand-cream ring-1 ring-border/70"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-brand-mint"
         >
           <div
             style={{ transform: `scaleX(${progress.progressFraction})` }}
-            className="h-full w-full origin-left rounded-full bg-secondary transition-transform duration-300 ease-out motion-reduce:transition-none"
+            className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
           />
         </div>
       </div>
@@ -95,10 +95,8 @@ export function OfferProgressBar({
   return (
     <div
       className={cn(
-        "space-y-2.5 rounded-2xl border p-3.5",
-        progress.justEarned
-          ? "border-secondary/25 bg-brand-green-tint/70"
-          : "border-brand-honey/40 bg-brand-mango-tint/60",
+        "space-y-2.5 rounded-card border border-border bg-brand-green-tint p-3.5",
+        progress.justEarned && "border-primary/25 bg-brand-mint/50",
         className,
       )}
     >
@@ -106,8 +104,8 @@ export function OfferProgressBar({
         <div className="space-y-0.5">
           <p
             className={cn(
-              "text-sm leading-snug font-bold",
-              progress.justEarned ? "text-secondary" : "text-brand-gur",
+              "text-sm leading-snug font-semibold",
+              progress.justEarned ? "text-primary" : "text-foreground",
             )}
           >
             {primaryLabel}
@@ -118,8 +116,8 @@ export function OfferProgressBar({
             </p>
           )}
         </div>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white shadow-xs ring-1 ring-border/60">
-          <Gift className="size-4 text-brand-mango" />
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-white">
+          <Gift className="size-4 text-primary" strokeWidth={1.75} />
         </span>
       </div>
 
@@ -130,11 +128,11 @@ export function OfferProgressBar({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={primaryLabel}
-          className="h-2.5 flex-1 overflow-hidden rounded-full bg-brand-cream ring-1 ring-border/70"
+          className="h-2 flex-1 overflow-hidden rounded-full bg-brand-mint"
         >
           <div
             style={{ transform: `scaleX(${progress.progressFraction})` }}
-            className="h-full w-full origin-left rounded-full bg-secondary transition-transform duration-300 ease-out motion-reduce:transition-none"
+            className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
           />
         </div>
         <span className="min-w-9 text-right text-xs font-bold tabular-nums text-foreground">
@@ -150,9 +148,9 @@ export function OfferProgressBar({
               size="sm"
               variant="outline"
               onClick={() => onAddMore(progress.remainingToNext)}
-              className="min-h-9 border-secondary bg-white text-xs font-bold text-secondary hover:bg-secondary hover:text-white active:scale-[0.98]"
+              className="min-h-9 text-xs font-semibold"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-3.5" strokeWidth={1.75} />
               {t("offer.progress.addMoreBtn", {
                 remaining: remainingStr,
                 unit,
@@ -191,13 +189,13 @@ export function FreeDeliveryProgressHint({
   return (
     <div
       className={cn(
-        "space-y-1.5 rounded-xl border border-secondary/20 bg-brand-green-tint/50 px-3 py-2.5",
+        "space-y-1.5 rounded-xl border border-border bg-brand-green-tint px-3 py-2.5",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-secondary">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-primary">
         <span className="flex items-center gap-1.5">
-          <Truck className="size-3.5 shrink-0" />
+          <Truck className="size-3.5 shrink-0" strokeWidth={1.75} />
           {label}
         </span>
       </div>
@@ -207,11 +205,11 @@ export function FreeDeliveryProgressHint({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-white ring-1 ring-border/70"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-brand-mint"
       >
         <div
           style={{ transform: `scaleX(${fraction})` }}
-          className="h-full w-full origin-left rounded-full bg-secondary transition-transform duration-300 ease-out motion-reduce:transition-none"
+          className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none"
         />
       </div>
     </div>

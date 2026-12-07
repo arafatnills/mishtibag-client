@@ -6,7 +6,7 @@ const AuthLoading = ({
   label?: string;
 }) => {
   return (
-    <div className="flex items-center gap-2 justify-center h-screen text-lg font-semibold text-gray-500">
+    <div className="flex h-screen items-center justify-center gap-2 bg-white text-lg font-semibold text-muted-foreground">
       <LoaderIcon className="animate-spin" /> {label}
     </div>
   );

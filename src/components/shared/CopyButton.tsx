@@ -34,9 +34,9 @@ export default function CopyButton({
       className="gap-1.5 bg-white"
     >
       {copied ? (
-        <Check className="size-3.5 text-secondary" />
+        <Check className="size-3.5 text-primary" strokeWidth={1.75} />
       ) : (
-        <Copy className="size-3.5" />
+        <Copy className="size-3.5" strokeWidth={1.75} />
       )}
       {copied ? "কপি হয়েছে" : label}
     </Button>

@@ -10,7 +10,7 @@ export function AdminTableSkeleton({ rows = 5 }: { rows?: number }) {
         {keys.map((k) => (
           <div
             key={`mob-${k}`}
-            className="rounded-2xl border border-border bg-white p-4 shadow-xs"
+            className="rounded-card border border-border bg-white p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <Skeleton className="h-5 w-28" />
@@ -26,7 +26,7 @@ export function AdminTableSkeleton({ rows = 5 }: { rows?: number }) {
       </div>
 
       {/* Desktop table skeleton */}
-      <div className="hidden overflow-hidden rounded-2xl border border-border bg-white p-4 shadow-soft md:block">
+      <div className="hidden overflow-hidden rounded-card border border-border bg-white p-4 md:block">
         <div className="space-y-3">
           <Skeleton className="h-10 w-full rounded-xl" />
           {keys.map((k) => (

@@ -42,7 +42,7 @@ function DashboardContent() {
   const chartConfig = {
     revenue: {
       label: t("common.price"),
-      color: "#BB020E",
+      color: "#0A7D35",
     },
   } satisfies ChartConfig;
 
@@ -84,7 +84,7 @@ function DashboardContent() {
         count: formatNumber(analytics.sales.today.orders),
       }),
       icon: Banknote,
-      color: "text-primary bg-brand-red-tint",
+      color: "text-primary bg-brand-mint",
     },
     {
       title: t("admin.dashboard.weekSales"),
@@ -93,7 +93,7 @@ function DashboardContent() {
         count: formatNumber(analytics.sales.week.orders),
       }),
       icon: TrendingUp,
-      color: "text-secondary bg-brand-green-tint",
+      color: "text-primary bg-brand-green-tint",
     },
     {
       title: t("admin.dashboard.monthSales"),
@@ -102,7 +102,7 @@ function DashboardContent() {
         count: formatNumber(analytics.sales.month.orders),
       }),
       icon: CalendarDays,
-      color: "text-brand-gur bg-[#FFF1D6]",
+      color: "text-primary bg-brand-mint",
     },
     {
       title: t("admin.dashboard.pendingBkash"),
@@ -111,7 +111,7 @@ function DashboardContent() {
         count: formatNumber(analytics.totalOrders),
       }),
       icon: Clock,
-      color: "text-amber-700 bg-amber-100",
+      color: "text-foreground bg-brand-honey-tint",
     },
   ];
 
@@ -141,7 +141,7 @@ function DashboardContent() {
             {analytics.pendingBkashCount > 0 && (
               <Link
                 href="/admin/orders?paymentStatus=PENDING_VERIFICATION"
-                className="inline-flex min-h-10 items-center rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-800 transition-colors hover:bg-amber-200"
+                className="inline-flex min-h-10 items-center rounded-full border border-brand-honey/40 bg-brand-honey-tint px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-brand-honey/25"
               >
                 {t("admin.dashboard.pendingBkashAlert", {
                   count: formatNumber(analytics.pendingBkashCount),
@@ -169,10 +169,10 @@ function DashboardContent() {
       {analytics.abandonedSummary && (
         <Link
           href="/admin/abandoned-carts"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-white px-4 py-3 shadow-xs transition-colors hover:border-primary/40"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-white px-4 py-3 transition-colors hover:border-primary/40"
         >
           <div className="flex items-center gap-2.5 text-sm font-bold text-foreground">
-            <ShoppingCart className="size-4 text-brand-mango" />
+            <ShoppingCart className="size-4 text-primary" strokeWidth={1.75} />
             <span>{t("admin.abandoned.title")}</span>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
@@ -184,13 +184,13 @@ function DashboardContent() {
             </span>
             <span>
               {t("admin.abandoned.statRecovered")}:{" "}
-              <strong className="text-secondary">
+              <strong className="text-primary">
                 {formatNumber(analytics.abandonedSummary.recoveredCount)}
               </strong>
             </span>
             <span>
               {t("admin.abandoned.statRevenue")}:{" "}
-              <strong className="text-secondary">
+              <strong className="text-primary">
                 {formatPrice(analytics.abandonedSummary.recoveredRevenue)}
               </strong>
             </span>
@@ -208,7 +208,7 @@ function DashboardContent() {
           <Link
             key={status}
             href={`/admin/orders?status=${status}`}
-            className="flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-white px-3.5 py-2.5 text-xs shadow-xs transition-colors hover:border-primary/40 sm:justify-start"
+            className="flex items-center justify-between gap-2 rounded-card border border-border bg-white px-3.5 py-2.5 text-xs transition-colors hover:border-primary/40 sm:justify-start"
           >
             <Badge
               variant="plain"
@@ -216,7 +216,7 @@ function DashboardContent() {
             >
               {orderStatusLabel(status)}
             </Badge>
-            <span className="text-sm font-extrabold">
+            <span className="text-sm font-bold">
               {formatNumber(analytics.ordersByStatus[status] || 0)}
             </span>
           </Link>
@@ -225,7 +225,7 @@ function DashboardContent() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Revenue Chart */}
-        <Card className="min-w-0 rounded-2xl border-border/80 bg-white shadow-soft lg:col-span-8">
+        <Card className="min-w-0 rounded-card border-border bg-white lg:col-span-8">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-bold leading-[1.35]">
               {t("admin.dashboard.revenueChart")}
@@ -258,9 +258,9 @@ function DashboardContent() {
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#BB020E"
-                  fill="#FDECEE"
-                  strokeWidth={2.5}
+                  stroke="#0A7D35"
+                  fill="#E9F7E6"
+                  strokeWidth={2}
                 />
               </AreaChart>
             </ChartContainer>
@@ -268,10 +268,13 @@ function DashboardContent() {
         </Card>
 
         {/* Low Stock Alerts */}
-        <Card className="min-w-0 rounded-2xl border-border/80 bg-white shadow-soft lg:col-span-4">
+        <Card className="min-w-0 rounded-card border-border bg-white lg:col-span-4">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-bold leading-[1.35]">
-              <AlertTriangle className="size-4 shrink-0 text-brand-mango" />
+              <AlertTriangle
+                className="size-4 shrink-0 text-brand-honey"
+                strokeWidth={1.75}
+              />
               {t("admin.dashboard.lowStock")}
             </CardTitle>
             <Link
@@ -309,7 +312,7 @@ function DashboardContent() {
 
       {/* Recent Orders & Top Products */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="min-w-0 rounded-2xl border-border/80 bg-white shadow-soft lg:col-span-7">
+        <Card className="min-w-0 rounded-card border-border bg-white lg:col-span-7">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="flex items-center gap-2 text-base font-bold leading-[1.35]">
               <ShoppingCart className="size-4 shrink-0 text-primary" />
@@ -367,7 +370,7 @@ function DashboardContent() {
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 rounded-2xl border-border/80 bg-white shadow-soft lg:col-span-5">
+        <Card className="min-w-0 rounded-card border-border bg-white lg:col-span-5">
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-bold leading-[1.35]">
               {t("admin.dashboard.topProducts")}

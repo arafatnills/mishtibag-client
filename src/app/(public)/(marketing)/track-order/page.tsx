@@ -1,28 +1,8 @@
 "use client";
 
-import PageHero from "@/components/shared/PageHero";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { useTrackOrder } from "@/hooks";
-import {
-  formatBDT,
-  ORDER_STATUS_LABELS,
-  PAYMENT_STATUS_LABELS,
-  toBanglaDigits,
-} from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { OrderStatus, PublicTrackedOrder } from "@/types";
-import { getErrorMessage } from "@/utils/getErrorMessage";
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Gift,
   MapPin,
   PackageSearch,
@@ -31,7 +11,28 @@ import {
   User,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, Suspense, useEffect, useState } from "react";
+import { type FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import PageHero from "@/components/shared/PageHero";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { useTrackOrder } from "@/hooks";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
+import {
+  formatBDT,
+  ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  toBanglaDigits,
+} from "@/lib/format";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
+import type { OrderStatus, PublicTrackedOrder } from "@/types";
+import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 
@@ -84,75 +85,81 @@ function OrderTimeline({ order }: { order: PublicTrackedOrder }) {
       </h3>
 
       {!isTerminalNegative ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+        <ol className="relative space-y-4 pl-2 before:absolute before:top-3 before:bottom-3 before:left-[1.2rem] before:w-px before:bg-border">
           {PROGRESS_STEPS.map((step, idx) => {
             const completed = currentIdx >= idx;
             const dateStr = historyMap.get(step.status);
             return (
-              <div
-                key={step.status}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-2xl border p-3 sm:flex-col sm:items-center sm:text-center",
-                  completed
-                    ? "border-secondary/30 bg-brand-green-tint/60"
-                    : "border-border bg-muted/40 opacity-65",
-                )}
-              >
+              <li key={step.status} className="relative flex items-start gap-3">
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
                     completed
-                      ? "bg-secondary text-white"
-                      : "bg-white text-muted-foreground ring-1 ring-border",
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-muted-foreground",
                   )}
                 >
                   {completed ? (
-                    <CheckCircle2 className="size-4" />
+                    <CheckCircle2 className="size-3.5" strokeWidth={1.75} />
                   ) : (
                     toBanglaDigits(idx + 1)
                   )}
                 </span>
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs leading-snug font-bold text-foreground">
+                <div className="min-w-0 space-y-0.5 pt-0.5">
+                  <p
+                    className={cn(
+                      "text-sm leading-snug font-semibold",
+                      completed ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
                     {step.label}
                   </p>
                   {dateStr && (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {new Date(dateStr).toLocaleDateString("bn-BD")}
                     </p>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       ) : (
-        <div className="rounded-2xl border border-primary/25 bg-brand-red-tint p-4 text-sm font-semibold text-primary">
+        <div className="rounded-xl border border-brand-red-border bg-brand-red-tint p-4 text-sm font-semibold text-destructive">
           বর্তমান অবস্থা: {ORDER_STATUS_LABELS[order.orderStatus].bn}
         </div>
       )}
 
       {/* Detailed status updates */}
       {order.statusHistory && order.statusHistory.length > 0 && (
-        <div className="relative space-y-3 pl-3 before:absolute before:top-2 before:bottom-2 before:left-[1.375rem] before:w-0.5 before:bg-border">
-          {order.statusHistory.map((step) => (
-            <div key={step.id} className="relative flex items-start gap-3">
-              <span className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-green-tint text-secondary ring-4 ring-white">
-                <CheckCircle2 className="size-3.5" />
-              </span>
-              <div className="space-y-0.5 text-sm leading-relaxed">
-                <p className="font-semibold text-foreground">
-                  {step.note ||
-                    (step.orderStatus
-                      ? ORDER_STATUS_LABELS[step.orderStatus].bn
-                      : "আপডেট")}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(step.createdAt).toLocaleString("bn-BD")}
-                </p>
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="text-xs font-semibold text-muted-foreground">
+            বিস্তারিত আপডেট
+          </p>
+          <div className="space-y-2.5">
+            {order.statusHistory.map((step) => (
+              <div
+                key={step.id}
+                className="flex items-start gap-2.5 text-sm leading-relaxed"
+              >
+                <CheckCircle2
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  strokeWidth={1.75}
+                />
+                <div>
+                  <p className="font-medium text-foreground">
+                    {step.note ||
+                      (step.orderStatus
+                        ? ORDER_STATUS_LABELS[step.orderStatus].bn
+                        : "আপডেট")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(step.createdAt).toLocaleString("bn-BD")}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -175,21 +182,19 @@ function TrackedOrderCard({
   return (
     <article
       className={cn(
-        "space-y-5 rounded-3xl border bg-white p-5 shadow-soft sm:p-7",
-        isHighlighted
-          ? "border-primary ring-2 ring-primary/15"
-          : "border-border",
+        "space-y-5 rounded-card border bg-white p-5 sm:p-7",
+        isHighlighted ? "border-primary" : "border-border",
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-mono text-xl font-extrabold text-primary sm:text-2xl">
+            <h2 className="font-mono text-xl font-bold text-primary sm:text-2xl">
               {order.orderNumber}
             </h2>
             {isHighlighted && (
               <Badge variant="soft" className="gap-1">
-                <Sparkles className="size-3" />
+                <Sparkles className="size-3" strokeWidth={1.75} />
                 চিহ্নিত অর্ডার
               </Badge>
             )}
@@ -217,15 +222,15 @@ function TrackedOrderCard({
       </div>
 
       {/* Masked public summary */}
-      <div className="grid grid-cols-1 gap-3 rounded-2xl bg-muted p-4 text-sm leading-relaxed sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-brand-green-tint p-4 text-sm leading-relaxed sm:grid-cols-2">
         <div className="flex items-center gap-2.5">
-          <User className="size-4 shrink-0 text-primary" />
+          <User className="size-4 shrink-0 text-primary" strokeWidth={1.75} />
           <span>
             {order.customerName} ({order.phone})
           </span>
         </div>
         <div className="flex items-center gap-2.5">
-          <MapPin className="size-4 shrink-0 text-secondary" />
+          <MapPin className="size-4 shrink-0 text-primary" strokeWidth={1.75} />
           <span>
             {order.thanaName}, {order.districtName}
           </span>
@@ -274,7 +279,7 @@ function TrackedOrderCard({
             <span>{formatBDT(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
-            <div className="flex justify-between font-medium text-secondary">
+            <div className="flex justify-between font-medium text-primary">
               <span>ডিসকাউন্ট</span>
               <span>-{formatBDT(order.discount)}</span>
             </div>
@@ -283,7 +288,7 @@ function TrackedOrderCard({
             <span>ডেলিভারি চার্জ</span>
             <span>{formatBDT(order.deliveryCharge)}</span>
           </div>
-          <div className="flex justify-between pt-2 text-lg font-extrabold text-foreground">
+          <div className="flex justify-between pt-2 text-lg font-bold text-foreground">
             <span>সর্বমোট</span>
             <span className="text-2xl text-primary">
               {formatBDT(order.grandTotal)}
@@ -297,6 +302,10 @@ function TrackedOrderCard({
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
+  const { getNumParam, setParams } = useUrlFilters();
+  const urlPage = getNumParam("page", 1, 1, 1000);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
+
   const initialOrderParam =
     searchParams.get("orderNumber") || searchParams.get("order") || "";
 
@@ -306,12 +315,10 @@ function TrackOrderContent() {
   const [submitted, setSubmitted] = useState<{
     orderNumber?: string;
     phone?: string;
-    page: number;
   } | null>(() => {
     if (initialOrderParam.trim()) {
       return {
         orderNumber: normalizeOrderIdInput(initialOrderParam),
-        page: 1,
       };
     }
     return null;
@@ -323,7 +330,7 @@ function TrackOrderContent() {
     if (qp.trim()) {
       const normalized = normalizeOrderIdInput(qp);
       setOrderNumber(qp);
-      setSubmitted({ orderNumber: normalized, page: 1 });
+      setSubmitted({ orderNumber: normalized });
     }
   }, [searchParams]);
 
@@ -331,8 +338,8 @@ function TrackOrderContent() {
     {
       orderNumber: submitted?.orderNumber,
       phone: submitted?.phone,
-      page: submitted?.page || 1,
-      limit: 20,
+      page: urlPage,
+      limit: PAGINATION_LIMITS.ORDER_TRACKING,
     },
     Boolean(submitted),
   );
@@ -340,6 +347,12 @@ function TrackOrderContent() {
   const orders = data?.data?.orders || [];
   const matchedOrderNumber = data?.data?.matchedOrderNumber;
   const meta = data?.meta;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && urlPage > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, urlPage, setParams]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -380,8 +393,10 @@ function TrackOrderContent() {
     setSubmitted({
       orderNumber: normalizedOrder,
       phone: normalizedPhone,
-      page: 1,
     });
+    if (urlPage !== 1) {
+      setParams({ page: 1 }, { resetPage: false });
+    }
   };
 
   return (
@@ -390,7 +405,9 @@ function TrackOrderContent() {
         title="অর্ডার ট্র্যাক করুন"
         eyebrow="Order Tracking"
         description="অর্ডার আইডি অথবা আপনার মোবাইল নম্বর — যেকোনো একটি বা উভয়টি দিয়ে অর্ডারের বর্তমান অবস্থা দেখুন।"
-        icon={<PackageSearch className="size-7 text-primary" />}
+        icon={
+          <PackageSearch className="size-6 text-primary" strokeWidth={1.75} />
+        }
         crumbs={[{ label: "হোম", href: "/" }, { label: "অর্ডার ট্র্যাক" }]}
       />
 
@@ -398,7 +415,7 @@ function TrackOrderContent() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-4 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-6"
+          className="space-y-4 rounded-card border border-border bg-white p-5 sm:p-6"
         >
           <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-12">
             <div className="space-y-2 sm:col-span-5">
@@ -454,9 +471,9 @@ function TrackOrderContent() {
           {validationError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-2xl border border-primary/25 bg-brand-red-tint px-4 py-3 text-sm font-medium text-primary"
+              className="flex items-center gap-2 rounded-xl border border-brand-red-border bg-brand-red-tint px-4 py-3 text-sm font-medium text-destructive"
             >
-              <AlertCircle className="size-4 shrink-0" />
+              <AlertCircle className="size-4 shrink-0" strokeWidth={1.75} />
               <span>{validationError}</span>
             </div>
           )}
@@ -464,15 +481,18 @@ function TrackOrderContent() {
 
         {(isLoading || isFetching) && (
           <div className="space-y-4">
-            <Skeleton className="h-64 rounded-3xl" />
-            <Skeleton className="h-44 rounded-3xl" />
+            <Skeleton className="h-64 rounded-card" />
+            <Skeleton className="h-44 rounded-card" />
           </div>
         )}
 
         {!isLoading && !isFetching && isError && (
-          <div className="rounded-3xl border border-primary/25 bg-brand-red-tint p-8 text-center space-y-2">
-            <AlertCircle className="mx-auto size-8 text-primary" />
-            <p className="text-lg font-bold text-primary">
+          <div className="space-y-2 rounded-card border border-brand-red-border bg-brand-red-tint p-8 text-center">
+            <AlertCircle
+              className="mx-auto size-8 text-destructive"
+              strokeWidth={1.75}
+            />
+            <p className="text-lg font-bold text-destructive">
               {getErrorMessage(
                 error,
                 "কোনো অর্ডার পাওয়া যায়নি। অনুগ্রহ করে তথ্য যাচাই করে আবার চেষ্টা করুন।",
@@ -486,8 +506,11 @@ function TrackOrderContent() {
           !isError &&
           submitted &&
           orders.length === 0 && (
-            <div className="rounded-3xl border border-dashed border-border bg-muted p-10 text-center space-y-2">
-              <PackageSearch className="mx-auto size-10 text-muted-foreground" />
+            <div className="space-y-2 rounded-card border border-dashed border-border bg-brand-green-tint p-10 text-center">
+              <PackageSearch
+                className="mx-auto size-10 text-muted-foreground"
+                strokeWidth={1.75}
+              />
               <p className="text-lg font-bold text-foreground">
                 কোনো অর্ডার পাওয়া যায়নি
               </p>
@@ -498,14 +521,7 @@ function TrackOrderContent() {
           )}
 
         {!isLoading && !isFetching && orders.length > 0 && (
-          <div className="space-y-6">
-            {meta && meta.total > 1 && (
-              <p className="text-sm font-semibold text-muted-foreground">
-                মোট {toBanglaDigits(meta.total)}টি অর্ডার পাওয়া গেছে (নতুন থেকে পুরাতন
-                ক্রমে)
-              </p>
-            )}
-
+          <div ref={resultsTopRef} className="space-y-6 scroll-mt-20">
             {orders.map((order) => (
               <TrackedOrderCard
                 key={order.id}
@@ -514,38 +530,11 @@ function TrackOrderContent() {
               />
             ))}
 
-            {meta && meta.totalPages > 1 && (
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <Button
-                  variant="outline"
-                  disabled={meta.page <= 1}
-                  onClick={() =>
-                    setSubmitted((prev) =>
-                      prev ? { ...prev, page: prev.page - 1 } : prev,
-                    )
-                  }
-                >
-                  <ChevronLeft />
-                  আগের
-                </Button>
-                <span className="text-sm font-semibold">
-                  পৃষ্ঠা {toBanglaDigits(meta.page)} /{" "}
-                  {toBanglaDigits(meta.totalPages)}
-                </span>
-                <Button
-                  variant="outline"
-                  disabled={meta.page >= meta.totalPages}
-                  onClick={() =>
-                    setSubmitted((prev) =>
-                      prev ? { ...prev, page: prev.page + 1 } : prev,
-                    )
-                  }
-                >
-                  পরের
-                  <ChevronRight />
-                </Button>
-              </div>
-            )}
+            <PaginationNav
+              page={meta?.page ?? urlPage}
+              totalPages={meta?.totalPages ?? 0}
+              scrollTargetRef={resultsTopRef}
+            />
           </div>
         )}
       </div>

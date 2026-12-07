@@ -9,7 +9,7 @@ import { FacebookIcon } from "./BrandIcons";
 import Logo from "./Logo";
 
 const linkClass =
-  "inline-block py-1 text-base leading-relaxed text-white/70 transition-colors hover:text-brand-mango";
+  "inline-block py-1.5 text-base leading-relaxed text-muted-foreground transition-colors hover:text-primary";
 
 export default function Footer() {
   const { t, pick } = useTranslation();
@@ -25,30 +25,26 @@ export default function Footer() {
     "সরাসরি বাগান ও উৎস থেকে সংগ্রহকৃত ১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের গুড় ও প্রাকৃতিক মধু।";
 
   return (
-    <footer className="relative mt-auto overflow-hidden bg-[#241B15] text-white">
-      <div className="h-1 bg-linear-to-r from-primary via-brand-mango to-secondary" />
-      <div className="pointer-events-none absolute inset-0 bg-honeycomb opacity-20" />
-      <div className="container-page relative grid gap-10 py-12 md:grid-cols-2 md:py-16 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-4">
-          <div className="inline-block rounded-2xl bg-white p-3 shadow-soft">
-            <Logo size={48} />
-          </div>
-          <p className="max-w-sm text-base leading-relaxed text-white/70">
+    <footer className="mt-auto border-t border-border bg-brand-green-tint text-foreground">
+      <div className="container-page grid gap-8 py-12 md:grid-cols-2 md:py-14 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-4">
+          <Logo size={44} />
+          <p className="max-w-sm text-base leading-relaxed text-muted-foreground">
             {footerText}
           </p>
           <a
             href={facebookUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-[#1877F2]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
           >
-            <FacebookIcon className="size-4" />
+            <FacebookIcon className="size-4 text-primary" />
             Facebook পেজে যান
           </a>
         </div>
 
         <div className="lg:col-span-2">
-          <h3 className="mb-3 text-base font-bold text-white">
+          <h3 className="mb-3 text-base font-bold text-foreground">
             {t("nav.quickLinks")}
           </h3>
           <ul>
@@ -69,7 +65,7 @@ export default function Footer() {
         </div>
 
         <div className="lg:col-span-3">
-          <h3 className="mb-3 text-base font-bold text-white">
+          <h3 className="mb-3 text-base font-bold text-foreground">
             {t("nav.policies")}
           </h3>
           <ul>
@@ -99,48 +95,50 @@ export default function Footer() {
         </div>
 
         <div className="space-y-4 lg:col-span-3">
-          <h3 className="text-base font-bold text-white">{t("nav.contact")}</h3>
-          <ul className="space-y-3 text-base leading-relaxed text-white/70">
+          <h3 className="text-base font-bold text-foreground">
+            {t("nav.contact")}
+          </h3>
+          <ul className="space-y-2.5 text-base leading-relaxed text-muted-foreground">
             <li className="flex items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">
-                <Phone className="size-4 text-brand-mango" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary">
+                <Phone className="size-4" strokeWidth={1.75} />
               </span>
-              <a href={`tel:${phone}`} className="hover:text-brand-mango">
+              <a href={`tel:${phone}`} className="hover:text-primary">
                 {phone}
               </a>
             </li>
             <li className="flex items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">
-                <Mail className="size-4 text-brand-mango" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary">
+                <Mail className="size-4" strokeWidth={1.75} />
               </span>
               <span className="break-all">{email}</span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10">
-                <MapPin className="size-4 text-brand-mango" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary">
+                <MapPin className="size-4" strokeWidth={1.75} />
               </span>
               <span>{address}</span>
             </li>
           </ul>
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-white/80">
+            <p className="mb-2 text-sm font-semibold text-foreground">
               গ্রহণযোগ্য পেমেন্ট:
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-[#E2136E] px-3 py-1.5 text-sm font-bold text-white">
-                bKash
-              </span>
-              <span className="rounded-lg bg-secondary px-3 py-1.5 text-sm font-bold text-white">
+              <span className="rounded-lg border border-border bg-white px-3 py-1 text-sm font-semibold text-foreground">
                 Cash on Delivery
+              </span>
+              <span className="rounded-lg border border-border bg-white px-3 py-1 text-sm font-semibold text-foreground">
+                bKash
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="relative border-t border-white/10">
-        <div className="container-page py-5 text-center text-sm leading-relaxed text-white/60">
+      <div className="border-t border-border bg-white">
+        <div className="container-page py-4 text-center text-sm leading-relaxed text-muted-foreground">
           © {new Date().getFullYear()} Mishtibag (মিষ্টিব্যাগ) — Pure Goodness,
           Naturally Yours. সর্বস্বত্ব সংরক্ষিত।
         </div>

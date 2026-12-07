@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <div className="container-page flex min-h-[70vh] flex-col items-center justify-center gap-6 py-16 text-center">
-      <div className="flex size-28 items-center justify-center rounded-full bg-brand-red-tint text-4xl font-extrabold text-primary shadow-soft ring-8 ring-brand-red-tint/50">
+      <div className="flex size-24 items-center justify-center rounded-full border border-border bg-brand-mint text-3xl font-bold text-primary">
         ৪০৪
       </div>
       <div className="max-w-md space-y-2">

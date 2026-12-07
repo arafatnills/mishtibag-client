@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +13,7 @@ import {
   createDeliveryZone,
   deleteDeliveryZone,
   getAdminDeliveryZones,
-  getDistricts,
+  getAdminDistricts,
   updateDistrictDelivery,
 } from "@/api";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -23,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -40,14 +46,17 @@ import {
 } from "@/components/ui/table";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 function AdminDeliveryContent() {
   const qc = useQueryClient();
   const { t, pick, formatPrice, formatNumber } = useTranslation();
-  const { getParam, setParams } = useUrlFilters();
+  const { getParam, getNumParam, setParams } = useUrlFilters();
 
   const urlSearch = getParam("search", "");
+  const page = getNumParam("page", 1, 1, 1000);
+  const zonePage = getNumParam("zonePage", 1, 1, 1000);
   const [distSearchInput, setDistSearchInput] = useState(urlSearch);
   const debouncedSearch = useDebouncedValue(distSearchInput, 400);
 
@@ -66,17 +75,58 @@ function AdminDeliveryContent() {
   const [zoneNameEn, setZoneNameEn] = useState("");
   const [zoneCharge, setZoneCharge] = useState("100");
 
+  const { data: allZonesRes } = useQuery({
+    queryKey: ["admin-delivery-zones-all"],
+    queryFn: () => getAdminDeliveryZones({ limit: 50 }),
+  });
   const { data: zonesRes } = useQuery({
-    queryKey: ["admin-delivery-zones"],
-    queryFn: getAdminDeliveryZones,
+    queryKey: ["admin-delivery-zones", zonePage],
+    queryFn: () =>
+      getAdminDeliveryZones({
+        page: zonePage,
+        limit: PAGINATION_LIMITS.ADMIN_DELIVERY_ZONES,
+      }),
+    placeholderData: keepPreviousData,
   });
   const { data: distRes } = useQuery({
-    queryKey: ["districts", urlSearch],
-    queryFn: () => getDistricts(urlSearch.trim() || undefined),
+    queryKey: [
+      "admin-districts",
+      {
+        page,
+        limit: PAGINATION_LIMITS.ADMIN_DELIVERY_DISTRICTS,
+        search: urlSearch,
+      },
+    ],
+    queryFn: () =>
+      getAdminDistricts({
+        page,
+        limit: PAGINATION_LIMITS.ADMIN_DELIVERY_DISTRICTS,
+        search: urlSearch.trim() || undefined,
+      }),
+    placeholderData: keepPreviousData,
   });
 
   const zones = zonesRes?.data || [];
+  const zonesMeta = zonesRes?.meta;
+  const allZones = allZonesRes?.data || zones;
   const districts = distRes?.data || [];
+  const distMeta = distRes?.meta;
+
+  useEffect(() => {
+    if (distMeta && distMeta.totalPages >= 1 && page > distMeta.totalPages) {
+      setParams({ page: distMeta.totalPages }, { resetPage: false });
+    }
+  }, [distMeta, page, setParams]);
+
+  useEffect(() => {
+    if (
+      zonesMeta &&
+      zonesMeta.totalPages >= 1 &&
+      zonePage > zonesMeta.totalPages
+    ) {
+      setParams({ zonePage: zonesMeta.totalPages }, { resetPage: false });
+    }
+  }, [zonesMeta, zonePage, setParams]);
 
   const { mutate: addZone } = useMutation({
     mutationFn: () =>
@@ -148,7 +198,7 @@ function AdminDeliveryContent() {
         {zones.map((z) => (
           <div
             key={z.id}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+            className="flex items-center justify-between gap-3 rounded-card border border-border bg-white p-4"
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -168,7 +218,7 @@ function AdminDeliveryContent() {
                 variant="outline"
                 aria-label={t("common.delete")}
                 onClick={() => removeZone(z.id)}
-                className="text-primary hover:bg-brand-red-tint"
+                className="text-destructive hover:bg-brand-red-tint"
               >
                 <Trash2 className="size-4" />
               </Button>
@@ -177,10 +227,10 @@ function AdminDeliveryContent() {
         ))}
       </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+      <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-muted/50">
+            <TableHeader className="bg-brand-mint/70">
               <TableRow>
                 <TableHead>Zone</TableHead>
                 <TableHead>{t("common.deliveryCharge")}</TableHead>
@@ -211,7 +261,7 @@ function AdminDeliveryContent() {
                         variant="outline"
                         aria-label={t("common.delete")}
                         onClick={() => removeZone(z.id)}
-                        className="text-primary hover:bg-brand-red-tint"
+                        className="text-destructive hover:bg-brand-red-tint"
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -222,6 +272,11 @@ function AdminDeliveryContent() {
             </TableBody>
           </Table>
         </div>
+        <PaginationNav
+          page={zonesMeta?.page ?? zonePage}
+          totalPages={zonesMeta?.totalPages ?? 0}
+          pageParamKey="zonePage"
+        />
       </div>
 
       {/* Districts Override */}
@@ -246,7 +301,7 @@ function AdminDeliveryContent() {
           {districts.map((d) => (
             <div
               key={d.id}
-              className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+              className="space-y-3 rounded-card border border-border bg-white p-4"
             >
               <div>
                 <p className="font-bold">
@@ -272,7 +327,7 @@ function AdminDeliveryContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {zones.map((z) => (
+                      {allZones.map((z) => (
                         <SelectItem key={z.id} value={z.id}>
                           {pick(z.name, z.nameEn)} ({formatPrice(z.charge)})
                         </SelectItem>
@@ -304,9 +359,9 @@ function AdminDeliveryContent() {
         </div>
 
         {/* Desktop Districts Table */}
-        <div className="hidden max-h-[520px] overflow-auto rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+        <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
           <Table>
-            <TableHeader className="sticky top-0 z-10 bg-muted/95 backdrop-blur">
+            <TableHeader className="bg-brand-mint">
               <TableRow>
                 <TableHead>District</TableHead>
                 <TableHead>Division</TableHead>
@@ -366,6 +421,10 @@ function AdminDeliveryContent() {
             </TableBody>
           </Table>
         </div>
+        <PaginationNav
+          page={distMeta?.page ?? page}
+          totalPages={distMeta?.totalPages ?? 0}
+        />
       </div>
 
       <Dialog open={zoneOpen} onOpenChange={setZoneOpen}>

@@ -3,6 +3,7 @@ import type {
   ApiResponse,
   Banner,
   ContactMessage,
+  PublicBannersResponse,
   SiteSetting,
   Testimonial,
 } from "@/types";
@@ -12,7 +13,7 @@ export function getSiteSettings() {
 }
 
 export function getPublicBanners() {
-  return apiClient<ApiResponse<Banner[]>>("/banners");
+  return apiClient<ApiResponse<PublicBannersResponse | Banner[]>>("/banners");
 }
 
 export function getPublicTestimonials() {

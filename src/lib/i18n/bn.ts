@@ -312,6 +312,27 @@ export const bn = {
   "track.phoneLabel": "ফোন নম্বর / Phone Number",
   "track.searchBtn": "অর্ডার খুঁজুন",
 
+  // Home (warm village-market app layout)
+  "greeting.morning": "শুভ সকাল",
+  "greeting.noon": "শুভ দুপুর",
+  "greeting.afternoon": "শুভ অপরাহ্ন",
+  "greeting.evening": "শুভ সন্ধ্যা",
+  "greeting.night": "শুভ রাত্রি",
+  "home.sections": "সেবা ও বিভাগ",
+  "home.banners": "বিশেষ আয়োজন",
+  "home.categories": "পণ্যের ধরন",
+  "home.featured": "বাছাই করা পণ্য",
+  "home.offers": "চলমান অফার",
+  "home.story": "রস থেকে গুড় হওয়ার গল্প",
+  "home.how": "অর্ডার করবেন যেভাবে",
+  "home.testimonials": "ক্রেতাদের কথা",
+  "home.faq": "সাধারণ প্রশ্ন",
+  "home.seeAll": "সব দেখুন",
+  "home.offerFallback": "পাটালি গুড় ৩৯৯ টাকা/কেজি — ৫ কেজিতে ১ কেজি ফ্রি",
+  "home.prevBanner": "আগের ব্যানার",
+  "home.nextBanner": "পরের ব্যানার",
+  "nav.callUs": "কল করুন",
+
   // Cookie Consent & Meta Tracking
   "consent.title": "কুকি ও প্রাইভেসি",
   "consent.message":
@@ -392,6 +413,55 @@ export const bn = {
   "admin.abandoned.dateTo": "শেষ (তারিখ)",
   "admin.abandoned.amountHighLow": "মোট: বেশি থেকে কম",
   "admin.abandoned.amountLowHigh": "মোট: কম থেকে বেশি",
+
+  // Pagination & Hero Banner Slider
+  "pagination.navLabel": "পৃষ্ঠা নেভিগেশন",
+  "pagination.previous": "আগের",
+  "pagination.next": "পরের",
+  "pagination.goToPage": "পৃষ্ঠা {page}-এ যান",
+  "pagination.ellipsis": "আরও পৃষ্ঠা",
+  "hero.sliderLabel": "প্রচারমূলক ব্যানার",
+  "hero.prevSlide": "আগের ব্যানার",
+  "hero.nextSlide": "পরের ব্যানার",
+  "hero.goToSlide": "ব্যানার {index} দেখুন",
+  "hero.slideOf": "{current} / {total}",
+  "admin.banners.sectionTitle": "হিরো ব্যানার স্লাইডার",
+  "admin.banners.sectionDesc":
+    "হোম পেজের ব্যানার যোগ, সম্পাদনা, সময় নির্ধারণ ও সাজানো পরিচালনা করুন (সর্বোচ্চ ১০টি)",
+  "admin.banners.autoplayTitle": "স্লাইডার অটোপ্লে সেটিংস",
+  "admin.banners.autoplayEnabled": "অটো-স্ক্রল চালু রাখুন",
+  "admin.banners.autoplayEnabledDesc":
+    "একাধিক সক্রিয় ব্যানার থাকলে স্বয়ংক্রিয়ভাবে স্লাইড পরিবর্তন হবে",
+  "admin.banners.autoplaySeconds": "স্লাইড পরিবর্তনের সময় (সেকেন্ড)",
+  "admin.banners.saveAutoplay": "অটোপ্লে সংরক্ষণ করুন",
+  "admin.banners.addBanner": "+ নতুন ব্যানার",
+  "admin.banners.editBanner": "ব্যানার সম্পাদনা",
+  "admin.banners.desktopImage": "ডেস্কটপ ছবি (প্রস্তাবিত: ১৬০০×৬০০ পিক্সেল)",
+  "admin.banners.mobileImage": "মোবাইল ছবি (ঐচ্ছিক, ৮০০×৯০০ পিক্সেল)",
+  "admin.banners.clearMobileImage": "মোবাইল ছবি সরান",
+  "admin.banners.imageSizeWarn":
+    "ছবির আকার ১.৫ MB-এর বেশি — দ্রুত লোডের জন্য ওয়েব-অপ্টিমাইজড ছবি ব্যবহার করুন।",
+  "admin.banners.altTextBn": "ছবির অল্ট টেক্সট (বাংলা)",
+  "admin.banners.altTextEn": "ছবির অল্ট টেক্সট (ইংরেজি)",
+  "admin.banners.startsAt": "শুরুর সময় (ঐচ্ছিক)",
+  "admin.banners.endsAt": "শেষের সময় (ঐচ্ছিক)",
+  "admin.banners.moveUp": "উপরে নিন",
+  "admin.banners.moveDown": "নিচে নিন",
+  "admin.banners.scheduledBadge": "শিডিউলড",
+  "admin.banners.expiredBadge": "মেয়াদোত্তীর্ণ",
+  "admin.banners.liveNow": "লাইভ চলছে",
+  "admin.banners.preview": "লাইভ প্রিভিউ",
+  "admin.banners.desktopPreview": "ডেস্কটপ",
+  "admin.banners.mobilePreview": "মোবাইল",
+  "admin.banners.deleteTitle": "ব্যানার মুছে ফেলবেন?",
+  "admin.banners.deleteDesc": "এই ব্যানারটি হোম পেজ থেকে স্থায়ীভাবে সরে যাবে।",
+  "admin.banners.empty": "এখনো কোনো ব্যানার যোগ করা হয়নি",
+  "admin.offers.editCoupon": "কুপন সম্পাদনা",
+  "admin.offers.usageLimitLabel": "ব্যবহারের সীমা (সর্বোচ্চ কতজন)",
+  "admin.offers.usageLimitHint":
+    "ডিফল্ট: ১ জন। আনলিমিটেড করতে চাইলে ঘরটি খালি রাখুন।",
+  "admin.offers.usedLimitCol": "ব্যবহৃত / সীমা",
+  "admin.offers.unlimited": "আনলিমিটেড",
 } as const;
 
 export type TranslationKey = keyof typeof bn;

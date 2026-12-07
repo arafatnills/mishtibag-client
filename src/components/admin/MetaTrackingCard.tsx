@@ -1,9 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Activity, AlertTriangle, Send } from "lucide-react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import {
+  getMetaTrackingLogs,
   getMetaTrackingStatus,
   sendMetaTestEvent,
   updateMetaTrackingSettings,
@@ -12,34 +19,62 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const STATUS_BADGE: Record<string, string> = {
-  SENT: "bg-brand-green-tint text-secondary border-secondary/20",
-  FAILED: "bg-brand-red-tint text-primary border-primary/20",
+  SENT: "bg-brand-mint text-primary border-primary/20",
+  FAILED: "bg-brand-red-tint text-destructive border-brand-red-border",
   SKIPPED: "bg-muted text-muted-foreground border-border",
 };
 
 export function MetaTrackingCard() {
   const qc = useQueryClient();
   const { t, formatDate } = useTranslation();
+  const { getNumParam, setParams } = useUrlFilters();
+  const metaPage = getNumParam("metaPage", 1, 1, 1000);
 
   const { data: statusRes, isLoading } = useQuery({
     queryKey: ["meta-tracking-status"],
     queryFn: getMetaTrackingStatus,
   });
 
+  const { data: logsRes } = useQuery({
+    queryKey: ["meta-tracking-logs", metaPage],
+    queryFn: () =>
+      getMetaTrackingLogs({
+        page: metaPage,
+        limit: PAGINATION_LIMITS.ADMIN_META_LOGS,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
   const status = statusRes?.data;
+  const logs = logsRes?.data ?? status?.recentLogs ?? [];
+  const logsMeta = logsRes?.meta;
+
+  useEffect(() => {
+    if (
+      logsMeta &&
+      logsMeta.totalPages >= 1 &&
+      metaPage > logsMeta.totalPages
+    ) {
+      setParams({ metaPage: logsMeta.totalPages }, { resetPage: false });
+    }
+  }, [logsMeta, metaPage, setParams]);
 
   const { mutate: toggleTracking, isPending: isToggling } = useMutation({
     mutationFn: (enabled: boolean) => updateMetaTrackingSettings(enabled),
     onSuccess: () => {
       toast.success(t("common.save"));
       qc.invalidateQueries({ queryKey: ["meta-tracking-status"] });
+      qc.invalidateQueries({ queryKey: ["meta-tracking-logs"] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -49,6 +84,7 @@ export function MetaTrackingCard() {
     onSuccess: (res) => {
       const result = res.data;
       qc.invalidateQueries({ queryKey: ["meta-tracking-status"] });
+      qc.invalidateQueries({ queryKey: ["meta-tracking-logs"] });
       if (result.success) {
         toast.success(t("admin.meta.testSuccess"), {
           description: `HTTP ${result.httpStatus ?? 200} • events_received: ${result.eventsReceived ?? 1}`,
@@ -66,11 +102,11 @@ export function MetaTrackingCard() {
   });
 
   return (
-    <Card className="rounded-2xl border-border/80 bg-white shadow-soft">
+    <Card className="rounded-card border-border bg-white">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-red-tint text-primary">
-            <Activity className="size-5" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-mint text-primary">
+            <Activity className="size-5" strokeWidth={1.75} />
           </span>
           <CardTitle className="text-base leading-[1.35] font-bold">
             {t("admin.meta.title")}
@@ -82,8 +118,8 @@ export function MetaTrackingCard() {
               variant="plain"
               className={
                 status.isReady
-                  ? "bg-brand-green-tint text-secondary"
-                  : "bg-brand-red-tint text-primary"
+                  ? "bg-brand-mint text-primary"
+                  : "bg-brand-red-tint text-destructive"
               }
             >
               {status.isReady
@@ -106,8 +142,11 @@ export function MetaTrackingCard() {
         ) : (
           <>
             {status.testMode && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-brand-mango-tint/60 p-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-brand-honey/40 bg-brand-honey-tint p-3 text-xs leading-relaxed text-foreground sm:text-sm">
+                <AlertTriangle
+                  className="mt-0.5 size-4 shrink-0 text-brand-honey"
+                  strokeWidth={1.75}
+                />
                 <span>{t("admin.meta.testModeWarning")}</span>
               </div>
             )}
@@ -150,7 +189,7 @@ export function MetaTrackingCard() {
               ) : (
                 <div className="max-h-56 overflow-x-auto rounded-xl border border-border">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/70 text-muted-foreground">
+                    <thead className="bg-brand-mint/70 text-foreground">
                       <tr>
                         <th className="px-3 py-2 font-semibold">
                           {t("admin.meta.colTime")}
@@ -167,7 +206,7 @@ export function MetaTrackingCard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {status.recentLogs.map((log) => (
+                      {logs.map((log) => (
                         <tr key={log.id} className="bg-white">
                           <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                             {formatDate(log.createdAt, true)}
@@ -196,6 +235,11 @@ export function MetaTrackingCard() {
                   </table>
                 </div>
               )}
+              <PaginationNav
+                page={logsMeta?.page ?? metaPage}
+                totalPages={logsMeta?.totalPages ?? 0}
+                pageParamKey="metaPage"
+              />
             </div>
           </>
         )}

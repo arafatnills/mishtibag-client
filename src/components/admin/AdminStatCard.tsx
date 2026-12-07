@@ -16,13 +16,13 @@ export function AdminStatCard({
   value,
   sub,
   icon: Icon,
-  iconClassName = "bg-brand-red-tint text-primary",
+  iconClassName = "bg-brand-mint text-primary",
   className,
 }: AdminStatCardProps) {
   return (
     <Card
       className={cn(
-        "rounded-2xl border-border/80 bg-white shadow-soft transition-shadow hover:shadow-md",
+        "rounded-card border-border bg-white transition-colors hover:border-primary/40",
         className,
       )}
     >

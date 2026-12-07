@@ -7,11 +7,11 @@ export default function TermsPage() {
       <PageHero
         title="শর্তাবলী (Terms & Conditions)"
         eyebrow="Terms"
-        icon={<FileText className="size-7 text-primary" />}
+        icon={<FileText className="size-6 text-primary" strokeWidth={1.75} />}
         crumbs={[{ label: "হোম", href: "/" }, { label: "শর্তাবলী" }]}
       />
       <div className="container-page max-w-4xl py-10 md:py-14">
-        <div className="space-y-5 rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-10">
+        <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="font-medium text-foreground">
             Mishtibag ওয়েবসাইট ব্যবহার ও অর্ডার করার মাধ্যমে আপনি নিচের শর্তগুলোতে সম্মতি
             প্রদান করছেন:

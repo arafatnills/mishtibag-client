@@ -10,20 +10,21 @@
     var(--font-poppins), var(--font-noto-sans-bengali), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Mishtibag Brand Tokens */
+  /* Mishtibag Minimal Green Palette */
+  --color-brand-green: #0a7d35;
+  --color-brand-green-dark: #076a2c;
+  --color-brand-green-mid: #2b9044;
+  --color-brand-green-tint: #f7fdf6;
+  --color-brand-mint: #e9f7e6;
+  --color-brand-mint-accent: #cbf9cc;
+  --color-brand-header-tint: #d8efd1;
   --color-brand-red: #bb020e;
   --color-brand-red-dark: #8f000a;
   --color-brand-red-tint: #fdecee;
   --color-brand-red-border: #f6c9cd;
-  --color-brand-green: #2d620b;
-  --color-brand-green-dark: #234818;
-  --color-brand-green-tint: #eaf4e4;
-  --color-brand-mango: #fc9b04;
-  --color-brand-mango-tint: #fff1d6;
   --color-brand-honey: #f2a516;
-  --color-brand-gur: #882d04;
-  --color-brand-cream: #fff8ec;
-  --color-brand-cream-2: #fbf1df;
+  --color-brand-honey-tint: #fef7e6;
+  --color-text-disabled: #98a39a;
 
   /* shadcn/ui Semantic Tokens */
   --color-sidebar-ring: var(--sidebar-ring);
@@ -58,46 +59,46 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.167);
+  --radius-2xl: calc(var(--radius) * 1.167);
+  --radius-3xl: calc(var(--radius) * 1.167);
+  --radius-4xl: calc(var(--radius) * 1.5);
 }
 
 :root {
   --background: #ffffff;
-  --foreground: #1f1a17;
+  --foreground: #1b2b1f;
   --card: #ffffff;
-  --card-foreground: #1f1a17;
+  --card-foreground: #1b2b1f;
   --popover: #ffffff;
-  --popover-foreground: #1f1a17;
-  --primary: #bb020e;
+  --popover-foreground: #1b2b1f;
+  --primary: #0a7d35;
   --primary-foreground: #ffffff;
-  --secondary: #2d620b;
-  --secondary-foreground: #ffffff;
-  --muted: #fff8ec;
-  --muted-foreground: #6b6159;
-  --accent: #fff8ec;
-  --accent-foreground: #1f1a17;
+  --secondary: #e9f7e6;
+  --secondary-foreground: #1b2b1f;
+  --muted: #f7fdf6;
+  --muted-foreground: #5f6b62;
+  --accent: #e9f7e6;
+  --accent-foreground: #0a7d35;
   --destructive: #bb020e;
   --destructive-foreground: #ffffff;
-  --border: #eadfd3;
-  --input: #eadfd3;
-  --ring: #bb020e;
-  --chart-1: #bb020e;
-  --chart-2: #2d620b;
-  --chart-3: #fc9b04;
-  --chart-4: #f2a516;
-  --chart-5: #882d04;
+  --border: #e4ece3;
+  --input: #e4ece3;
+  --ring: #0a7d35;
+  --chart-1: #0a7d35;
+  --chart-2: #2b9044;
+  --chart-3: #f2a516;
+  --chart-4: #7ec88d;
+  --chart-5: #5f6b62;
   --radius: 0.75rem;
-  --sidebar: #fff8ec;
-  --sidebar-foreground: #1f1a17;
-  --sidebar-primary: #bb020e;
+  --sidebar: #f7fdf6;
+  --sidebar-foreground: #1b2b1f;
+  --sidebar-primary: #0a7d35;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fdecee;
-  --sidebar-accent-foreground: #bb020e;
-  --sidebar-border: #eadfd3;
-  --sidebar-ring: #bb020e;
+  --sidebar-accent: #e9f7e6;
+  --sidebar-accent-foreground: #0a7d35;
+  --sidebar-border: #e4ece3;
+  --sidebar-ring: #0a7d35;
 }
 
 @layer base {
@@ -123,24 +124,24 @@
 }
 
 /* ------------------------------------------------------------------
-   Design system additions (visual only — fonts are configured in layout)
+   Design system additions (minimalist green — fonts configured in layout)
 ------------------------------------------------------------------- */
 @theme {
-  --shadow-soft:
-    0 1px 2px rgb(31 26 23 / 0.04), 0 6px 20px -8px rgb(31 26 23 / 0.1);
-  --shadow-lift:
-    0 2px 4px rgb(31 26 23 / 0.04), 0 20px 40px -16px rgb(31 26 23 / 0.22);
-  --shadow-brand: 0 10px 24px -10px rgb(187 2 14 / 0.6);
-  --shadow-green: 0 10px 24px -10px rgb(45 98 11 / 0.55);
+  --shadow-float: 0 1px 2px rgb(27 43 31 / 0.06);
 
-  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-fade-in: fade-in 0.5s ease-out both;
-  --animate-slide-down: slide-down 0.3s ease-out both;
+  /* Radius tokens: cards 14px, inputs & buttons 12px, chips pill */
+  --radius-card: 0.875rem;
+  --radius-control: 0.75rem;
+  --radius-chip: 999px;
+
+  --animate-fade-up: fade-up 0.22s ease-out both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-slide-down: slide-down 0.2s ease-out both;
 
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
@@ -158,7 +159,7 @@
   @keyframes slide-down {
     from {
       opacity: 0;
-      transform: translateY(-8px);
+      transform: translateY(-6px);
     }
     to {
       opacity: 1;
@@ -167,11 +168,11 @@
   }
 }
 
-/* Layout helpers */
+/* Layout helpers: single container width, consistent 8px-scale padding */
 @utility container-page {
   margin-inline: auto;
   width: 100%;
-  max-width: 80rem;
+  max-width: 76rem;
   padding-inline: 1rem;
   @media (min-width: 640px) {
     padding-inline: 1.5rem;
@@ -182,59 +183,54 @@
 }
 
 @utility section-y {
-  padding-block: 3rem;
+  padding-block: 2.5rem;
   @media (min-width: 768px) {
-    padding-block: 5rem;
+    padding-block: 4rem;
   }
 }
 
-/* Type scale (size / weight / line-height only; Bangla-safe line heights) */
+/* Type scale (size / weight / line-height only; Bangla-safe line heights >= 1.35 headings, >= 1.6 body) */
 @utility text-hero {
-  font-size: clamp(2rem, 1.2rem + 3.6vw, 3.75rem);
-  line-height: 1.3;
-  font-weight: 800;
+  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem);
+  line-height: 1.35;
+  font-weight: 700;
 }
 @utility text-title {
-  font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.5rem);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
   line-height: 1.4;
-  font-weight: 800;
+  font-weight: 700;
 }
 @utility text-subtitle {
-  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.5rem);
   line-height: 1.45;
   font-weight: 700;
 }
 @utility text-lead {
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
-  line-height: 1.75;
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  line-height: 1.7;
 }
 
-/* Decorative, low-opacity brand patterns */
-@utility bg-honeycomb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 34L0 84V66l28-16 28 16v18L28 100z' fill='none' stroke='%23F2A516' stroke-opacity='0.16' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-size: 56px 100px;
-}
-@utility bg-dots {
-  background-image: radial-gradient(rgb(187 2 14 / 0.1) 1px, transparent 1px);
-  background-size: 18px 18px;
+/* Subtle optional hero vertical wash */
+.hero-wash {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fdf6 100%);
 }
 
-/* Scroll-reveal & low-end-safe motion utilities (transform + opacity only) */
+/* Scroll-reveal & low-end-safe motion utilities (transform + opacity only, < 250ms) */
 @utility reveal {
-  animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 220ms ease-out both;
 }
 
 .reveal-hidden {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(8px);
 }
 
 .reveal-visible {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 220ms ease-out,
+    transform 220ms ease-out;
 }
 
 /* Content visibility for below-the-fold sections */
@@ -243,53 +239,12 @@
   contain-intrinsic-size: auto 520px;
 }
 
-/* Pointer-only card hover lift (avoids sticky hover on touch phones) */
-@media (hover: hover) and (pointer: fine) {
-  .card-hover-lift {
-    transition: transform 200ms ease-out;
-  }
-  .card-hover-lift:hover {
-    transform: translateY(-3px);
-  }
-  .group:hover .card-img-zoom {
-    transform: scale(1.04);
-  }
+/* Touch press feedback (transform only) */
+.press {
+  transition: transform 120ms ease-out;
 }
-
-.card-img-zoom {
-  transition: transform 250ms ease-out;
-}
-
-@keyframes hero-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .hero-float-desktop {
-    animation: hero-float 5s ease-in-out infinite;
-  }
-}
-
-@keyframes badge-pop {
-  0% {
-    transform: scale(0.85);
-  }
-  60% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.animate-badge-pop {
-  animation: badge-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.press:active {
+  transform: scale(0.98);
 }
 
 /* Hide scrollbars for horizontal chip rows */

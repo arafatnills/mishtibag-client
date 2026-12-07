@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   getCategoryBySlug,
   getProductBySlug,
@@ -27,6 +27,7 @@ export const usePublicProducts = (params: ProductFilterParams = {}) => {
   return useQuery({
     queryKey: ["public-products", params],
     queryFn: () => getPublicProducts(params),
+    placeholderData: keepPreviousData,
   });
 };
 
@@ -38,9 +39,12 @@ export const useProductBySlug = (slug: string) => {
   });
 };
 
-export const usePublicOffers = () => {
+export const usePublicOffers = (
+  params: { page?: number; limit?: number } = {},
+) => {
   return useQuery({
-    queryKey: ["public-offers"],
-    queryFn: getPublicOffers,
+    queryKey: ["public-offers", params],
+    queryFn: () => getPublicOffers(params),
+    placeholderData: keepPreviousData,
   });
 };

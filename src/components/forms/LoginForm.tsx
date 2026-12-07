@@ -53,7 +53,7 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md rounded-3xl border-border bg-white shadow-lift">
+    <Card className="w-full max-w-md rounded-card border-border bg-white">
       <CardContent className="space-y-6 p-6 sm:p-8">
         <div className="flex justify-end">
           <LanguageToggle />
@@ -79,7 +79,7 @@ export function LoginForm() {
               {...register("email")}
             />
             {errors.email && (
-              <p className="text-sm text-primary">{errors.email.message}</p>
+              <p className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
 
@@ -108,7 +108,9 @@ export function LoginForm() {
               </button>
             </div>
             {errors.password && (
-              <p className="text-sm text-primary">{errors.password.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.password.message}
+              </p>
             )}
           </div>
 

@@ -67,7 +67,7 @@ export function MobileMenu({ phone }: { phone: string }) {
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="w-[85%] max-w-sm gap-0 bg-white p-0">
-        <SheetHeader className="border-b border-border bg-muted p-5">
+        <SheetHeader className="border-b border-border bg-brand-green-tint p-5">
           <SheetTitle className="text-left">
             <Logo size={44} />
           </SheetTitle>
@@ -93,19 +93,19 @@ export function MobileMenu({ phone }: { phone: string }) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3.5 py-3 text-base leading-relaxed font-medium transition-colors",
                   active
-                    ? "bg-brand-red-tint font-semibold text-primary"
+                    ? "bg-brand-mint font-semibold text-primary"
                     : "text-foreground hover:bg-muted",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-lg",
+                    "flex size-9 items-center justify-center rounded-lg border border-border/60",
                     active
-                      ? "bg-white text-primary shadow-sm"
+                      ? "bg-white text-primary"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
-                  <Icon className="size-[1.125rem]" />
+                  <Icon className="size-[1.125rem]" strokeWidth={1.75} />
                 </span>
                 {navKeyByHref[item.href]
                   ? t(navKeyByHref[item.href])
@@ -119,10 +119,10 @@ export function MobileMenu({ phone }: { phone: string }) {
           </div>
         </nav>
         {phone && (
-          <div className="border-t border-border bg-muted p-4">
-            <Button asChild variant="secondary" size="lg" className="w-full">
+          <div className="border-t border-border bg-brand-green-tint p-4">
+            <Button asChild variant="outline" size="lg" className="w-full">
               <a href={`tel:${phone}`}>
-                <Phone />
+                <Phone strokeWidth={1.75} />
                 {t("common.call")}: {phone}
               </a>
             </Button>

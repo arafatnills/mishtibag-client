@@ -5,6 +5,7 @@ import type {
   AbandonedCartSummary,
   ApiResponse,
   Banner,
+  BannerAutoplaySettings,
   Category,
   ContactMessage,
   Coupon,
@@ -12,6 +13,7 @@ import type {
   DashboardAnalytics,
   DeliveryZone,
   District,
+  MetaTrackingLog,
   MetaTrackingStatusResponse,
   MetaTrackingTestResult,
   Offer,
@@ -23,6 +25,7 @@ import type {
   Product,
   SiteSetting,
   Testimonial,
+  WhatsAppNotificationLog,
   WhatsAppStatusResponse,
   WhatsAppTestResult,
 } from "@/types";
@@ -291,8 +294,32 @@ export function deleteCoupon(id: string) {
 }
 
 // Delivery
-export function getAdminDeliveryZones() {
-  return apiClient<ApiResponse<DeliveryZone[]>>("/delivery/admin/zones");
+export function getAdminDeliveryZones(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "active" | "inactive" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status) query.status = params.status;
+  return apiClient<ApiResponse<DeliveryZone[]>>("/delivery/admin/zones", {
+    query,
+  });
+}
+
+export function getAdminDistricts(
+  params: { page?: number; limit?: number; search?: string } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  return apiClient<ApiResponse<District[]>>("/locations/districts", { query });
 }
 
 export function createDeliveryZone(payload: Record<string, unknown>) {
@@ -346,8 +373,40 @@ export function triggerSiteRebuild() {
   );
 }
 
-export function getAdminBanners() {
-  return apiClient<ApiResponse<Banner[]>>("/banners/admin/all");
+export function getAdminBanners(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: "all" | "active" | "inactive" | "scheduled" | "expired" | "";
+  } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  if (params.status && params.status !== "all") query.status = params.status;
+  return apiClient<ApiResponse<Banner[]>>("/banners/admin/all", { query });
+}
+
+export function reorderAdminBanners(orderedIds: string[]) {
+  return apiClient<ApiResponse<Banner[]>>("/banners/admin/reorder", {
+    method: "PATCH",
+    body: { orderedIds },
+  });
+}
+
+export function updateBannerAutoplaySettings(payload: {
+  bannerAutoplayEnabled?: boolean;
+  bannerAutoplaySeconds?: number;
+}) {
+  return apiClient<ApiResponse<BannerAutoplaySettings>>(
+    "/banners/admin/autoplay",
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
 }
 
 export function createBanner(formData: FormData) {
@@ -474,14 +533,34 @@ export function getAdminCustomers(
   });
 }
 
-export function getAdminCustomerOrders(phone: string) {
-  return apiClient<ApiResponse<Order[]>>(`/customers/admin/${phone}/orders`);
+export function getAdminCustomerOrders(
+  phone: string,
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<Order[]>>(`/customers/admin/${phone}/orders`, {
+    query,
+  });
 }
 
 // WhatsApp Notifications
 export function getWhatsAppNotificationStatus() {
   return apiClient<ApiResponse<WhatsAppStatusResponse>>(
     "/admin/notifications/whatsapp/status",
+  );
+}
+
+export function getWhatsAppNotificationLogs(
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<WhatsAppNotificationLog[]>>(
+    "/admin/notifications/whatsapp/logs",
+    { query },
   );
 }
 
@@ -509,6 +588,18 @@ export function sendWhatsAppTestAlert() {
 export function getMetaTrackingStatus() {
   return apiClient<ApiResponse<MetaTrackingStatusResponse>>(
     "/admin/tracking/meta/status",
+  );
+}
+
+export function getMetaTrackingLogs(
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<MetaTrackingLog[]>>(
+    "/admin/tracking/meta/logs",
+    { query },
   );
 }
 

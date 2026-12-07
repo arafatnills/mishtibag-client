@@ -87,9 +87,9 @@ function OrderSuccessContent() {
 
   return (
     <div className="container-page max-w-3xl space-y-6 py-10 md:py-16">
-      <div className="space-y-5 rounded-3xl border border-border bg-white p-6 text-center shadow-soft sm:p-10">
-        <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-brand-green-tint text-secondary ring-8 ring-brand-green-tint/50">
-          <CheckCircle2 className="size-10" />
+      <div className="space-y-5 rounded-card border border-border bg-white p-6 text-center sm:p-10">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full border border-primary/20 bg-brand-mint text-primary">
+          <CheckCircle2 className="size-8" strokeWidth={1.75} />
         </div>
         <div className="space-y-2">
           <h1 className="text-title text-foreground">
@@ -98,7 +98,7 @@ function OrderSuccessContent() {
           {(order?.orderNumber || orderParam) && (
             <p className="text-base leading-relaxed text-muted-foreground">
               আপনার অর্ডার নম্বর:{" "}
-              <span className="font-mono text-xl font-extrabold text-primary">
+              <span className="font-mono text-xl font-bold text-primary">
                 {order?.orderNumber || orderParam}
               </span>
             </p>
@@ -106,8 +106,11 @@ function OrderSuccessContent() {
         </div>
 
         {order?.paymentMethod === "BKASH" ? (
-          <div className="flex items-start justify-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-base leading-relaxed text-amber-900 sm:items-center sm:text-center">
-            <Clock className="mt-1 size-5 shrink-0 sm:mt-0" />
+          <div className="flex items-start justify-center gap-2.5 rounded-xl border border-brand-honey/40 bg-brand-honey-tint p-4 text-left text-base leading-relaxed text-foreground sm:items-center sm:text-center">
+            <Clock
+              className="mt-1 size-5 shrink-0 text-brand-honey sm:mt-0"
+              strokeWidth={1.75}
+            />
             <span>
               পেমেন্ট ভেরিফিকেশনের জন্য অপেক্ষমাণ (TrxID:{" "}
               <strong className="font-mono">{order.payment?.trxId}</strong>)।
@@ -115,14 +118,14 @@ function OrderSuccessContent() {
             </span>
           </div>
         ) : (
-          <div className="rounded-2xl border border-secondary/20 bg-brand-green-tint p-4 text-base leading-relaxed font-medium text-secondary">
+          <div className="rounded-xl border border-border bg-brand-green-tint p-4 text-base leading-relaxed font-medium text-primary">
             ক্যাশ অন ডেলিভারি (COD) — পণ্য হাতে পেয়ে টাকা পরিশোধ করবেন।
           </div>
         )}
       </div>
 
       {order && (
-        <div className="space-y-4 rounded-3xl border border-border bg-muted p-6 shadow-soft sm:p-8">
+        <div className="space-y-4 rounded-card border border-border bg-brand-green-tint p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl leading-snug font-bold text-foreground">
               অর্ডার বিবরণ
@@ -143,7 +146,7 @@ function OrderSuccessContent() {
             </div>
           </div>
 
-          <div className="space-y-1 rounded-2xl bg-white p-4 text-base leading-relaxed text-muted-foreground ring-1 ring-border">
+          <div className="space-y-1 rounded-xl border border-border bg-white p-4 text-base leading-relaxed text-muted-foreground">
             <p>
               <strong className="text-foreground">গ্রাহক:</strong>{" "}
               {order.customerName} ({order.phone})
@@ -186,7 +189,7 @@ function OrderSuccessContent() {
               <span>{formatBDT(order.subtotal)}</span>
             </div>
             {order.discount > 0 && (
-              <div className="flex justify-between font-medium text-secondary">
+              <div className="flex justify-between font-medium text-primary">
                 <span>কুপন ছাড়</span>
                 <span>-{formatBDT(order.discount)}</span>
               </div>
@@ -195,7 +198,7 @@ function OrderSuccessContent() {
               <span>ডেলিভারি চার্জ</span>
               <span>{formatBDT(order.deliveryCharge)}</span>
             </div>
-            <div className="flex justify-between pt-2 text-lg font-extrabold text-foreground">
+            <div className="flex justify-between pt-2 text-lg font-bold text-foreground">
               <span>সর্বমোট</span>
               <span className="text-2xl text-primary">
                 {formatBDT(order.grandTotal)}
@@ -214,17 +217,17 @@ function OrderSuccessContent() {
                 : "/track-order"
             }
           >
-            <PackageSearch />
+            <PackageSearch strokeWidth={1.75} />
             অর্ডার ট্র্যাক করুন
           </Link>
         </Button>
-        <Button asChild size="lg" variant="secondary">
+        <Button asChild size="lg" variant="outline">
           <a
             href={`https://wa.me/${whatsapp}`}
             target="_blank"
             rel="noreferrer"
           >
-            <MessageCircle />
+            <MessageCircle strokeWidth={1.75} />
             WhatsApp সহায়তা
           </a>
         </Button>
@@ -234,7 +237,7 @@ function OrderSuccessContent() {
             target="_blank"
             rel="noreferrer"
           >
-            <FacebookIcon className="size-4 text-[#1877F2]" />
+            <FacebookIcon className="size-4 text-primary" />
             Facebook পেজ
           </a>
         </Button>

@@ -15,8 +15,8 @@ export default function ProductViewFallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-10">
-          <Skeleton className="h-96 rounded-2xl" />
+        <div className="container-page py-10">
+          <Skeleton className="h-96 rounded-card" />
         </div>
       }
     >

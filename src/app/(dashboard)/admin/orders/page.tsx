@@ -34,7 +34,6 @@ import {
   type FilterChip,
 } from "@/components/admin/AdminFilterChips";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +44,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -72,6 +72,7 @@ import {
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -131,7 +132,7 @@ function AdminOrdersContent() {
     "desc",
   );
   const page = getNumParam("page", 1, 1, 1000);
-  const limit = getNumParam("limit", 15, 5, 100);
+  const limit = PAGINATION_LIMITS.ADMIN_ORDERS;
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
@@ -188,6 +189,12 @@ function AdminOrdersContent() {
   const orders = data?.data || [];
   const meta = data?.meta;
   const orderDetail = detailRes?.data?.order;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const invalidateOrders = () => {
     qc.invalidateQueries({ queryKey: ["admin-orders"] });
@@ -285,7 +292,7 @@ function AdminOrdersContent() {
       />
 
       {/* Filters Bar */}
-      <div className="space-y-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:p-4">
+      <div className="space-y-3 rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 md:grid md:grid-cols-12">
           <div className="flex items-center gap-2 md:col-span-4">
             <div className="relative flex-1">
@@ -546,7 +553,7 @@ function AdminOrdersContent() {
             {orders.map((o) => (
               <div
                 key={o.id}
-                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                className="space-y-3 rounded-card border border-border bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -604,10 +611,10 @@ function AdminOrdersContent() {
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+          <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/50">
+                <TableHeader className="bg-brand-mint/70">
                   <TableRow>
                     <TableHead>{t("admin.orders.col.orderNumber")}</TableHead>
                     <TableHead>{t("admin.orders.col.customer")}</TableHead>
@@ -690,14 +697,9 @@ function AdminOrdersContent() {
         </>
       )}
 
-      <AdminPagination
+      <PaginationNav
         page={meta?.page ?? page}
-        totalPages={meta?.totalPages ?? 1}
-        limit={limit}
-        onPageChange={(nextPage) => setParams({ page: nextPage })}
-        onLimitChange={(nextLimit) =>
-          setParams({ limit: nextLimit, page: 1 }, { defaults: { limit: 15 } })
-        }
+        totalPages={meta?.totalPages ?? 0}
       />
 
       {/* Order Detail & Invoice Dialog */}
@@ -743,7 +745,7 @@ function AdminOrdersContent() {
                       {orderDetail.districtName}
                     </p>
                     {orderDetail.deliveryNote && (
-                      <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-brand-gur">
+                      <p className="rounded-lg border border-brand-honey/40 bg-brand-honey-tint px-2.5 py-1.5 text-xs text-foreground">
                         {t("admin.orders.note", {
                           note: orderDetail.deliveryNote,
                         })}
@@ -765,7 +767,7 @@ function AdminOrdersContent() {
                     <Button
                       asChild
                       variant="outline"
-                      className="w-full gap-1.5 text-secondary"
+                      className="w-full gap-1.5"
                     >
                       <a
                         href={`https://wa.me/88${orderDetail.phone}`}
@@ -835,9 +837,9 @@ function AdminOrdersContent() {
                 </div>
 
                 {orderDetail.payment?.method === "BKASH" && (
-                  <div className="space-y-3 rounded-2xl border border-pink-200 bg-pink-50/70 p-4">
+                  <div className="space-y-3 rounded-card border border-border bg-brand-green-tint p-4">
                     <div className="space-y-1">
-                      <p className="font-bold text-[#E2136E]">
+                      <p className="font-bold text-primary">
                         {t("admin.orders.bkashInfo", {
                           sender: orderDetail.payment.senderNumber || "",
                         })}
@@ -857,7 +859,7 @@ function AdminOrdersContent() {
                               status: "PAID",
                             })
                           }
-                          className="w-full gap-1.5 bg-[#2D620B] text-white hover:bg-[#234818]"
+                          className="w-full gap-1.5"
                         >
                           <CheckCircle2 className="size-4" />
                           {t("admin.orders.verifyPaid")}
@@ -883,9 +885,9 @@ function AdminOrdersContent() {
               </div>
 
               <div className="space-y-4 lg:order-1 lg:col-span-7">
-                <div className="overflow-x-auto rounded-2xl border border-border">
+                <div className="overflow-x-auto rounded-card border border-border">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader className="bg-brand-mint/70">
                       <TableRow>
                         <TableHead>{t("admin.nav.products")}</TableHead>
                         <TableHead>{t("common.price")}</TableHead>
@@ -908,7 +910,7 @@ function AdminOrdersContent() {
                               </div>
                             )}
                             {item.freeQuantity > 0 && (
-                              <Badge className="mt-1 bg-[#EAF4E4] text-secondary">
+                              <Badge variant="success" className="mt-1">
                                 +{formatNumber(item.freeQuantity)}{" "}
                                 {t("common.free")}
                               </Badge>
@@ -930,7 +932,7 @@ function AdminOrdersContent() {
                     {t("common.subtotal")}: {formatPrice(orderDetail.subtotal)}
                   </p>
                   {orderDetail.discount > 0 && (
-                    <p className="text-sm font-medium text-secondary">
+                    <p className="text-sm font-medium text-primary">
                       {t("common.discount")} ({orderDetail.couponCode}): -
                       {formatPrice(orderDetail.discount)}
                     </p>
@@ -953,7 +955,7 @@ function AdminOrdersContent() {
                   <div className="space-y-3">
                     {(orderDetail.statusHistory || []).map((h) => (
                       <div key={h.id} className="flex items-start gap-3">
-                        <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-red-tint text-primary">
+                        <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-mint text-primary">
                           <Clock className="size-3.5" />
                         </div>
                         <div className="min-w-0 flex-1 border-b border-border/50 pb-2.5 last:border-none last:pb-0">

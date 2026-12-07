@@ -72,31 +72,31 @@ export const ORDER_STATUS_LABELS: Record<
 > = {
   PENDING: {
     bn: "অপেক্ষমাণ (Pending)",
-    color: "bg-amber-100 text-amber-800 border-amber-200",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
   },
   CONFIRMED: {
     bn: "নিশ্চিত (Confirmed)",
-    color: "bg-blue-100 text-blue-800 border-blue-200",
+    color: "bg-brand-green-tint text-primary border-border",
   },
   PROCESSING: {
     bn: "প্যাকেজিং চলছে (Processing)",
-    color: "bg-indigo-100 text-indigo-800 border-indigo-200",
+    color: "bg-brand-mint/70 text-primary border-primary/20",
   },
   SHIPPED: {
     bn: "পাঠানো হয়েছে (Shipped)",
-    color: "bg-purple-100 text-purple-800 border-purple-200",
+    color: "bg-brand-mint text-primary border-primary/30",
   },
   DELIVERED: {
     bn: "ডেলিভারি সম্পন্ন (Delivered)",
-    color: "bg-[#EAF4E4] text-[#2D620B] border-[#2D620B]/20",
+    color: "bg-brand-mint-accent/70 text-primary border-primary/25",
   },
   CANCELLED: {
     bn: "বাতিল (Cancelled)",
-    color: "bg-[#FDECEE] text-[#BB020E] border-[#BB020E]/20",
+    color: "bg-brand-red-tint text-destructive border-brand-red-border",
   },
   RETURNED: {
     bn: "রিটার্নড (Returned)",
-    color: "bg-stone-100 text-stone-800 border-stone-200",
+    color: "bg-white text-muted-foreground border-border",
   },
 };
 
@@ -106,22 +106,22 @@ export const PAYMENT_STATUS_LABELS: Record<
 > = {
   UNPAID: {
     bn: "অপরিশোধিত (COD)",
-    color: "bg-stone-100 text-stone-700 border-stone-200",
+    color: "bg-white text-muted-foreground border-border",
   },
   PENDING_VERIFICATION: {
     bn: "ভেরিফিকেশনের অপেক্ষায়",
-    color: "bg-amber-100 text-amber-800 border-amber-200",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
   },
   PAID: {
     bn: "পরিশোধিত (Paid)",
-    color: "bg-[#EAF4E4] text-[#2D620B] border-[#2D620B]/20",
+    color: "bg-brand-mint-accent/70 text-primary border-primary/25",
   },
   FAILED: {
     bn: "ব্যর্থ (Failed)",
-    color: "bg-[#FDECEE] text-[#BB020E] border-[#BB020E]/20",
+    color: "bg-brand-red-tint text-destructive border-brand-red-border",
   },
   REFUNDED: {
     bn: "রিফান্ডকৃত",
-    color: "bg-blue-100 text-blue-800 border-blue-200",
+    color: "bg-brand-green-tint text-muted-foreground border-border",
   },
 };

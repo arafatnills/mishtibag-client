@@ -7,11 +7,11 @@ export default function PrivacyPage() {
       <PageHero
         title="গোপনীয়তা নীতি (Privacy Policy)"
         eyebrow="Privacy"
-        icon={<Shield className="size-7 text-secondary" />}
+        icon={<Shield className="size-6 text-primary" strokeWidth={1.75} />}
         crumbs={[{ label: "হোম", href: "/" }, { label: "গোপনীয়তা নীতি" }]}
       />
       <div className="container-page max-w-4xl py-10 md:py-14">
-        <div className="space-y-5 rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-10">
+        <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="font-medium text-foreground">
             মিষ্টিব্যাগ আপনার ব্যক্তিগত তথ্যের গোপনীয়তা রক্ষায় প্রতিশ্রুতিবদ্ধ।
           </p>

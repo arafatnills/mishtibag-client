@@ -123,7 +123,7 @@ export function DashboardSidebar({
                         tooltip={title}
                         className={
                           isActive
-                            ? "min-h-11 rounded-xl bg-brand-red-tint font-bold text-primary shadow-xs sm:min-h-9"
+                            ? "min-h-11 rounded-xl bg-brand-mint font-semibold text-primary sm:min-h-9"
                             : "min-h-11 rounded-xl text-foreground/80 hover:bg-white hover:text-primary sm:min-h-9"
                         }
                       >
@@ -165,7 +165,7 @@ export function DashboardSidebar({
           size="sm"
           disabled={isPending}
           onClick={handleLogout}
-          className="min-h-11 w-full justify-start text-primary hover:bg-brand-red-tint hover:text-primary sm:min-h-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="min-h-11 w-full justify-start text-destructive hover:bg-brand-red-tint hover:text-destructive sm:min-h-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <LogOut className="size-4 shrink-0" />
           <span className="group-data-[collapsible=icon]:hidden">

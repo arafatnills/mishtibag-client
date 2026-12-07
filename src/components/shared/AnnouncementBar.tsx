@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useSiteSettings } from "@/hooks";
 import { useTranslation } from "@/lib/i18n";
@@ -25,10 +24,9 @@ export default function AnnouncementBar({
   if (!isActive || !text) return null;
 
   return (
-    <div className="bg-linear-to-r from-brand-red-dark via-primary to-brand-red-dark text-white">
-      <div className="container-page flex items-center justify-center gap-2 py-2.5 text-center text-sm leading-relaxed font-medium">
-        <Sparkles className="size-4 shrink-0 text-brand-mango" />
-        <Link href="/offers" className="hover:underline">
+    <div className="border-b border-border bg-brand-header-tint text-foreground">
+      <div className="container-page flex items-center justify-center py-2 text-center text-sm leading-relaxed font-medium">
+        <Link href="/offers" className="hover:text-primary hover:underline">
           {text}
         </Link>
       </div>

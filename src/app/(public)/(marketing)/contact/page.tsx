@@ -46,13 +46,15 @@ export default function ContactPage() {
         title="আমাদের সাথে যোগাযোগ করুন"
         eyebrow="Contact"
         description="অর্ডার, ডেলিভারি বা যেকোনো প্রশ্নে আমাদের কল করুন অথবা বার্তা পাঠান।"
-        icon={<MessageCircle className="size-7 text-primary" />}
+        icon={
+          <MessageCircle className="size-6 text-primary" strokeWidth={1.75} />
+        }
         crumbs={[{ label: "হোম", href: "/" }, { label: "যোগাযোগ" }]}
       />
 
       <div className="container-page max-w-6xl py-10 md:py-14">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-5">
+          <div className="space-y-3 lg:col-span-5">
             {[
               {
                 icon: Phone,
@@ -77,10 +79,10 @@ export default function ContactPage() {
             ].map((c) => (
               <div
                 key={c.title}
-                className="card-hover-lift flex items-center gap-4 rounded-2xl border border-border bg-muted p-4 shadow-xs"
+                className="flex items-center gap-4 rounded-card border border-border bg-brand-green-tint p-4"
               >
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm ring-1 ring-border">
-                  <c.icon className="size-5" />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-white text-primary">
+                  <c.icon className="size-5" strokeWidth={1.75} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-muted-foreground">
@@ -96,7 +98,7 @@ export default function ContactPage() {
 
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="space-y-5 rounded-3xl border border-border bg-white p-6 shadow-soft sm:p-8 lg:col-span-7"
+            className="space-y-5 rounded-card border border-border bg-white p-6 sm:p-8 lg:col-span-7"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -108,7 +110,9 @@ export default function ContactPage() {
                   {...register("name")}
                 />
                 {errors.name && (
-                  <p className="text-sm text-primary">{errors.name.message}</p>
+                  <p className="text-sm text-destructive">
+                    {errors.name.message}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -122,7 +126,9 @@ export default function ContactPage() {
                   {...register("phone")}
                 />
                 {errors.phone && (
-                  <p className="text-sm text-primary">{errors.phone.message}</p>
+                  <p className="text-sm text-destructive">
+                    {errors.phone.message}
+                  </p>
                 )}
               </div>
             </div>
@@ -138,7 +144,9 @@ export default function ContactPage() {
                   {...register("email")}
                 />
                 {errors.email && (
-                  <p className="text-sm text-primary">{errors.email.message}</p>
+                  <p className="text-sm text-destructive">
+                    {errors.email.message}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -161,7 +169,9 @@ export default function ContactPage() {
                 {...register("message")}
               />
               {errors.message && (
-                <p className="text-sm text-primary">{errors.message.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.message.message}
+                </p>
               )}
             </div>
 

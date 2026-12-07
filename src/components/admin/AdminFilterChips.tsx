@@ -25,7 +25,7 @@ export function AdminFilterChips({
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-brand-red-tint px-3 py-1 text-xs font-semibold text-primary"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-semibold text-primary"
         >
           <span>{chip.label}</span>
           <button

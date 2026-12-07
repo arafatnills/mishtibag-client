@@ -68,7 +68,7 @@ export default function AdminAccountPage() {
         description={t("admin.account.subtitle")}
       />
 
-      <Card className="rounded-2xl border-border/80 bg-white shadow-soft">
+      <Card className="rounded-card border-border bg-white">
         <CardHeader>
           <CardTitle className="text-base font-bold leading-[1.35]">
             {t("admin.account.profileTitle")}
@@ -124,7 +124,7 @@ export default function AdminAccountPage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-border/80 bg-white shadow-soft">
+      <Card className="rounded-card border-border bg-white">
         <CardHeader>
           <CardTitle className="text-base font-bold leading-[1.35]">
             {t("admin.account.passwordTitle")}
@@ -136,7 +136,7 @@ export default function AdminAccountPage() {
               <Label>Current Password</Label>
               <Input type="password" {...register("currentPassword")} />
               {errors.currentPassword && (
-                <p className="text-xs text-primary">
+                <p className="text-xs text-destructive">
                   {errors.currentPassword.message}
                 </p>
               )}
@@ -145,7 +145,7 @@ export default function AdminAccountPage() {
               <Label>New Password</Label>
               <Input type="password" {...register("newPassword")} />
               {errors.newPassword && (
-                <p className="text-xs text-primary">
+                <p className="text-xs text-destructive">
                   {errors.newPassword.message}
                 </p>
               )}
@@ -154,14 +154,14 @@ export default function AdminAccountPage() {
               <Label>Confirm Password</Label>
               <Input type="password" {...register("confirmPassword")} />
               {errors.confirmPassword && (
-                <p className="text-xs text-primary">
+                <p className="text-xs text-destructive">
                   {errors.confirmPassword.message}
                 </p>
               )}
             </div>
             <Button
               type="submit"
-              variant="secondary"
+              variant="outline"
               disabled={isSavingPass}
               className="w-full sm:w-auto"
             >

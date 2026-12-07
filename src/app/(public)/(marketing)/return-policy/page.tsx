@@ -7,14 +7,14 @@ export default function ReturnPolicyPage() {
       <PageHero
         title="রিটার্ন ও রিফান্ড নীতিমালা"
         eyebrow="Return & Refund Policy"
-        icon={<RotateCcw className="size-7 text-primary" />}
+        icon={<RotateCcw className="size-6 text-primary" strokeWidth={1.75} />}
         crumbs={[
           { label: "হোম", href: "/" },
           { label: "রিটার্ন ও রিফান্ড নীতিমালা" },
         ]}
       />
       <div className="container-page max-w-4xl py-10 md:py-14">
-        <div className="space-y-5 rounded-3xl border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground shadow-soft sm:p-10">
+        <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="font-medium text-foreground">
             গ্রাহকের সন্তুষ্টিই আমাদের প্রধান লক্ষ্য। যেহেতু আমরা পচনশীল খাদ্যপণ্য (আম, গুড় ও
             মধু) সরবরাহ করি, তাই ডেলিভারি নেওয়ার সময়ই পণ্য দেখে নেওয়ার অনুরোধ করা হচ্ছে।

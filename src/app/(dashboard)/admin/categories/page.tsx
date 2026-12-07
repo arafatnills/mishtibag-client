@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
   SelectContent,
@@ -59,6 +60,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { toNullableString, toOptionalString } from "@/lib/formHelpers";
 import { useTranslation } from "@/lib/i18n";
+import { PAGINATION_LIMITS } from "@/lib/pagination";
 import type { Category } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -67,7 +69,7 @@ const STATUS_OPTS = ["", "active", "inactive"] as const;
 function AdminCategoriesContent() {
   const qc = useQueryClient();
   const { t, pick, formatNumber } = useTranslation();
-  const { getParam, getEnumParam, setParams } = useUrlFilters();
+  const { getParam, getEnumParam, getNumParam, setParams } = useUrlFilters();
 
   const urlSearch = getParam("search", "");
   const [searchInput, setSearchInput] = useState(urlSearch);
@@ -101,16 +103,28 @@ function AdminCategoriesContent() {
   const [isActive, setIsActive] = useState(true);
   const [file, setFile] = useState<File | null>(null);
 
+  const page = getNumParam("page", 1, 1, 1000);
+  const limit = PAGINATION_LIMITS.ADMIN_CATEGORIES;
+
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-categories", { search: urlSearch, status }],
+    queryKey: ["admin-categories", { page, limit, search: urlSearch, status }],
     queryFn: () =>
       getAdminCategories({
+        page,
+        limit,
         search: urlSearch.trim() || undefined,
         status,
       }),
     placeholderData: keepPreviousData,
   });
   const categories = data?.data || [];
+  const meta = data?.meta;
+
+  useEffect(() => {
+    if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
+      setParams({ page: meta.totalPages }, { resetPage: false });
+    }
+  }, [meta, page, setParams]);
 
   const openForm = (cat?: Category) => {
     setEditing(cat || null);
@@ -172,7 +186,7 @@ function AdminCategoriesContent() {
         }
       />
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="relative w-full sm:max-w-sm">
           <Input
             placeholder={t("common.search")}
@@ -217,7 +231,7 @@ function AdminCategoriesContent() {
             {categories.map((c) => (
               <div
                 key={c.id}
-                className="space-y-3 rounded-2xl border border-border/80 bg-white p-4 shadow-xs"
+                className="space-y-3 rounded-card border border-border bg-white p-4"
               >
                 <div className="flex items-center gap-3">
                   <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border">
@@ -258,7 +272,7 @@ function AdminCategoriesContent() {
                   <Button
                     variant="outline"
                     onClick={() => setDeleteTarget(c)}
-                    className="w-full gap-1.5 text-primary hover:bg-brand-red-tint"
+                    className="w-full gap-1.5 text-destructive hover:bg-brand-red-tint"
                   >
                     <Trash2 className="size-4" />
                     {t("common.delete")}
@@ -268,10 +282,10 @@ function AdminCategoriesContent() {
             ))}
           </div>
 
-          <div className="hidden overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft md:block">
+          <div className="hidden overflow-hidden rounded-card border border-border bg-white md:block">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/50">
+                <TableHeader className="bg-brand-mint/70">
                   <TableRow>
                     <TableHead>{t("admin.nav.categories")}</TableHead>
                     <TableHead>Slug</TableHead>
@@ -333,7 +347,7 @@ function AdminCategoriesContent() {
                           variant="outline"
                           onClick={() => setDeleteTarget(c)}
                           aria-label={`${c.nameBn} ${t("common.delete")}`}
-                          className="text-primary hover:bg-brand-red-tint"
+                          className="text-destructive hover:bg-brand-red-tint"
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
@@ -346,6 +360,11 @@ function AdminCategoriesContent() {
           </div>
         </>
       )}
+
+      <PaginationNav
+        page={meta?.page ?? page}
+        totalPages={meta?.totalPages ?? 0}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-white sm:max-w-lg">
@@ -440,7 +459,7 @@ function AdminCategoriesContent() {
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && remove(deleteTarget.id)}
-              className="bg-[#BB020E] text-white"
+              className="bg-destructive text-white hover:bg-brand-red-dark"
             >
               {t("common.delete")}
             </AlertDialogAction>

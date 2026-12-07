@@ -21,13 +21,13 @@ const Logo = ({
         alt="Mishtibag Logo"
         width={size}
         height={size}
-        className="rounded-full border border-border bg-white object-contain shadow-sm"
+        className="rounded-full border border-border bg-white object-contain"
       />
       {showWordmark && (
         <div className="leading-tight">
-          <span className="font-heading text-xl font-extrabold">
-            <span className="text-[#BB020E]">Mishti</span>
-            <span className="text-[#2D620B]">bag</span>
+          <span className="font-heading text-xl font-bold">
+            <span className="text-brand-red">Mishti</span>
+            <span className="text-primary">bag</span>
           </span>
           {showTagline && (
             <p className="hidden text-[0.6875rem] font-medium leading-snug text-muted-foreground sm:block">

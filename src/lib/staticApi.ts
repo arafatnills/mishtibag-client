@@ -4,6 +4,7 @@ import type {
   Category,
   Offer,
   Product,
+  PublicBannersResponse,
   SiteSetting,
   Testimonial,
 } from "@/types";
@@ -48,7 +49,11 @@ export async function getStaticOffers(): Promise<Offer[]> {
 }
 
 export async function getStaticBanners(): Promise<Banner[]> {
-  return (await fetchStaticJson<Banner[]>("/banners")) ?? [];
+  const data = await fetchStaticJson<PublicBannersResponse | Banner[]>(
+    "/banners",
+  );
+  if (!data) return [];
+  return Array.isArray(data) ? data : (data.banners ?? []);
 }
 
 export async function getStaticTestimonials(): Promise<Testimonial[]> {
