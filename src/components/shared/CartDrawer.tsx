@@ -39,7 +39,7 @@ export default function CartDrawer() {
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
-      <SheetContent className="flex w-full flex-col gap-0 bg-white p-0 sm:max-w-md">
+      <SheetContent className="flex w-[min(92vw,28rem)] max-w-full flex-col gap-0 bg-white p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border bg-brand-green-tint px-5 py-4">
           <SheetTitle className="flex items-center gap-2.5 text-lg leading-snug font-bold text-foreground">
             <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-primary">

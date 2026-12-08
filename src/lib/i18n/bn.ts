@@ -257,6 +257,8 @@ export const bn = {
     "টেক্সট মোড কেবল তখনই ডেলিভার হয় যখন অ্যাডমিন গত ২৪ ঘণ্টার মধ্যে বিজনেস নম্বরে মেসেজ পাঠিয়েছেন।",
   "admin.whatsapp.modeTemplateDesc":
     "অনুমোদিত মেটা টেমপ্লেট ব্যবহার করে ২৪ ঘণ্টা সীমা ছাড়াই নির্ভরযোগ্যভাবে ডেলিভার হয়।",
+  "admin.whatsapp.deliveryNote":
+    "নোট: লগে SENT দেখালেও সেটি শুধু মেটা এপিআই গ্রহণের প্রমাণ; ২৪ ঘণ্টা সীমার বাইরে মেসেজ পৌঁছাতে অনুমোদিত টেমপ্লেট প্রয়োজন।",
   "admin.whatsapp.enableLabel": "নতুন অর্ডারে হোয়াটসঅ্যাপ অ্যালার্ট চালু রাখুন",
   "admin.whatsapp.adminNumbers": "অ্যাডমিন নম্বর (মাস্ক করা)",
   "admin.whatsapp.noNumbers": "কোনো অ্যাডমিন নম্বর সেট করা নেই",
@@ -273,6 +275,31 @@ export const bn = {
   "admin.whatsapp.colOrder": "অর্ডার",
   "admin.whatsapp.colStatus": "স্ট্যাটাস",
   "admin.whatsapp.colError": "বিস্তারিত",
+
+  // Admin Telegram Alerts
+  "admin.telegram.title": "টেলিগ্রাম নতুন অর্ডার অ্যালার্ট",
+  "admin.telegram.configured": "কনফিগার করা আছে",
+  "admin.telegram.notConfigured": "কনফিগার অসম্পূর্ণ",
+  "admin.telegram.desc":
+    "নতুন অর্ডার আসা মাত্রই কোনো ২৪ ঘণ্টা সীমা বা টেমপ্লেট অনুমোদন ছাড়াই সরাসরি টেলিগ্রামে অ্যালার্ট পান।",
+  "admin.telegram.setupHint":
+    "সংযোগ গাইড: আপনার টেলিগ্রাম বটটি খুলে Start (/start) চাপুন, এরপর প্রয়োজনে বটের চ্যাট আইডি এখানে যোগ করুন বা সার্ভার এনভায়রনমেন্টে সেট করুন।",
+  "admin.telegram.enableLabel": "নতুন অর্ডারে টেলিগ্রাম অ্যালার্ট চালু রাখুন",
+  "admin.telegram.chatIds": "সক্রিয় চ্যাট আইডি (মাস্ক করা)",
+  "admin.telegram.noChatIds": "কোনো টেলিগ্রাম চ্যাট আইডি সেট করা নেই",
+  "admin.telegram.extraChatIdsLabel": "অতিরিক্ত চ্যাট আইডি যোগ করুন (কমা দিয়ে)",
+  "admin.telegram.extraChatIdsPlaceholder": "123456789, -1001234567890",
+  "admin.telegram.saveChatIds": "আইডি সংরক্ষণ",
+  "admin.telegram.sendTest": "টেস্ট অ্যালার্ট পাঠান",
+  "admin.telegram.sendingTest": "পাঠানো হচ্ছে...",
+  "admin.telegram.testSuccess": "টেলিগ্রাম টেস্ট অ্যালার্ট পাঠানো হয়েছে!",
+  "admin.telegram.testFailed": "টেলিগ্রাম টেস্ট অ্যালার্ট পাঠানো যায়নি",
+  "admin.telegram.recentLogs": "সাম্প্রতিক অ্যালার্ট লগ",
+  "admin.telegram.noLogs": "এখনও কোনো টেলিগ্রাম অ্যালার্ট লগ নেই",
+  "admin.telegram.colTime": "সময়",
+  "admin.telegram.colOrder": "অর্ডার",
+  "admin.telegram.colStatus": "স্ট্যাটাস",
+  "admin.telegram.colError": "বিস্তারিত",
 
   // Admin Customers
   "admin.customers.title": "গ্রাহক তালিকা",

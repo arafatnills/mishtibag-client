@@ -41,7 +41,7 @@ export default function DashboardShell({ children, role }: PageProps) {
     <SidebarProvider>
       <DashboardSidebar role={role} />
       <SidebarInset className="min-w-0 bg-white">
-        <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-3 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
+        <header className="no-print sticky top-0 z-(--z-sticky-header) flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-3 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger
               className="-ml-0.5 size-11 sm:size-8"

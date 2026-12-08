@@ -519,6 +519,36 @@ export interface WhatsAppTestResult {
   }[];
 }
 
+export type TelegramNotificationLog = WhatsAppNotificationLog;
+
+export interface TelegramStatusResponse {
+  configured: {
+    botToken: boolean;
+    chatIds: boolean;
+    apiBase: boolean;
+  };
+  isReady: boolean;
+  enabled: boolean;
+  maskedChatIds: string[];
+  maskedExtraChatIds: string[];
+  recentLogs: TelegramNotificationLog[];
+}
+
+export interface TelegramTestResult {
+  success: boolean;
+  errorCode?: string;
+  errorMessage?: string;
+  messageId?: string;
+  results: {
+    chatId: string;
+    success: boolean;
+    httpStatus?: number;
+    errorCode?: string;
+    errorMessage?: string;
+    messageId?: string;
+  }[];
+}
+
 export interface MetaTrackingLog {
   id: string;
   eventName: string;

@@ -159,11 +159,16 @@ export function WhatsAppAlertsCard() {
           </div>
         ) : (
           <>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {status.mode === "template"
-                ? t("admin.whatsapp.modeTemplateDesc")
-                : t("admin.whatsapp.modeTextDesc")}
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {status.mode === "template"
+                  ? t("admin.whatsapp.modeTemplateDesc")
+                  : t("admin.whatsapp.modeTextDesc")}
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t("admin.whatsapp.deliveryNote")}
+              </p>
+            </div>
 
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">

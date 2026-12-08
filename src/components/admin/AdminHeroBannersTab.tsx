@@ -630,7 +630,7 @@ export function AdminHeroBannersTab() {
 
       {/* Create / Edit Banner Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto bg-white sm:max-w-2xl">
+        <DialogContent className="bg-white sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editing

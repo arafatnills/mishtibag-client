@@ -99,6 +99,21 @@
   --sidebar-accent-foreground: #0a7d35;
   --sidebar-border: #e4ece3;
   --sidebar-ring: #0a7d35;
+
+  /* Layering tokens (sticky header < bottom bar < floating < consent < modal < popover < toast) */
+  --z-sticky-header: 30;
+  --z-bottom-bar: 35;
+  --z-floating: 38;
+  --z-consent: 40;
+  --z-backdrop: 50;
+  --z-modal: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+
+  /* Dynamic fixed bottom-bar clearance published by active bottom bars */
+  --sticky-bar-height: 0px;
+  --consent-bar-height: 0px;
+  --bottom-bar-height: 0px;
 }
 
 @layer base {
@@ -245,6 +260,23 @@
 }
 .press:active {
   transform: scale(0.98);
+}
+
+/* Overlay max-height with 100vh fallback for older Android WebViews */
+.modal-max-h {
+  max-height: calc(100vh - 1rem);
+}
+@supports (max-height: 100dvh) {
+  .modal-max-h {
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
+/* Collapse optional scroll-to-top button on very short landscape phones (< 480px tall) */
+@media (max-height: 479px) {
+  .hide-on-short-viewport {
+    display: none !important;
+  }
 }
 
 /* Hide scrollbars for horizontal chip rows */

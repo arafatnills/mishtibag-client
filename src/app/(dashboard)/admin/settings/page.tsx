@@ -9,6 +9,7 @@ import { AdminHeroBannersTab } from "@/components/admin/AdminHeroBannersTab";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
 import { MetaTrackingCard } from "@/components/admin/MetaTrackingCard";
+import { TelegramAlertsCard } from "@/components/admin/TelegramAlertsCard";
 import { WhatsAppAlertsCard } from "@/components/admin/WhatsAppAlertsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -318,6 +319,7 @@ function AdminSettingsContent() {
           </Card>
 
           <WhatsAppAlertsCard />
+          <TelegramAlertsCard />
           <MetaTrackingCard />
         </TabsContent>
 

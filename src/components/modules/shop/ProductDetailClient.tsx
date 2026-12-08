@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductBySlug } from "@/hooks";
+import { usePublishBottomBarHeight } from "@/lib/bottomBarMetrics";
 import {
   calculateCartLineOffer,
   formatBDT,
@@ -66,6 +67,13 @@ export default function ProductDetailClient({
   );
   const [quantity, setQuantity] = useState(1);
   const lastViewedIdRef = useRef<string | null>(null);
+  const stickyBarRef = useRef<HTMLDivElement | null>(null);
+
+  usePublishBottomBarHeight(
+    "sticky-bottom-bar",
+    stickyBarRef,
+    Boolean(product),
+  );
 
   useEffect(() => {
     if (!product?.id || lastViewedIdRef.current === product.id) return;
@@ -204,7 +212,7 @@ export default function ProductDetailClient({
   );
 
   return (
-    <div className="pb-24 sm:pb-10">
+    <div className="pb-[calc(var(--bottom-bar-height,0px)+1.5rem)] sm:pb-10">
       <div className="border-b border-border bg-brand-green-tint">
         <nav
           aria-label="Breadcrumb"
@@ -511,7 +519,10 @@ export default function ProductDetailClient({
       )}
 
       {/* Sticky mobile add-to-cart bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-float sm:hidden">
+      <div
+        ref={stickyBarRef}
+        className="no-print fixed inset-x-0 bottom-0 z-(--z-bottom-bar) border-t border-border bg-white px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-float sm:hidden"
+      >
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 leading-snug">
             <p className="text-xs text-muted-foreground">মোট মূল্য</p>

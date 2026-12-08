@@ -24,6 +24,9 @@ import type {
   PaymentStatus,
   Product,
   SiteSetting,
+  TelegramNotificationLog,
+  TelegramStatusResponse,
+  TelegramTestResult,
   Testimonial,
   WhatsAppNotificationLog,
   WhatsAppStatusResponse,
@@ -580,6 +583,45 @@ export function updateWhatsAppNotificationSettings(payload: {
 export function sendWhatsAppTestAlert() {
   return apiClient<ApiResponse<WhatsAppTestResult>>(
     "/admin/notifications/whatsapp/test",
+    { method: "POST" },
+  );
+}
+
+// Telegram Notifications
+export function getTelegramNotificationStatus() {
+  return apiClient<ApiResponse<TelegramStatusResponse>>(
+    "/admin/notifications/telegram/status",
+  );
+}
+
+export function getTelegramNotificationLogs(
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<TelegramNotificationLog[]>>(
+    "/admin/notifications/telegram/logs",
+    { query },
+  );
+}
+
+export function updateTelegramNotificationSettings(payload: {
+  telegramAlertsEnabled?: boolean;
+  telegramExtraChatIds?: string[];
+}) {
+  return apiClient<ApiResponse<TelegramStatusResponse>>(
+    "/admin/notifications/telegram/settings",
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
+}
+
+export function sendTelegramTestAlert() {
+  return apiClient<ApiResponse<TelegramTestResult>>(
+    "/admin/notifications/telegram/test",
     { method: "POST" },
   );
 }

@@ -25,7 +25,7 @@ export default function Footer() {
     "সরাসরি বাগান ও উৎস থেকে সংগ্রহকৃত ১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের গুড় ও প্রাকৃতিক মধু।";
 
   return (
-    <footer className="mt-auto border-t border-border bg-brand-green-tint text-foreground">
+    <footer className="mt-auto border-t border-border bg-brand-green-tint pb-[calc(var(--bottom-bar-height,0px)+1rem)] text-foreground">
       <div className="container-page grid gap-8 py-12 md:grid-cols-2 md:py-14 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
           <Logo size={44} />

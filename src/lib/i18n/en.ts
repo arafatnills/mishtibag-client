@@ -262,6 +262,8 @@ export const en: Record<TranslationKey, string> = {
     "Text mode only delivers when the admin has messaged the business number within the last 24 hours.",
   "admin.whatsapp.modeTemplateDesc":
     "Uses an approved Meta template for reliable delivery outside the 24-hour window.",
+  "admin.whatsapp.deliveryNote":
+    "Note: SENT only means Meta accepted the request; outside the 24h window an approved template is required for delivery.",
   "admin.whatsapp.enableLabel": "Enable WhatsApp alerts for new orders",
   "admin.whatsapp.adminNumbers": "Admin Numbers (masked)",
   "admin.whatsapp.noNumbers": "No admin numbers configured",
@@ -278,6 +280,31 @@ export const en: Record<TranslationKey, string> = {
   "admin.whatsapp.colOrder": "Order",
   "admin.whatsapp.colStatus": "Status",
   "admin.whatsapp.colError": "Details",
+
+  // Admin Telegram Alerts
+  "admin.telegram.title": "Telegram New-Order Alerts",
+  "admin.telegram.configured": "Configured",
+  "admin.telegram.notConfigured": "Not Configured",
+  "admin.telegram.desc":
+    "Receive instant new-order alerts on Telegram with no 24-hour window or template approval limits.",
+  "admin.telegram.setupHint":
+    "How to connect: Open your Telegram bot, press Start (/start), then set your numeric chat ID in server env or add extra chat IDs below.",
+  "admin.telegram.enableLabel": "Enable Telegram alerts for new orders",
+  "admin.telegram.chatIds": "Active Chat IDs (masked)",
+  "admin.telegram.noChatIds": "No Telegram chat IDs configured",
+  "admin.telegram.extraChatIdsLabel": "Extra chat IDs (comma-separated)",
+  "admin.telegram.extraChatIdsPlaceholder": "123456789, -1001234567890",
+  "admin.telegram.saveChatIds": "Save Chat IDs",
+  "admin.telegram.sendTest": "Send Test Alert",
+  "admin.telegram.sendingTest": "Sending...",
+  "admin.telegram.testSuccess": "Telegram test alert sent successfully!",
+  "admin.telegram.testFailed": "Telegram test alert failed",
+  "admin.telegram.recentLogs": "Recent Alert Logs",
+  "admin.telegram.noLogs": "No Telegram alert logs yet",
+  "admin.telegram.colTime": "Time",
+  "admin.telegram.colOrder": "Order",
+  "admin.telegram.colStatus": "Status",
+  "admin.telegram.colError": "Details",
 
   // Admin Customers
   "admin.customers.title": "Customer Directory",

@@ -812,7 +812,7 @@ function AbandonedCartsContent() {
         open={Boolean(selectedCart)}
         onOpenChange={(open) => !open && setSelectedCart(null)}
       >
-        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+        <DialogContent className="bg-white sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("admin.abandoned.details")}</DialogTitle>
           </DialogHeader>
