@@ -48,11 +48,14 @@ export function DashboardSidebar({
   const titleByUrl: Record<string, TranslationKey> = {
     "/admin": "admin.nav.dashboard",
     "/admin/orders": "admin.nav.orders",
+    "/admin/courier": "admin.nav.courier",
     "/admin/abandoned-carts": "admin.nav.abandonedCarts",
     "/admin/products": "admin.nav.products",
     "/admin/categories": "admin.nav.categories",
     "/admin/offers": "admin.nav.offers",
     "/admin/delivery": "admin.nav.delivery",
+    "/admin/alerts": "admin.nav.alerts",
+    "/admin/pixel": "admin.nav.pixel",
     "/admin/settings": "admin.nav.settings",
     "/admin/engagement": "admin.nav.engagement",
     "/admin/customers": "admin.nav.customers",
@@ -68,6 +71,7 @@ export function DashboardSidebar({
       labelKey: "admin.group.sales",
       urls: [
         "/admin/orders",
+        "/admin/courier",
         "/admin/abandoned-carts",
         "/admin/products",
         "/admin/categories",
@@ -76,11 +80,16 @@ export function DashboardSidebar({
     },
     {
       labelKey: "admin.group.marketing",
-      urls: ["/admin/offers", "/admin/delivery", "/admin/engagement"],
+      urls: [
+        "/admin/offers",
+        "/admin/delivery",
+        "/admin/engagement",
+        "/admin/pixel",
+      ],
     },
     {
       labelKey: "admin.group.system",
-      urls: ["/admin/settings", "/admin/account"],
+      urls: ["/admin/alerts", "/admin/settings", "/admin/account"],
     },
   ];
 

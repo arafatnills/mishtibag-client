@@ -4,6 +4,7 @@ import type {
   CouponValidationResult,
   Order,
   PaymentMethod,
+  PublicCourierTrackingStep,
   TrackOrderResponse,
 } from "@/types";
 
@@ -62,4 +63,15 @@ export function validateCoupon(payload: { code: string; subtotal: number }) {
     method: "POST",
     body: payload,
   });
+}
+
+export function trackOrderCourierSteps(params: {
+  orderNumber: string;
+  phone?: string;
+}) {
+  const query: Record<string, string> = { orderNumber: params.orderNumber };
+  if (params.phone) query.phone = params.phone;
+  return apiClient<
+    ApiResponse<{ available: boolean; steps: PublicCourierTrackingStep[] }>
+  >("/orders/track/steps", { query });
 }

@@ -2,16 +2,21 @@
 
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   Gift,
   MapPin,
   PackageSearch,
   Search,
   Sparkles,
+  Truck,
   User,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import PageHero from "@/components/shared/PageHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +26,7 @@ import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useTrackOrder } from "@/hooks";
+import { useTrackOrder, useTrackOrderCourierSteps } from "@/hooks";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { formatDeliveryRange } from "@/lib/availability";
 import {
@@ -176,6 +181,27 @@ function TrackedOrderCard({
   isHighlighted: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [showCourierSteps, setShowCourierSteps] = useState(false);
+
+  const { data: courierStepsRes, isFetching: isFetchingSteps } =
+    useTrackOrderCourierSteps(
+      { orderNumber: order.orderNumber },
+      Boolean(order.courier) && showCourierSteps,
+    );
+
+  const handleCopyTrackingCode = async () => {
+    if (!order.courier?.trackingCode) return;
+    try {
+      await navigator.clipboard.writeText(order.courier.trackingCode);
+      setCopiedCode(true);
+      toast.success(t("admin.courier.copied"));
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      toast.error(t("common.error"));
+    }
+  };
+
   const deliveryWindowLabel = order.isPreOrder
     ? formatDeliveryRange(
         order.expectedDeliveryFrom,
@@ -259,6 +285,100 @@ function TrackedOrderCard({
 
       <OrderTimeline order={order} />
 
+      {order.courier && (
+        <div className="space-y-3 rounded-xl border border-border bg-brand-green-tint/70 p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-foreground">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-mint text-primary">
+                <Truck className="size-4" strokeWidth={1.75} />
+              </span>
+              <span>{t("tracking.courier.provider")}</span>
+            </div>
+            <Badge
+              variant="plain"
+              className="border-primary/20 bg-brand-mint text-primary"
+            >
+              {lang === "en"
+                ? order.courier.statusLabelEn
+                : order.courier.statusLabelBn}
+            </Badge>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">
+                {t("tracking.courier.trackingCode")}
+              </p>
+              <p className="font-mono text-sm font-bold text-primary">
+                {order.courier.trackingCode}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleCopyTrackingCode}
+              aria-label={t("tracking.courier.copyCode")}
+              className="gap-1.5"
+            >
+              {copiedCode ? (
+                <Check className="size-4 text-primary" strokeWidth={1.75} />
+              ) : (
+                <Copy className="size-4" strokeWidth={1.75} />
+              )}
+              {copiedCode ? t("admin.courier.copied") : t("admin.courier.copy")}
+            </Button>
+          </div>
+
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isFetchingSteps}
+              onClick={() => setShowCourierSteps((v) => !v)}
+              className="gap-1.5"
+            >
+              <Clock className="size-4" strokeWidth={1.75} />
+              {isFetchingSteps
+                ? t("tracking.courier.loadingSteps")
+                : t("tracking.courier.loadSteps")}
+            </Button>
+
+            {showCourierSteps && !isFetchingSteps && (
+              <div className="mt-3 space-y-2 rounded-lg border border-border bg-white p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {t("tracking.courier.stepsTitle")}
+                </p>
+                {(courierStepsRes?.data?.steps?.length ?? 0) === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("tracking.courier.noSteps")}
+                  </p>
+                ) : (
+                  <ol className="space-y-2">
+                    {courierStepsRes?.data.steps.map((step, idx) => (
+                      <li
+                        key={`${step.stage}-${idx}`}
+                        className="flex items-start justify-between gap-2 border-b border-border/50 pb-1.5 text-xs last:border-none last:pb-0"
+                      >
+                        <span className="font-medium text-foreground">
+                          {lang === "en" ? step.labelEn : step.labelBn}
+                        </span>
+                        {step.time && (
+                          <span className="shrink-0 text-muted-foreground">
+                            {new Date(step.time).toLocaleString("bn-BD")}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <Separator className="bg-border" />
 
       {/* Items & Totals */}
@@ -322,37 +442,60 @@ function TrackedOrderCard({
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const { getNumParam, setParams } = useUrlFilters();
   const urlPage = getNumParam("page", 1, 1, 1000);
   const resultsTopRef = useRef<HTMLDivElement>(null);
 
-  const initialOrderParam =
-    searchParams.get("orderNumber") || searchParams.get("order") || "";
+  const rawUrlOrder = (
+    searchParams.get("orderNumber") ||
+    searchParams.get("order") ||
+    ""
+  ).trim();
+  const rawUrlPhone = (searchParams.get("phone") || "").trim();
 
-  const [orderNumber, setOrderNumber] = useState(initialOrderParam);
-  const [phone, setPhone] = useState("");
+  const [orderNumber, setOrderNumber] = useState(rawUrlOrder);
+  const [phone, setPhone] = useState(rawUrlPhone);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState<{
-    orderNumber?: string;
-    phone?: string;
-  } | null>(() => {
-    if (initialOrderParam.trim()) {
-      return {
-        orderNumber: normalizeOrderIdInput(initialOrderParam),
-      };
-    }
-    return null;
-  });
+
+  const urlNormalizedOrder = rawUrlOrder
+    ? normalizeOrderIdInput(rawUrlOrder)
+    : undefined;
+  const urlNormalizedPhone = rawUrlPhone
+    ? normalizePhoneInput(rawUrlPhone)
+    : undefined;
+
+  const isUrlOrderValid =
+    !urlNormalizedOrder || /^MB-\d{4}-\d{6}$/.test(urlNormalizedOrder);
+  const isUrlPhoneValid =
+    !urlNormalizedPhone || BD_PHONE_REGEX.test(urlNormalizedPhone);
+
+  const submitted =
+    (urlNormalizedOrder || urlNormalizedPhone) &&
+    isUrlOrderValid &&
+    isUrlPhoneValid
+      ? {
+          orderNumber: urlNormalizedOrder,
+          phone: urlNormalizedPhone,
+        }
+      : null;
 
   useEffect(() => {
-    const qp =
-      searchParams.get("orderNumber") || searchParams.get("order") || "";
-    if (qp.trim()) {
-      const normalized = normalizeOrderIdInput(qp);
-      setOrderNumber(qp);
-      setSubmitted({ orderNumber: normalized });
+    setOrderNumber(rawUrlOrder);
+    setPhone(rawUrlPhone);
+    if (urlNormalizedOrder && !/^MB-\d{4}-\d{6}$/.test(urlNormalizedOrder)) {
+      setValidationError(
+        "সঠিক অর্ডার আইডি লিখুন (যেমন: MB-2026-000001 অথবা MB2026000001)।",
+      );
+    } else if (urlNormalizedPhone && !BD_PHONE_REGEX.test(urlNormalizedPhone)) {
+      setValidationError(
+        "সঠিক ১১ ডিজিটের মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX বা +88017XXXXXXXX)।",
+      );
+    } else {
+      setValidationError(null);
     }
-  }, [searchParams]);
+  }, [rawUrlOrder, rawUrlPhone, urlNormalizedOrder, urlNormalizedPhone]);
 
   const { data, isLoading, isFetching, isError, error } = useTrackOrder(
     {
@@ -410,13 +553,11 @@ function TrackOrderContent() {
       }
     }
 
-    setSubmitted({
-      orderNumber: normalizedOrder,
-      phone: normalizedPhone,
-    });
-    if (urlPage !== 1) {
-      setParams({ page: 1 }, { resetPage: false });
-    }
+    const next = new URLSearchParams();
+    if (normalizedOrder) next.set("orderNumber", normalizedOrder);
+    if (normalizedPhone) next.set("phone", normalizedPhone);
+    const qs = next.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   return (

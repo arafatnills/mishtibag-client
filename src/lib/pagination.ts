@@ -23,6 +23,7 @@ export const PAGINATION_LIMITS = {
   ADMIN_WHATSAPP_LOGS: 10,
   ADMIN_TELEGRAM_LOGS: 10,
   ADMIN_META_LOGS: 10,
+  ADMIN_STEADFAST_PAYMENTS: 10,
 } as const;
 
 export type PaginationItem = number | "ellipsis";

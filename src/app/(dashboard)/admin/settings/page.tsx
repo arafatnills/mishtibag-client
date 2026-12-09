@@ -1,16 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Save } from "lucide-react";
+import { Activity, Bell, PackageCheck, RefreshCw, Save } from "lucide-react";
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getSiteSettings, triggerSiteRebuild, updateSiteSettings } from "@/api";
 import { AdminHeroBannersTab } from "@/components/admin/AdminHeroBannersTab";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
-import { MetaTrackingCard } from "@/components/admin/MetaTrackingCard";
-import { TelegramAlertsCard } from "@/components/admin/TelegramAlertsCard";
-import { WhatsAppAlertsCard } from "@/components/admin/WhatsAppAlertsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -318,9 +316,45 @@ function AdminSettingsContent() {
             </CardContent>
           </Card>
 
-          <WhatsAppAlertsCard />
-          <TelegramAlertsCard />
-          <MetaTrackingCard />
+          <Card className="rounded-card border-border bg-white">
+            <CardContent className="space-y-3 pt-5">
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("admin.settings.dedicatedPagesNote")}
+              </p>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="justify-start gap-2"
+                >
+                  <Link href="/admin/courier">
+                    <PackageCheck className="size-4 text-primary" />
+                    <span>{t("admin.nav.courier")}</span>
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="justify-start gap-2"
+                >
+                  <Link href="/admin/alerts">
+                    <Bell className="size-4 text-primary" />
+                    <span>{t("admin.nav.alerts")}</span>
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="justify-start gap-2"
+                >
+                  <Link href="/admin/pixel">
+                    <Activity className="size-4 text-primary" />
+                    <span>{t("admin.nav.pixel")}</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="banners">

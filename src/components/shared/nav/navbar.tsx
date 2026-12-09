@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Search, ShoppingBag, Sparkles, X } from "lucide-react";
+import { ChevronDown, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -11,7 +11,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -27,9 +26,7 @@ import { cn } from "@/lib/utils";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
 import Logo from "../Logo";
 import { MobileMenu } from "./MobileMenu";
-import { fallbackCategoryLinks, moreNavLinks } from "./navLinks";
-
-type ActiveMenu = "categories" | "more" | null;
+import { fallbackCategoryLinks } from "./navLinks";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -38,7 +35,7 @@ export default function Navbar() {
   const [search, setSearch] = useState("");
   const [tabletSearchOpen, setTabletSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [openMenu, setOpenMenu] = useState<ActiveMenu>(null);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,7 +69,7 @@ export default function Navbar() {
   useEffect(() => {
     if (prevPathnameRef.current !== pathname) {
       prevPathnameRef.current = pathname;
-      setOpenMenu(null);
+      setCategoriesOpen(false);
       setTabletSearchOpen(false);
     }
   }, [pathname]);
@@ -95,29 +92,19 @@ export default function Navbar() {
     }
   };
 
-  const handleHoverEnter = (
-    menu: Exclude<ActiveMenu, null>,
-    pointerType?: string,
-  ) => {
+  const handleHoverEnter = (pointerType?: string) => {
     if (pointerType && pointerType !== "mouse") return;
     clearHoverTimers();
-    if (openMenu && openMenu !== menu) {
-      setOpenMenu(menu);
-      return;
-    }
     openTimerRef.current = setTimeout(() => {
-      setOpenMenu(menu);
+      setCategoriesOpen(true);
     }, 90);
   };
 
-  const handleHoverLeave = (
-    menu: Exclude<ActiveMenu, null>,
-    pointerType?: string,
-  ) => {
+  const handleHoverLeave = (pointerType?: string) => {
     if (pointerType && pointerType !== "mouse") return;
     clearHoverTimers();
     closeTimerRef.current = setTimeout(() => {
-      setOpenMenu((prev) => (prev === menu ? null : prev));
+      setCategoriesOpen(false);
     }, 140);
   };
 
@@ -131,11 +118,7 @@ export default function Navbar() {
     router.push(q ? `/shop?search=${encodeURIComponent(q)}` : "/shop");
   };
 
-  const isCategoryRouteActive =
-    pathname === "/shop" || pathname.startsWith("/categories");
-  const isMoreRouteActive = moreNavLinks.some((item) =>
-    pathname.startsWith(item.href),
-  );
+  const isCategoryRouteActive = pathname.startsWith("/categories");
 
   const navLinkClass = (active: boolean) =>
     cn(
@@ -200,33 +183,37 @@ export default function Navbar() {
             {t("nav.home")}
           </Link>
 
-          {/* Categories Dropdown */}
+          <Link
+            href="/shop"
+            aria-current={pathname === "/shop" ? "page" : undefined}
+            className={navLinkClass(pathname === "/shop")}
+          >
+            {t("nav.allProducts")}
+          </Link>
+
+          {/* Categories Dropdown (only dropdown in navbar) */}
           <DropdownMenu
             modal={false}
-            open={openMenu === "categories"}
+            open={categoriesOpen}
             onOpenChange={(next) => {
               clearHoverTimers();
-              setOpenMenu(next ? "categories" : null);
+              setCategoriesOpen(next);
             }}
           >
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                onPointerEnter={(e) =>
-                  handleHoverEnter("categories", e.pointerType)
-                }
-                onPointerLeave={(e) =>
-                  handleHoverLeave("categories", e.pointerType)
-                }
+                onPointerEnter={(e) => handleHoverEnter(e.pointerType)}
+                onPointerLeave={(e) => handleHoverLeave(e.pointerType)}
                 className={navLinkClass(
-                  isCategoryRouteActive || openMenu === "categories",
+                  isCategoryRouteActive || categoriesOpen,
                 )}
               >
                 <span>{t("nav.categories")}</span>
                 <ChevronDown
                   className={cn(
                     "size-3.5 transition-transform duration-150",
-                    openMenu === "categories" && "rotate-180",
+                    categoriesOpen && "rotate-180",
                   )}
                   strokeWidth={1.75}
                 />
@@ -235,29 +222,10 @@ export default function Navbar() {
             <DropdownMenuContent
               align="start"
               collisionPadding={8}
-              onPointerEnter={(e) =>
-                handleHoverEnter("categories", e.pointerType)
-              }
-              onPointerLeave={(e) =>
-                handleHoverLeave("categories", e.pointerType)
-              }
+              onPointerEnter={(e) => handleHoverEnter(e.pointerType)}
+              onPointerLeave={(e) => handleHoverLeave(e.pointerType)}
               className="w-auto min-w-56 max-h-[min(70dvh,28rem)]"
             >
-              <DropdownMenuItem asChild>
-                <Link
-                  href="/shop"
-                  onClick={() => setOpenMenu(null)}
-                  className={cn(
-                    "min-h-11 w-full cursor-pointer justify-between rounded-lg px-3 py-2 text-sm font-medium md:min-h-10",
-                    pathname === "/shop" &&
-                      "bg-brand-mint font-semibold text-primary",
-                  )}
-                >
-                  <span>{t("nav.allProducts")}</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-
               {isCategoriesLoading && categories.length === 0 ? (
                 <div className="space-y-1.5 p-2">
                   <Skeleton className="h-8 w-full rounded-md" />
@@ -272,7 +240,7 @@ export default function Navbar() {
                     <DropdownMenuItem key={cat.id} asChild>
                       <Link
                         href={href}
-                        onClick={() => setOpenMenu(null)}
+                        onClick={() => setCategoriesOpen(false)}
                         className={cn(
                           "min-h-11 w-full cursor-pointer justify-between gap-4 rounded-lg px-3 py-2 text-sm font-medium md:min-h-10",
                           active && "bg-brand-mint font-semibold text-primary",
@@ -295,7 +263,7 @@ export default function Navbar() {
                     <DropdownMenuItem key={cat.href} asChild>
                       <Link
                         href={cat.href}
-                        onClick={() => setOpenMenu(null)}
+                        onClick={() => setCategoriesOpen(false)}
                         className={cn(
                           "min-h-11 w-full cursor-pointer rounded-lg px-3 py-2 text-sm font-medium md:min-h-10",
                           active && "bg-brand-mint font-semibold text-primary",
@@ -306,24 +274,6 @@ export default function Navbar() {
                     </DropdownMenuItem>
                   );
                 })
-              )}
-
-              {hasPreOrderProducts && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/shop?availability=preorder"
-                      onClick={() => setOpenMenu(null)}
-                      className="min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-[#FEF6E6]/70 px-3 py-2 text-sm font-semibold text-[#9A6506] hover:bg-[#FEF6E6] focus:bg-[#FEF6E6] md:min-h-10"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Sparkles className="size-3.5" strokeWidth={1.75} />
-                        {t("nav.preOrder")}
-                      </span>
-                    </Link>
-                  </DropdownMenuItem>
-                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -345,61 +295,6 @@ export default function Navbar() {
           >
             {t("nav.trackOrder")}
           </Link>
-
-          {/* More Dropdown */}
-          <DropdownMenu
-            modal={false}
-            open={openMenu === "more"}
-            onOpenChange={(next) => {
-              clearHoverTimers();
-              setOpenMenu(next ? "more" : null);
-            }}
-          >
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                onPointerEnter={(e) => handleHoverEnter("more", e.pointerType)}
-                onPointerLeave={(e) => handleHoverLeave("more", e.pointerType)}
-                className={navLinkClass(
-                  isMoreRouteActive || openMenu === "more",
-                )}
-              >
-                <span>{t("nav.more")}</span>
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 transition-transform duration-150",
-                    openMenu === "more" && "rotate-180",
-                  )}
-                  strokeWidth={1.75}
-                />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              collisionPadding={8}
-              onPointerEnter={(e) => handleHoverEnter("more", e.pointerType)}
-              onPointerLeave={(e) => handleHoverLeave("more", e.pointerType)}
-              className="w-auto min-w-52 max-h-[min(70dvh,28rem)]"
-            >
-              {moreNavLinks.map((item) => {
-                const active = pathname.startsWith(item.href);
-                return (
-                  <DropdownMenuItem key={item.href} asChild>
-                    <Link
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className={cn(
-                        "min-h-11 w-full cursor-pointer rounded-lg px-3 py-2 text-sm font-medium md:min-h-10",
-                        active && "bg-brand-mint font-semibold text-primary",
-                      )}
-                    >
-                      {t(item.labelKey)}
-                    </Link>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">

@@ -8,6 +8,7 @@ import {
   PackageSearch,
   Phone,
   Search,
+  ShoppingBag,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -151,13 +152,6 @@ export function MobileMenu({
               </AccordionTrigger>
               <AccordionContent className="pb-2">
                 <div className="flex flex-col gap-1">
-                  <Link
-                    href="/shop"
-                    onClick={() => setOpen(false)}
-                    className={plainRowClass(pathname === "/shop")}
-                  >
-                    {t("nav.allProducts")}
-                  </Link>
                   {categories.length > 0
                     ? categories.map((cat) => {
                         const href = `/categories/${cat.slug}`;
@@ -230,7 +224,7 @@ export function MobileMenu({
             </AccordionItem>
           </Accordion>
 
-          {/* Plain Top-level Links: Home, Offers, Track Order */}
+          {/* Plain Top-level Links: Home, All Products, Offers, Track Order */}
           <nav aria-label="Mobile menu" className="flex flex-col gap-1">
             <Link
               href="/"
@@ -239,6 +233,14 @@ export function MobileMenu({
             >
               <House className="size-4 text-primary" strokeWidth={1.75} />
               {t("nav.home")}
+            </Link>
+            <Link
+              href="/shop"
+              onClick={() => setOpen(false)}
+              className={plainRowClass(pathname === "/shop")}
+            >
+              <ShoppingBag className="size-4 text-primary" strokeWidth={1.75} />
+              {t("nav.allProducts")}
             </Link>
             <Link
               href="/offers"

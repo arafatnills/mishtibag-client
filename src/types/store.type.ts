@@ -328,6 +328,82 @@ export interface PaymentRecord {
   };
 }
 
+export type OrderSource =
+  | "WEBSITE"
+  | "FACEBOOK"
+  | "WHATSAPP"
+  | "PHONE"
+  | "OTHER";
+
+export type ManualOrderSource = Exclude<OrderSource, "WEBSITE">;
+
+export interface CustomerLookupResult {
+  found: boolean;
+  phone: string;
+  customerName: string | null;
+  email: string | null;
+  districtId: number | null;
+  districtName: string | null;
+  thanaId: number | null;
+  thanaName: string | null;
+  address: string | null;
+  lastOrderAt: string | null;
+}
+
+export interface ManualOrderPreviewResponse {
+  items: Array<{
+    productId: string;
+    variantId: string | null;
+    productNameBn: string;
+    productNameEn: string;
+    variantName: string | null;
+    imageUrl: string | null;
+    unitLabel: string;
+    unitPrice: number;
+    quantity: number;
+    freeQuantity: number;
+    lineTotal: number;
+    offerTitle: string | null;
+    availabilityStatus: AvailabilityStatus;
+  }>;
+  subtotal: number;
+  discount: number;
+  couponCode: string | null;
+  calculatedDeliveryCharge: number;
+  isFreeDeliveryApplied: boolean;
+  deliveryCharge: number;
+  deliveryChargeOverridden: boolean;
+  grandTotal: number;
+  isPreOrder: boolean;
+  expectedDeliveryFrom?: string | null;
+  expectedDeliveryTo?: string | null;
+}
+
+export interface CreateManualOrderPayload {
+  customerName: string;
+  phone: string;
+  email?: string;
+  address: string;
+  districtId: number;
+  thanaId: number;
+  deliveryNote?: string;
+  couponCode?: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  bkashSenderNumber?: string;
+  bkashTrxId?: string;
+  orderSource: ManualOrderSource;
+  orderStatus?: "PENDING" | "CONFIRMED";
+  adminNote?: string;
+  deliveryChargeOverride?: number;
+  deliveryOverrideReason?: string;
+  items: Array<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+  }>;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -348,9 +424,24 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  orderSource?: OrderSource;
+  createdByAdminId?: string | null;
+  adminNote?: string | null;
   isPreOrder?: boolean;
   expectedDeliveryFrom?: string | null;
   expectedDeliveryTo?: string | null;
+  courierProvider?: string | null;
+  consignmentId?: string | null;
+  trackingCode?: string | null;
+  courierStatus?: string | null;
+  courierNeedsAttention?: boolean;
+  courierBookedAt?: string | null;
+  courierStatusUpdatedAt?: string | null;
+  courierCodAmount?: number | null;
+  courierError?: string | null;
+  courierLastRaw?: unknown;
+  courierEvents?: CourierEventItem[];
+  customerRisk?: CustomerRiskSummary | null;
   items: OrderItem[];
   payment?: PaymentRecord | null;
   statusHistory?: OrderStatusHistoryItem[];
@@ -375,9 +466,20 @@ export interface PublicTrackedOrder {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  orderSource?: OrderSource;
+  createdByAdminId?: string | null;
+  adminNote?: string | null;
   isPreOrder?: boolean;
   expectedDeliveryFrom?: string | null;
   expectedDeliveryTo?: string | null;
+  courier?: {
+    provider: string;
+    trackingCode: string;
+    stage: string;
+    statusLabelBn: string;
+    statusLabelEn: string;
+    updatedAt?: string | null;
+  } | null;
   deliveredAt?: string | null;
   cancelledAt?: string | null;
   createdAt: string;
@@ -444,6 +546,13 @@ export interface DashboardAnalytics {
   recentOrders: Order[];
   revenueSeries: { date: string; revenue: number; orders: number }[];
   abandonedSummary?: AbandonedCartSummary;
+  courierSummary?: {
+    bookedCount: number;
+    inDeliveryCount: number;
+    deliveredCount: number;
+    returnedCount: number;
+    attentionCount: number;
+  };
 }
 
 export type AbandonedCartStatus =
@@ -607,4 +716,100 @@ export interface MetaTrackingTestResult {
   eventsReceived?: number;
   errorCode?: string;
   errorMessage?: string;
+}
+
+export type CourierRiskLevel = "LOW" | "MEDIUM" | "HIGH" | "UNKNOWN";
+
+export interface CustomerRiskSummary {
+  phone: string;
+  riskLevel: CourierRiskLevel;
+  totalParcels: number | null;
+  deliveredCount: number | null;
+  cancelledCount: number | null;
+  successRate: number | null;
+  scoringDisabled?: boolean;
+  rawResponse?: unknown;
+  cached?: boolean;
+  fetchedAt: string;
+  unavailableReason?: string;
+}
+
+export interface CourierEventItem {
+  id: string;
+  orderId?: string | null;
+  source:
+    | "BOOKING"
+    | "REFRESH"
+    | "WEBHOOK"
+    | "PICKUP_REQUEST"
+    | "RETURN_REQUEST";
+  status?: string | null;
+  processingStatus: string;
+  note?: string | null;
+  createdAt: string;
+  order?: {
+    orderNumber: string;
+    trackingCode?: string | null;
+  } | null;
+}
+
+export interface SteadfastStatusResponse {
+  provider: "STEADFAST";
+  configured: boolean;
+  enabled: boolean;
+  credentialsRejected: boolean;
+  credentialsRejectedUntil: number | null;
+  isReady: boolean;
+  baseUrlHost: string;
+  webhookConfigured: boolean;
+  balanceSnapshot: { balance: number | null; updatedAt: string } | null;
+}
+
+export interface SteadfastBalanceResponse {
+  balance: number | null;
+  cached: boolean;
+  updatedAt: string;
+  configured: boolean;
+  errorMessage?: string;
+}
+
+export interface SteadfastPaymentsResponse {
+  items: Record<string, unknown>[];
+  cached: boolean;
+  page: number;
+  configured: boolean;
+  errorMessage?: string;
+}
+
+export interface SteadfastTrackingStep {
+  status: string;
+  message: string;
+  timestamp: string | null;
+}
+
+export interface PublicCourierTrackingStep {
+  stage: string;
+  labelBn: string;
+  labelEn: string;
+  time: string | null;
+}
+
+export interface SteadfastBulkBookItemResult {
+  orderId: string;
+  orderNumber?: string;
+  outcome: "booked" | "skipped" | "failed";
+  consignmentId?: string;
+  trackingCode?: string;
+  errorCode?: string;
+  reason: string;
+}
+
+export interface SteadfastBulkBookResponse {
+  results: SteadfastBulkBookItemResult[];
+  summary: {
+    total: number;
+    booked: number;
+    skipped: number;
+    failed: number;
+  };
 }

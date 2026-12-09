@@ -8,6 +8,7 @@ import {
   Clock,
   ShoppingCart,
   TrendingUp,
+  Truck,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -196,6 +197,67 @@ function DashboardContent() {
             </span>
           </div>
         </Link>
+      )}
+
+      {analytics.courierSummary && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-white px-4 py-3 text-xs sm:text-sm">
+          <div className="flex items-center gap-2 font-bold text-foreground">
+            <Truck
+              className="size-4 shrink-0 text-primary"
+              strokeWidth={1.75}
+            />
+            <span>{t("admin.dashboard.courierTitle")}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <Link
+              href="/admin/orders?courierBooked=yes"
+              className="hover:underline"
+            >
+              {t("admin.dashboard.courierBooked")}:{" "}
+              <strong className="text-primary">
+                {formatNumber(analytics.courierSummary.bookedCount)}
+              </strong>
+            </Link>
+            <Link
+              href="/admin/orders?courierBooked=yes&status=SHIPPED"
+              className="hover:underline"
+            >
+              {t("admin.dashboard.courierInDelivery")}:{" "}
+              <strong className="text-primary">
+                {formatNumber(analytics.courierSummary.inDeliveryCount)}
+              </strong>
+            </Link>
+            <Link
+              href="/admin/orders?courierBooked=yes&status=DELIVERED"
+              className="hover:underline"
+            >
+              {t("admin.dashboard.courierDelivered")}:{" "}
+              <strong className="text-primary">
+                {formatNumber(analytics.courierSummary.deliveredCount)}
+              </strong>
+            </Link>
+            <Link
+              href="/admin/orders?courierBooked=yes&status=RETURNED"
+              className="hover:underline"
+            >
+              {t("admin.dashboard.courierReturned")}:{" "}
+              <strong className="text-foreground">
+                {formatNumber(analytics.courierSummary.returnedCount)}
+              </strong>
+            </Link>
+            {analytics.courierSummary.attentionCount > 0 && (
+              <Link
+                href="/admin/orders?courierAttention=true"
+                className="rounded-full bg-brand-honey-tint px-2.5 py-0.5 font-semibold text-foreground hover:underline"
+              >
+                {t("admin.dashboard.courierAttention")}:{" "}
+                <strong>
+                  {formatNumber(analytics.courierSummary.attentionCount)}
+                </strong>
+              </Link>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Order Status Breakdown */}

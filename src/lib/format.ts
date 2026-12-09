@@ -1,4 +1,10 @@
-import type { Offer, OrderStatus, PaymentStatus, UnitType } from "@/types";
+import type {
+  Offer,
+  OrderSource,
+  OrderStatus,
+  PaymentStatus,
+  UnitType,
+} from "@/types";
 
 const BANGLA_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
 
@@ -125,3 +131,152 @@ export const PAYMENT_STATUS_LABELS: Record<
     color: "bg-brand-green-tint text-muted-foreground border-border",
   },
 };
+
+export const ORDER_SOURCE_LABELS: Record<
+  OrderSource,
+  { bn: string; en: string; color: string }
+> = {
+  WEBSITE: {
+    bn: "ওয়েবসাইট",
+    en: "Website",
+    color: "bg-white text-muted-foreground border-border",
+  },
+  FACEBOOK: {
+    bn: "Facebook",
+    en: "Facebook",
+    color: "bg-brand-green-tint text-primary border-primary/25",
+  },
+  WHATSAPP: {
+    bn: "WhatsApp",
+    en: "WhatsApp",
+    color: "bg-brand-mint text-primary border-primary/25",
+  },
+  PHONE: {
+    bn: "ফোন কল",
+    en: "Phone Call",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  },
+  OTHER: {
+    bn: "অন্যান্য",
+    en: "Other",
+    color: "bg-muted text-foreground border-border",
+  },
+};
+
+export const COURIER_STATUS_META: Record<
+  string,
+  { bn: string; en: string; color: string; attention?: boolean }
+> = {
+  pending: {
+    bn: "বুক করা হয়েছে — Steadfast অনুমোদন/পিকআপের অপেক্ষায়",
+    en: "Booked, waiting for Steadfast approval/pickup",
+    color: "bg-brand-green-tint text-primary border-border",
+  },
+  in_review: {
+    bn: "বুক করা হয়েছে — Steadfast অনুমোদন/পিকআপের অপেক্ষায়",
+    en: "Booked, waiting for Steadfast approval/pickup",
+    color: "bg-brand-green-tint text-primary border-border",
+  },
+  hold: {
+    bn: "হোল্ড অবস্থায়",
+    en: "On hold",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+    attention: true,
+  },
+  delivered_approval_pending: {
+    bn: "অপেক্ষমাণ নিশ্চিতকরণ",
+    en: "Awaiting confirmation",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  },
+  partial_delivered_approval_pending: {
+    bn: "অপেক্ষমাণ নিশ্চিতকরণ",
+    en: "Awaiting confirmation",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  },
+  cancelled_approval_pending: {
+    bn: "অপেক্ষমাণ নিশ্চিতকরণ",
+    en: "Awaiting confirmation",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  },
+  unknown_approval_pending: {
+    bn: "অপেক্ষমাণ নিশ্চিতকরণ",
+    en: "Awaiting confirmation",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+  },
+  delivered: {
+    bn: "ডেলিভারি সম্পন্ন",
+    en: "Delivered",
+    color: "bg-brand-mint-accent/70 text-primary border-primary/25",
+  },
+  partial_delivered: {
+    bn: "আংশিক ডেলিভারি",
+    en: "Partial delivery",
+    color: "bg-brand-honey-tint text-foreground border-brand-honey/50",
+    attention: true,
+  },
+  cancelled: {
+    bn: "রিটার্ন / বাতিল",
+    en: "Cancelled / Return",
+    color: "bg-brand-red-tint text-destructive border-brand-red-border",
+  },
+  exceptional: {
+    bn: "সমস্যা (Exceptional)",
+    en: "Exceptional",
+    color: "bg-brand-red-tint text-destructive border-brand-red-border",
+    attention: true,
+  },
+  unknown: {
+    bn: "অজানা স্ট্যাটাস",
+    en: "Unknown status",
+    color: "bg-muted text-muted-foreground border-border",
+  },
+};
+
+export function isKnownCourierStatusKey(status?: string | null): boolean {
+  const key = (status || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (!key || key === "unknown") return false;
+  return (
+    Boolean(COURIER_STATUS_META[key]) ||
+    key.startsWith("partial_delivered_return_") ||
+    key.startsWith("cancelled_return_")
+  );
+}
+
+export function getCourierStatusInfo(status?: string | null) {
+  const key = (status || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (COURIER_STATUS_META[key]) {
+    return COURIER_STATUS_META[key];
+  }
+  if (key.startsWith("partial_delivered_return_")) {
+    return {
+      bn: "আংশিক রিটার্ন প্রক্রিয়াধীন",
+      en: "Partial return in progress",
+      color: "bg-brand-honey-tint text-foreground border-brand-honey/40",
+      attention: true,
+    };
+  }
+  if (key.startsWith("cancelled_return_")) {
+    return {
+      bn:
+        key === "cancelled_return_received"
+          ? "রিটার্ন রিসিভ হয়েছে"
+          : "রিটার্ন প্রক্রিয়াধীন",
+      en:
+        key === "cancelled_return_received"
+          ? "Return received"
+          : "Return in progress",
+      color: "bg-brand-red-tint text-destructive border-brand-red-border",
+    };
+  }
+  return {
+    bn: key || "অজানা স্ট্যাটাস",
+    en: key || "Unknown status",
+    color: "bg-muted text-muted-foreground border-border",
+  };
+}

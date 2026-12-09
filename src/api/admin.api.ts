@@ -9,21 +9,32 @@ import type {
   Category,
   ContactMessage,
   Coupon,
+  CourierEventItem,
+  CreateManualOrderPayload,
+  CustomerLookupResult,
+  CustomerRiskSummary,
   CustomerSummary,
   DashboardAnalytics,
   DeliveryZone,
   District,
+  ManualOrderPreviewResponse,
   MetaTrackingLog,
   MetaTrackingStatusResponse,
   MetaTrackingTestResult,
   Offer,
   Order,
+  OrderSource,
   OrderStatus,
   PaymentMethod,
   PaymentRecord,
   PaymentStatus,
   Product,
   SiteSetting,
+  SteadfastBalanceResponse,
+  SteadfastBulkBookResponse,
+  SteadfastPaymentsResponse,
+  SteadfastStatusResponse,
+  SteadfastTrackingStep,
   TelegramNotificationLog,
   TelegramStatusResponse,
   TelegramTestResult,
@@ -59,8 +70,12 @@ export function getAdminOrders(
     orderStatus?: OrderStatus | "";
     paymentStatus?: PaymentStatus | "";
     paymentMethod?: PaymentMethod | "";
+    orderSource?: OrderSource | "";
     districtId?: number | "";
     isPreOrder?: "true" | "false" | "";
+    courierStatus?: string;
+    courierBooked?: "yes" | "no" | "";
+    courierAttention?: "true" | "false" | "";
     dateFrom?: string;
     dateTo?: string;
     sortBy?: string;
@@ -74,8 +89,12 @@ export function getAdminOrders(
   if (params.orderStatus) query.orderStatus = params.orderStatus;
   if (params.paymentStatus) query.paymentStatus = params.paymentStatus;
   if (params.paymentMethod) query.paymentMethod = params.paymentMethod;
+  if (params.orderSource) query.orderSource = params.orderSource;
   if (params.districtId) query.districtId = params.districtId;
   if (params.isPreOrder) query.isPreOrder = params.isPreOrder;
+  if (params.courierStatus) query.courierStatus = params.courierStatus;
+  if (params.courierBooked) query.courierBooked = params.courierBooked;
+  if (params.courierAttention) query.courierAttention = params.courierAttention;
   if (params.dateFrom) query.dateFrom = params.dateFrom;
   if (params.dateTo) query.dateTo = params.dateTo;
   if (params.sortBy) query.sortBy = params.sortBy;
@@ -84,9 +103,13 @@ export function getAdminOrders(
 }
 
 export function getAdminOrderById(id: string) {
-  return apiClient<ApiResponse<{ order: Order; shop: SiteSetting | null }>>(
-    `/orders/admin/${id}`,
-  );
+  return apiClient<
+    ApiResponse<{
+      order: Order;
+      shop: SiteSetting | null;
+      customerRisk?: CustomerRiskSummary | null;
+    }>
+  >(`/orders/admin/${id}`);
 }
 
 export function updateOrderStatus(
@@ -105,6 +128,40 @@ export function updateOrderPaymentStatus(
 ) {
   return apiClient<ApiResponse<Order>>(`/orders/admin/${id}/payment-status`, {
     method: "PATCH",
+    body: payload,
+  });
+}
+
+export function lookupCustomerByPhone(phone: string) {
+  return apiClient<ApiResponse<CustomerLookupResult>>(
+    "/admin/customers/lookup",
+    { query: { phone } },
+  );
+}
+
+export function previewManualOrder(payload: {
+  districtId: number;
+  thanaId: number;
+  couponCode?: string;
+  deliveryChargeOverride?: number;
+  items: Array<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+  }>;
+}) {
+  return apiClient<ApiResponse<ManualOrderPreviewResponse>>(
+    "/admin/orders/manual/preview",
+    {
+      method: "POST",
+      body: payload,
+    },
+  );
+}
+
+export function createManualOrder(payload: CreateManualOrderPayload) {
+  return apiClient<ApiResponse<Order>>("/admin/orders/manual", {
+    method: "POST",
     body: payload,
   });
 }
@@ -760,4 +817,106 @@ export function bulkDeleteAdminAbandonedCarts(payload: {
       body: payload,
     },
   );
+}
+
+// Steadfast Courier
+export function getSteadfastStatus() {
+  return apiClient<ApiResponse<SteadfastStatusResponse>>(
+    "/admin/courier/steadfast/status",
+  );
+}
+
+export function getSteadfastLogs(
+  params: { page?: number; limit?: number; processingStatus?: string } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.processingStatus) query.processingStatus = params.processingStatus;
+  return apiClient<ApiResponse<CourierEventItem[]>>(
+    "/admin/courier/steadfast/logs",
+    { query },
+  );
+}
+
+export function updateSteadfastSettings(courierEnabled: boolean) {
+  return apiClient<ApiResponse<SteadfastStatusResponse>>(
+    "/admin/courier/steadfast/settings",
+    {
+      method: "PATCH",
+      body: { courierEnabled },
+    },
+  );
+}
+
+export function getSteadfastBalance(force = false) {
+  return apiClient<ApiResponse<SteadfastBalanceResponse>>(
+    "/admin/courier/steadfast/balance",
+    {
+      query: force ? { force: "true" } : undefined,
+    },
+  );
+}
+
+export function getSteadfastPayments(params: { page?: number } = {}) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  return apiClient<ApiResponse<SteadfastPaymentsResponse>>(
+    "/admin/courier/steadfast/payments",
+    { query },
+  );
+}
+
+export function bookOrderWithSteadfast(
+  orderId: string,
+  payload: { confirmUnverifiedPayment?: boolean; note?: string } = {},
+) {
+  return apiClient<ApiResponse<Order>>(
+    `/admin/orders/${orderId}/courier/book`,
+    {
+      method: "POST",
+      body: payload,
+    },
+  );
+}
+
+export function bulkBookWithSteadfast(payload: {
+  orderIds: string[];
+  confirmUnverifiedPayment?: boolean;
+}) {
+  return apiClient<ApiResponse<SteadfastBulkBookResponse>>(
+    "/admin/courier/steadfast/bulk-book",
+    {
+      method: "POST",
+      body: payload,
+    },
+  );
+}
+
+export function refreshOrderCourierStatus(orderId: string) {
+  return apiClient<
+    ApiResponse<{
+      cached: boolean;
+      refreshedSecondsAgo: number;
+      order: Order;
+    }>
+  >(`/admin/orders/${orderId}/courier/refresh`, {
+    method: "POST",
+  });
+}
+
+export function getOrderCourierTrackings(orderId: string) {
+  return apiClient<
+    ApiResponse<{
+      cached: boolean;
+      steps: SteadfastTrackingStep[];
+      errorMessage?: string;
+    }>
+  >(`/admin/orders/${orderId}/courier/trackings`);
+}
+
+export function getCustomerRisk(phone: string, refresh = false) {
+  return apiClient<ApiResponse<CustomerRiskSummary>>("/admin/customers/risk", {
+    query: refresh ? { phone, refresh: "true" } : { phone },
+  });
 }

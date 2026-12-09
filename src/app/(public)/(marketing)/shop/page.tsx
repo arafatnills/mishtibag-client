@@ -77,7 +77,12 @@ function ShopContent() {
   );
   const page = getNumParam("page", 1, 1, 1000);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const listTopRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const search = urlSearch;
   const setSearch = (v: string) => setSearchInput(v);
@@ -93,23 +98,26 @@ function ShopContent() {
     setParams({ sort: v }, { defaults: { sort: "newest" } });
 
   const { data: categoriesRes } = usePublicCategories();
-  const categories = categoriesRes?.data || [];
+  const categories = mounted ? categoriesRes?.data || [] : [];
 
-  const { data: productsRes, isLoading } = usePublicProducts({
-    search: search.trim() || undefined,
-    category: category || undefined,
-    minPrice: minPrice ? Number(minPrice) : undefined,
-    maxPrice: maxPrice ? Number(maxPrice) : undefined,
-    inStock: inStock || undefined,
-    hasOffer: hasOffer || undefined,
-    availability: availability !== "all" ? availability : undefined,
-    sort,
-    page,
-    limit: PAGINATION_LIMITS.SHOP_PRODUCTS,
-  });
+  const { data: productsRes, isLoading: isProductsLoading } = usePublicProducts(
+    {
+      search: search.trim() || undefined,
+      category: category || undefined,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      inStock: inStock || undefined,
+      hasOffer: hasOffer || undefined,
+      availability: availability !== "all" ? availability : undefined,
+      sort,
+      page,
+      limit: PAGINATION_LIMITS.SHOP_PRODUCTS,
+    },
+  );
 
-  const products = productsRes?.data || [];
-  const meta = productsRes?.meta;
+  const isLoading = !mounted || isProductsLoading;
+  const products = mounted ? productsRes?.data || [] : [];
+  const meta = mounted ? productsRes?.meta : undefined;
 
   useEffect(() => {
     if (meta && meta.totalPages >= 1 && page > meta.totalPages) {
