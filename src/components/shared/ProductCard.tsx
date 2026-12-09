@@ -5,15 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { canOrderProduct, getEffectiveAvailability } from "@/lib/availability";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { trackMetaEvent } from "@/lib/meta/pixel";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart.store";
 import type { Product } from "@/types";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { t, pick, formatPrice, formatNumber, unitLabel } = useTranslation();
-  const addItem = useCartStore((s) => s.addItem);
+  const addItemSafely = useCartStore((s) => s.addItemSafely);
   const setOpen = useCartStore((s) => s.setOpen);
 
   const defaultVariant =
@@ -35,16 +37,58 @@ export default function ProductCard({ product }: { product: Product }) {
       ? Math.round((1 - displayPrice / originalPrice) * 100)
       : 0;
 
-  const isOutOfStock = product.stock <= 0;
+  const effectiveStatus = getEffectiveAvailability(product);
+  const isPreOrder = effectiveStatus === "PRE_ORDER";
+  const isComingSoon = effectiveStatus === "COMING_SOON";
+  const isOutOfSeason = effectiveStatus === "OUT_OF_SEASON";
+  const orderableByStatus = canOrderProduct(product);
+  const isOutOfStock = isPreOrder
+    ? !orderableByStatus
+    : !orderableByStatus || product.stock <= 0;
   const imageUrl = optimizeImageUrl(product.images?.[0]?.url, 500);
   const productName = pick(product.nameBn, product.nameEn);
   const unitText = defaultVariant
     ? pick(defaultVariant.nameBn, defaultVariant.nameEn)
     : unitLabel(product.unitType, product.unitValue);
 
-  const handleQuickAdd = () => {
-    if (isOutOfStock) return;
-    addItem(product, defaultVariant, 1);
+  const badgeConfig = isPreOrder
+    ? {
+        label: t("availability.PRE_ORDER"),
+        className: "border border-[#F2A516]/40 bg-[#FEF6E6] text-[#9A6506]",
+      }
+    : isComingSoon
+      ? {
+          label: t("availability.COMING_SOON"),
+          className: "border border-border bg-white/95 text-muted-foreground",
+        }
+      : isOutOfSeason
+        ? {
+            label: t("availability.OUT_OF_SEASON"),
+            className: "border border-border bg-white/95 text-muted-foreground",
+          }
+        : null;
+
+  const ctaLabel = isComingSoon
+    ? t("availability.cta.comingSoon")
+    : isOutOfSeason
+      ? t("availability.cta.outOfSeason")
+      : isOutOfStock
+        ? t("shop.outOfStock")
+        : isPreOrder
+          ? t("availability.cta.preorder")
+          : t("shop.addToCart");
+
+  const statusText = isComingSoon
+    ? t("availability.COMING_SOON")
+    : isOutOfSeason
+      ? t("availability.OUT_OF_SEASON")
+      : isOutOfStock
+        ? t("shop.outOfStock")
+        : isPreOrder
+          ? t("availability.PRE_ORDER")
+          : t("status.stock.in");
+
+  const fireAddToCartSuccess = () => {
     trackMetaEvent("AddToCart", {
       content_ids: [product.id],
       content_type: "product",
@@ -54,8 +98,18 @@ export default function ProductCard({ product }: { product: Product }) {
       value: displayPrice,
       num_items: 1,
     });
-    toast.success(`${productName} — ${t("shop.addToCart")}`);
+    toast.success(`${productName} — ${ctaLabel}`);
     setOpen(true);
+  };
+
+  const handleQuickAdd = () => {
+    if (isOutOfStock) return;
+    const outcome = addItemSafely(product, defaultVariant, 1, {
+      onReplaced: fireAddToCartSuccess,
+    });
+    if (outcome === "added") {
+      fireAddToCartSuccess();
+    }
   };
 
   return (
@@ -73,6 +127,16 @@ export default function ProductCard({ product }: { product: Product }) {
           sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
           className="object-cover"
         />
+        {badgeConfig && (
+          <span
+            className={cn(
+              "absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-xs font-medium leading-snug",
+              badgeConfig.className,
+            )}
+          >
+            {badgeConfig.label}
+          </span>
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
@@ -106,10 +170,12 @@ export default function ProductCard({ product }: { product: Product }) {
           className={
             isOutOfStock
               ? "text-xs leading-relaxed font-medium text-muted-foreground"
-              : "text-xs leading-relaxed font-medium text-primary"
+              : isPreOrder
+                ? "text-xs leading-relaxed font-medium text-[#9A6506]"
+                : "text-xs leading-relaxed font-medium text-primary"
           }
         >
-          {isOutOfStock ? t("shop.outOfStock") : t("status.stock.in")}
+          {statusText}
         </p>
 
         <Button
@@ -120,7 +186,7 @@ export default function ProductCard({ product }: { product: Product }) {
           className="mt-1 min-h-11 w-full sm:min-h-9"
         >
           <ShoppingBag strokeWidth={1.75} />
-          {isOutOfStock ? t("shop.outOfStock") : t("shop.addToCart")}
+          {ctaLabel}
         </Button>
       </div>
     </article>

@@ -63,6 +63,13 @@ function ShopContent() {
   const maxPrice = getParam("maxPrice", "");
   const inStock = getParam("inStock", "") === "true";
   const hasOffer = getParam("hasOffer", "") === "true";
+  const availability = getEnumParam<
+    "all" | "available" | "preorder" | "comingsoon" | "outofseason"
+  >(
+    "availability",
+    ["all", "available", "preorder", "comingsoon", "outofseason"],
+    "all",
+  );
   const sort = getEnumParam<"newest" | "price_asc" | "price_desc" | "popular">(
     "sort",
     ["newest", "price_asc", "price_desc", "popular"],
@@ -79,6 +86,9 @@ function ShopContent() {
   const setMaxPrice = (v: string) => setParams({ maxPrice: v });
   const setInStock = (v: boolean) => setParams({ inStock: v ? "true" : "" });
   const setHasOffer = (v: boolean) => setParams({ hasOffer: v ? "true" : "" });
+  const setAvailability = (
+    v: "all" | "available" | "preorder" | "comingsoon" | "outofseason",
+  ) => setParams({ availability: v }, { defaults: { availability: "all" } });
   const setSort = (v: "newest" | "price_asc" | "price_desc" | "popular") =>
     setParams({ sort: v }, { defaults: { sort: "newest" } });
 
@@ -92,6 +102,7 @@ function ShopContent() {
     maxPrice: maxPrice ? Number(maxPrice) : undefined,
     inStock: inStock || undefined,
     hasOffer: hasOffer || undefined,
+    availability: availability !== "all" ? availability : undefined,
     sort,
     page,
     limit: PAGINATION_LIMITS.SHOP_PRODUCTS,
@@ -110,7 +121,8 @@ function ShopContent() {
     (category ? 1 : 0) +
     (minPrice || maxPrice ? 1 : 0) +
     (inStock ? 1 : 0) +
-    (hasOffer ? 1 : 0);
+    (hasOffer ? 1 : 0) +
+    (availability !== "all" ? 1 : 0);
 
   const clearFilters = () => {
     setSearchInput("");
@@ -313,9 +325,51 @@ function ShopContent() {
             )}
           </div>
 
+          {/* Availability chips */}
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            {(
+              [
+                { value: "all", label: t("availability.filter.all") },
+                {
+                  value: "available",
+                  label: t("availability.filter.available"),
+                },
+                { value: "preorder", label: t("availability.filter.preorder") },
+              ] as const
+            ).map((chip) => (
+              <button
+                key={chip.value}
+                type="button"
+                onClick={() => setAvailability(chip.value)}
+                className={cn(
+                  "min-h-10 shrink-0 rounded-full border px-4 py-1.5 text-sm leading-relaxed font-semibold transition-colors",
+                  availability === chip.value
+                    ? "border-primary bg-brand-mint text-primary"
+                    : "border-border bg-white text-foreground hover:border-primary hover:bg-brand-green-tint hover:text-primary",
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
           {/* Active filter chips */}
           {(activeFilterCount > 0 || search.trim()) && (
             <div className="flex flex-wrap items-center gap-2">
+              {availability !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setAvailability("all")}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-medium text-foreground hover:border-primary"
+                >
+                  {availability === "preorder"
+                    ? t("availability.filter.preorder")
+                    : availability === "available"
+                      ? t("availability.filter.available")
+                      : availability}
+                  <X className="size-3.5" strokeWidth={1.75} />
+                </button>
+              )}
               {search.trim() && (
                 <button
                   type="button"

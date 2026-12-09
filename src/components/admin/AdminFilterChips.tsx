@@ -25,16 +25,16 @@ export function AdminFilterChips({
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-brand-green-tint px-3 py-1 text-xs font-semibold text-primary"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-brand-green-tint py-1 pr-1.5 pl-3 text-xs font-semibold leading-normal text-primary"
         >
           <span>{chip.label}</span>
           <button
             type="button"
             onClick={chip.onRemove}
             aria-label={`Remove ${chip.label}`}
-            className="rounded-full p-0.5 hover:bg-primary/15"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-3" />
+            <X className="size-3" strokeWidth={1.75} />
           </button>
         </span>
       ))}

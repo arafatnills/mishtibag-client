@@ -24,14 +24,15 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-11 px-5 sm:h-10 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        xs: "h-8 gap-1 rounded-lg px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-9 gap-1.5 rounded-lg px-3.5 text-sm [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-12 px-6 text-base",
-        icon: "size-11",
-        "icon-xs": "size-8 rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-sm": "size-10 rounded-xl",
-        "icon-lg": "size-12",
+          "h-11 px-4 sm:h-10 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5",
+        xs: "h-8 gap-1 rounded-lg px-2.5 text-xs [&_svg:not([class*='size-'])]:size-4",
+        sm: "h-9 gap-1.5 rounded-lg px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
+        lg: "h-12 px-5 text-base [&_svg:not([class*='size-'])]:size-5",
+        icon: "size-11 sm:size-10 p-0 [&_svg:not([class*='size-'])]:size-5",
+        "icon-xs": "size-8 rounded-lg p-0 [&_svg:not([class*='size-'])]:size-4",
+        "icon-sm":
+          "size-10 sm:size-9 rounded-xl p-0 [&_svg:not([class*='size-'])]:size-4",
+        "icon-lg": "size-12 p-0 [&_svg:not([class*='size-'])]:size-6",
       },
     },
     defaultVariants: {

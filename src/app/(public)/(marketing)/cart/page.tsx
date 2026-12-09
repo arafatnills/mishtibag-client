@@ -23,18 +23,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useSiteSettings, useValidateCoupon } from "@/hooks";
+import { formatDeliveryRange } from "@/lib/availability";
 import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
 import type { UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 export default function CartPage() {
-  const { items, itemCount, freeItemCount, subtotal } = useCartTotals();
+  const { t, lang } = useTranslation();
+  const {
+    items,
+    itemCount,
+    freeItemCount,
+    subtotal,
+    isPreOrderCart,
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+  } = useCartTotals();
+  const preOrderDeliveryWindow = formatDeliveryRange(
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+    lang,
+  );
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const savedCoupon = useCartStore((s) => s.couponCode);
@@ -216,6 +232,17 @@ export default function CartPage() {
             <h2 className="text-xl leading-snug font-bold text-foreground">
               অর্ডার সারাংশ
             </h2>
+
+            {isPreOrderCart && (
+              <div className="rounded-xl border border-[#F2A516]/40 bg-[#FEF6E6] px-3.5 py-2.5 text-sm leading-relaxed font-medium text-[#9A6506]">
+                {preOrderDeliveryWindow
+                  ? t("availability.preorderOrderNotice").replace(
+                      "{date}",
+                      preOrderDeliveryWindow,
+                    )
+                  : t("availability.preorderOrderNoticeNoDate")}
+              </div>
+            )}
 
             <div className="flex gap-2">
               <Input

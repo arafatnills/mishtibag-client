@@ -489,6 +489,75 @@ export const bn = {
     "ডিফল্ট: ১ জন। আনলিমিটেড করতে চাইলে ঘরটি খালি রাখুন।",
   "admin.offers.usedLimitCol": "ব্যবহৃত / সীমা",
   "admin.offers.unlimited": "আনলিমিটেড",
+
+  // Pre-order & Seasonal Availability
+  "availability.AVAILABLE": "এখনই পাবেন",
+  "availability.PRE_ORDER": "প্রি-অর্ডার",
+  "availability.COMING_SOON": "শীঘ্রই আসছে",
+  "availability.OUT_OF_SEASON": "মৌসুম শেষ",
+  "availability.filter.all": "সব",
+  "availability.filter.available": "এখনই পাবেন",
+  "availability.filter.preorder": "প্রি-অর্ডার",
+  "availability.cta.preorder": "প্রি-অর্ডার",
+  "availability.cta.preorderOrder": "প্রি-অর্ডার করুন",
+  "availability.cta.comingSoon": "শীঘ্রই আসছে",
+  "availability.cta.outOfSeason": "মৌসুম শেষ",
+  "availability.browseShop": "সব পণ্য দেখুন",
+  "availability.expectedDelivery": "আনুমানিক ডেলিভারি",
+  "availability.expectedDeliveryShort": "সম্ভাব্য ডেলিভারি",
+  "availability.fewLeft": "সীমিত পরিমাণ",
+  "availability.comingSoonDesc":
+    "পণ্যটি খুব শীঘ্রই আসছে। মৌসুম শুরু হলে অর্ডার করতে পারবেন।",
+  "availability.outOfSeasonDesc":
+    "এই পণ্যের মৌসুম বর্তমানে শেষ হয়েছে। পরবর্তী মৌসুমে আবার পাওয়া যাবে।",
+  "availability.preorderCartNotice":
+    "এটি একটি প্রি-অর্ডার কার্ট — নির্ধারিত সময়ে ডেলিভারি শুরু হবে।",
+  "availability.preorderOrderNotice": "এটি প্রি-অর্ডার, আনুমানিক ডেলিভারি: {date}",
+  "availability.preorderOrderNoticeNoDate":
+    "এটি একটি প্রি-অর্ডার। নির্ধারিত সময়ে পণ্যটি ডেলিভারি করা হবে।",
+  "availability.homePreorderTitle": "প্রি-অর্ডার চলছে",
+  "availability.homePreorderSubtitle": "মৌসুমি তাজা ফল ও পণ্যের অগ্রিম বুকিং চলছে",
+  "availability.mixedCart.title": "প্রি-অর্ডার ও সাধারণ পণ্য একসাথে নয়",
+  "availability.mixedCart.descToPreorder":
+    "আপনার কার্টে সাধারণ পণ্য রয়েছে। প্রি-অর্ডার পণ্য আলাদাভাবে অর্ডার করতে হয়।",
+  "availability.mixedCart.descToAvailable":
+    "আপনার কার্টে প্রি-অর্ডার পণ্য রয়েছে। সাধারণ পণ্য আলাদাভাবে অর্ডার করতে হয়।",
+  "availability.mixedCart.replace": "কার্ট খালি করে এটি যোগ করুন",
+  "availability.mixedCart.cancel": "বাতিল",
+  "availability.checkoutInvalidCart":
+    "আপনার কার্টে প্রি-অর্ডার ও সাধারণ পণ্য মিশ্রিত আছে অথবা কোনো পণ্য বর্তমানে অর্ডারযোগ্য নয়।",
+  "availability.checkoutFixCart": "কার্ট পরিষ্কার করুন / ঠিক করুন",
+  "availability.checkoutRemoveInvalid": "অকার্যকর পণ্য সরান",
+
+  // Navbar Dropdowns
+  "nav.categories": "ক্যাটাগরি",
+  "nav.allProducts": "সব পণ্য",
+  "nav.preOrder": "প্রি-অর্ডার",
+  "nav.more": "আরও",
+
+  // Admin Availability & Pre-order
+  "admin.products.availabilitySection": "প্রাপ্যতা / মৌসুম",
+  "admin.products.availabilityHelp":
+    "মৌসুমি পণ্যের প্রি-অর্ডার, শীঘ্রই আসছে বা মৌসুম শেষ অবস্থা সেট করুন",
+  "admin.products.availabilityStatus": "প্রাপ্যতার ধরন",
+  "admin.products.expectedDeliveryFrom": "সম্ভাব্য ডেলিভারি শুরু",
+  "admin.products.expectedDeliveryTo": "সম্ভাব্য ডেলিভারি শেষ",
+  "admin.products.preOrderLimit": "প্রি-অর্ডার সীমা (ঐচ্ছিক)",
+  "admin.products.preOrderLimitHint":
+    "খালি রাখলে কোনো সীমা থাকবে না। অর্ডার হলে বাকি সংখ্যা স্বয়ংক্রিয়ভাবে কমবে।",
+  "admin.products.preOrderRemaining": "অবশিষ্ট প্রি-অর্ডার",
+  "admin.products.preOrderNoteBn": "প্রি-অর্ডার নোট (বাংলা, ঐচ্ছিক)",
+  "admin.products.preOrderNoteEn": "প্রি-অর্ডার নোট (ইংরেজি, ঐচ্ছিক)",
+  "admin.products.seasonEndsAt": "মৌসুম শেষের তারিখ (ঐচ্ছিক)",
+  "admin.products.seasonEndsAtHint":
+    "এই তারিখ পার হলে পণ্যটি স্বয়ংক্রিয়ভাবে 'মৌসুম শেষ' হিসেবে দেখাবে।",
+  "admin.products.dateRangeError":
+    "ডেলিভারি শুরুর তারিখ শেষের তারিখের আগে বা সমান হতে হবে।",
+  "admin.products.allAvailability": "সব প্রাপ্যতা",
+  "admin.orders.allOrderTypes": "সব ধরনের অর্ডার",
+  "admin.orders.preOrderOnly": "শুধু প্রি-অর্ডার",
+  "admin.orders.regularOnly": "সাধারণ অর্ডার",
+  "admin.orders.preOrderBadge": "প্রি-অর্ডার",
 } as const;
 
 export type TranslationKey = keyof typeof bn;

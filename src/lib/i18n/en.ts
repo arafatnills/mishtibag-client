@@ -496,4 +496,74 @@ export const en: Record<TranslationKey, string> = {
     "Default: 1 max user. Leave empty for unlimited uses.",
   "admin.offers.usedLimitCol": "Used / Limit",
   "admin.offers.unlimited": "Unlimited",
+
+  // Pre-order & Seasonal Availability
+  "availability.AVAILABLE": "Available Now",
+  "availability.PRE_ORDER": "Pre-Order",
+  "availability.COMING_SOON": "Coming Soon",
+  "availability.OUT_OF_SEASON": "Out of Season",
+  "availability.filter.all": "All",
+  "availability.filter.available": "Available Now",
+  "availability.filter.preorder": "Pre-Order",
+  "availability.cta.preorder": "Pre-Order",
+  "availability.cta.preorderOrder": "Pre-Order Now",
+  "availability.cta.comingSoon": "Coming Soon",
+  "availability.cta.outOfSeason": "Out of Season",
+  "availability.browseShop": "Browse All Products",
+  "availability.expectedDelivery": "Expected Delivery",
+  "availability.expectedDeliveryShort": "Est. Delivery",
+  "availability.fewLeft": "Limited spots left",
+  "availability.comingSoonDesc":
+    "This item is coming soon and will be open for orders once the season begins.",
+  "availability.outOfSeasonDesc":
+    "This item is currently out of season and will return next harvest.",
+  "availability.preorderCartNotice":
+    "This is a pre-order cart — delivery starts during the expected window.",
+  "availability.preorderOrderNotice": "Pre-order, estimated delivery: {date}",
+  "availability.preorderOrderNoticeNoDate":
+    "This is a pre-order. Delivery will begin on schedule.",
+  "availability.homePreorderTitle": "Pre-Orders Open",
+  "availability.homePreorderSubtitle":
+    "Reserve fresh seasonal harvests ahead of dispatch",
+  "availability.mixedCart.title": "Separate Pre-Order Cart",
+  "availability.mixedCart.descToPreorder":
+    "Your cart currently has regular items. Pre-order items must be ordered separately.",
+  "availability.mixedCart.descToAvailable":
+    "Your cart currently has pre-order items. Regular items must be ordered separately.",
+  "availability.mixedCart.replace": "Clear cart & add this",
+  "availability.mixedCart.cancel": "Cancel",
+  "availability.checkoutInvalidCart":
+    "Your cart mixes pre-order and regular items or contains unavailable products.",
+  "availability.checkoutFixCart": "Clean up cart",
+  "availability.checkoutRemoveInvalid": "Remove unavailable items",
+
+  // Navbar Dropdowns
+  "nav.categories": "Categories",
+  "nav.allProducts": "All Products",
+  "nav.preOrder": "Pre-Order",
+  "nav.more": "More",
+
+  // Admin Availability & Pre-order
+  "admin.products.availabilitySection": "Availability / Season",
+  "admin.products.availabilityHelp":
+    "Configure seasonal pre-order, coming soon, or out-of-season status",
+  "admin.products.availabilityStatus": "Availability Status",
+  "admin.products.expectedDeliveryFrom": "Expected Delivery From",
+  "admin.products.expectedDeliveryTo": "Expected Delivery To",
+  "admin.products.preOrderLimit": "Pre-Order Limit (Optional)",
+  "admin.products.preOrderLimitHint":
+    "Leave empty for unlimited. Remaining count updates automatically with orders.",
+  "admin.products.preOrderRemaining": "Remaining Pre-Order Spots",
+  "admin.products.preOrderNoteBn": "Pre-Order Note (Bangla, Optional)",
+  "admin.products.preOrderNoteEn": "Pre-Order Note (English, Optional)",
+  "admin.products.seasonEndsAt": "Season End Date (Optional)",
+  "admin.products.seasonEndsAtHint":
+    "After this date passes, the product automatically becomes Out of Season.",
+  "admin.products.dateRangeError":
+    "Expected delivery start date must be on or before end date.",
+  "admin.products.allAvailability": "All Availability",
+  "admin.orders.allOrderTypes": "All Order Types",
+  "admin.orders.preOrderOnly": "Pre-Orders Only",
+  "admin.orders.regularOnly": "Regular Orders",
+  "admin.orders.preOrderBadge": "Pre-Order",
 };

@@ -6,8 +6,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Edit, Gift, Plus, Search, Trash2 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Edit, Gift, Plus, Trash2 } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   createCoupon,
@@ -30,9 +30,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationNav } from "@/components/ui/pagination-nav";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Select,
   SelectContent,
@@ -142,6 +143,15 @@ function AdminOffersContent() {
   const coupons = couponsRes?.data || [];
   const couponsMeta = couponsRes?.meta;
   const products = productsRes?.data || [];
+  const productOptions = useMemo(
+    () =>
+      products.map((p) => ({
+        value: p.id,
+        label: pick(p.nameBn, p.nameEn),
+        searchText: `${p.nameBn} ${p.nameEn} ${p.slug}`,
+      })),
+    [products, pick],
+  );
 
   useEffect(() => {
     if (
@@ -252,15 +262,12 @@ function AdminOffersContent() {
       />
 
       <div className="rounded-card border border-border bg-white p-3.5 sm:p-4">
-        <div className="relative w-full sm:max-w-sm">
-          <Input
-            placeholder={t("common.search")}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="pr-10"
-          />
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        </div>
+        <SearchInput
+          wrapperClassName="sm:max-w-sm"
+          placeholder={t("common.search")}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
       </div>
 
       <Tabs
@@ -372,7 +379,7 @@ function AdminOffersContent() {
                               onClick={() => removeOffer(o.id)}
                               className="text-destructive hover:bg-brand-red-tint"
                             >
-                              <Trash2 className="size-3.5" />
+                              <Trash2 />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -491,7 +498,7 @@ function AdminOffersContent() {
                               aria-label={t("common.edit")}
                               onClick={() => openEditCoupon(c)}
                             >
-                              <Edit className="size-3.5" />
+                              <Edit />
                             </Button>
                             <Button
                               size="icon-sm"
@@ -500,7 +507,7 @@ function AdminOffersContent() {
                               onClick={() => removeCoupon(c.id)}
                               className="text-destructive hover:bg-brand-red-tint"
                             >
-                              <Trash2 className="size-3.5" />
+                              <Trash2 />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -548,18 +555,12 @@ function AdminOffersContent() {
             </div>
             <div className="space-y-1.5">
               <Label>{t("admin.products.category")}</Label>
-              <Select value={offerProductId} onValueChange={setOfferProductId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {pick(p.nameBn, p.nameEn)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                options={productOptions}
+                value={offerProductId}
+                onValueChange={setOfferProductId}
+                placeholder={t("admin.offers.addOffer")}
+              />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">

@@ -80,6 +80,12 @@ export interface Offer {
   } | null;
 }
 
+export type AvailabilityStatus =
+  | "AVAILABLE"
+  | "PRE_ORDER"
+  | "COMING_SOON"
+  | "OUT_OF_SEASON";
+
 export interface Product {
   id: string;
   nameBn: string;
@@ -98,6 +104,18 @@ export interface Product {
   isActive: boolean;
   isFeatured: boolean;
   sortOrder: number;
+  availabilityStatus?: AvailabilityStatus;
+  effectiveAvailabilityStatus?: AvailabilityStatus;
+  expectedDeliveryFrom?: string | null;
+  expectedDeliveryTo?: string | null;
+  preOrderLimit?: number | null;
+  preOrderRemaining?: number | null;
+  preOrderNote?: string | null;
+  preOrderNoteEn?: string | null;
+  seasonEndsAt?: string | null;
+  canOrder?: boolean;
+  hasPreOrderLimit?: boolean;
+  preOrderFewLeft?: boolean;
   metaTitle?: string | null;
   metaDescription?: string | null;
   categoryId: string;
@@ -274,6 +292,7 @@ export interface OrderItem {
   freeQuantity: number;
   lineTotal: number;
   offerTitle?: string | null;
+  availabilityStatus?: AvailabilityStatus;
 }
 
 export interface OrderStatusHistoryItem {
@@ -329,6 +348,9 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  isPreOrder?: boolean;
+  expectedDeliveryFrom?: string | null;
+  expectedDeliveryTo?: string | null;
   items: OrderItem[];
   payment?: PaymentRecord | null;
   statusHistory?: OrderStatusHistoryItem[];
@@ -353,6 +375,9 @@ export interface PublicTrackedOrder {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  isPreOrder?: boolean;
+  expectedDeliveryFrom?: string | null;
+  expectedDeliveryTo?: string | null;
   deliveredAt?: string | null;
   cancelledAt?: string | null;
   createdAt: string;

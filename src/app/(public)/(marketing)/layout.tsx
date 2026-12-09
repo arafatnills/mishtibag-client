@@ -4,6 +4,7 @@ import ConsentBanner from "@/components/shared/ConsentBanner";
 import FloatingActions from "@/components/shared/FloatingActions";
 import Footer from "@/components/shared/Footer";
 import MetaPixelTracker from "@/components/shared/MetaPixelTracker";
+import { MixedCartDialog } from "@/components/shared/MixedCartDialog";
 import Navbar from "@/components/shared/nav/navbar";
 
 const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
@@ -14,6 +15,7 @@ const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
       <main className="flex-1">{children}</main>
       <Footer />
       <CartDrawer />
+      <MixedCartDialog />
       <FloatingActions />
       <ConsentBanner />
       <MetaPixelTracker />

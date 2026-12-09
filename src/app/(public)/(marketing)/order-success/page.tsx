@@ -15,17 +15,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useSiteSettings } from "@/hooks";
+import { formatDeliveryRange } from "@/lib/availability";
 import {
   formatBDT,
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { getPurchaseEventId } from "@/lib/meta/cookies";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import type { Order } from "@/types";
 
 function OrderSuccessContent() {
+  const { t, lang } = useTranslation();
   const searchParams = useSearchParams();
   const orderParam = searchParams.get("order") || "";
   const [order, setOrder] = useState<Order | null>(null);
@@ -131,6 +134,11 @@ function OrderSuccessContent() {
               অর্ডার বিবরণ
             </h2>
             <div className="flex flex-wrap gap-2">
+              {order.isPreOrder && (
+                <Badge className="border border-[#F2A516]/40 bg-[#FEF6E6] text-[#9A6506]">
+                  {t("availability.PRE_ORDER")}
+                </Badge>
+              )}
               <Badge
                 variant="plain"
                 className={ORDER_STATUS_LABELS[order.orderStatus].color}
@@ -145,6 +153,18 @@ function OrderSuccessContent() {
               </Badge>
             </div>
           </div>
+
+          {order.isPreOrder &&
+            (order.expectedDeliveryFrom || order.expectedDeliveryTo) && (
+              <div className="rounded-xl border border-[#F2A516]/40 bg-[#FEF6E6] px-4 py-2.5 text-sm leading-relaxed font-medium text-[#9A6506]">
+                {t("availability.expectedDelivery")}:{" "}
+                {formatDeliveryRange(
+                  order.expectedDeliveryFrom,
+                  order.expectedDeliveryTo,
+                  lang,
+                )}
+              </div>
+            )}
 
           <div className="space-y-1 rounded-xl border border-border bg-white p-4 text-base leading-relaxed text-muted-foreground">
             <p>

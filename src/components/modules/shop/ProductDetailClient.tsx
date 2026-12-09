@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Calendar,
   CheckCircle2,
   ChevronRight,
   MapPin,
@@ -29,12 +30,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductBySlug } from "@/hooks";
+import {
+  canOrderProduct,
+  formatDeliveryRange,
+  getEffectiveAvailability,
+} from "@/lib/availability";
 import { usePublishBottomBarHeight } from "@/lib/bottomBarMetrics";
 import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
@@ -51,7 +58,8 @@ export default function ProductDetailClient({
   initialRelated?: Product[];
 }) {
   const router = useRouter();
-  const addItem = useCartStore((s) => s.addItem);
+  const { t, lang, pick } = useTranslation();
+  const addItemSafely = useCartStore((s) => s.addItemSafely);
   const setCartOpen = useCartStore((s) => s.setOpen);
 
   const { data, isLoading } = useProductBySlug(slug);
@@ -144,6 +152,21 @@ export default function ProductDetailClient({
   const availableStock = selectedVariant
     ? selectedVariant.stock
     : product.stock;
+  const effectiveStatus = getEffectiveAvailability(product);
+  const isPreOrder = effectiveStatus === "PRE_ORDER";
+  const isComingSoon = effectiveStatus === "COMING_SOON";
+  const isOutOfSeason = effectiveStatus === "OUT_OF_SEASON";
+  const orderableByStatus = canOrderProduct(product);
+  const maxOrderQuantity = isPreOrder ? 99 : availableStock;
+  const isOrderDisabled = isPreOrder
+    ? !orderableByStatus
+    : !orderableByStatus || availableStock <= 0;
+  const deliveryWindowLabel = formatDeliveryRange(
+    product.expectedDeliveryFrom,
+    product.expectedDeliveryTo,
+    lang,
+  );
+  const preOrderNoteText = pick(product.preOrderNote, product.preOrderNoteEn);
 
   const offerCalc = calculateCartLineOffer(
     product.offers,
@@ -155,9 +178,7 @@ export default function ProductDetailClient({
       ? Math.round((1 - unitPrice / originalPrice) * 100)
       : 0;
 
-  const handleAddToCart = () => {
-    if (availableStock <= 0) return;
-    addItem(product, selectedVariant, quantity);
+  const fireAddToCartEvent = () => {
     trackMetaEvent("AddToCart", {
       content_ids: [product.id],
       content_type: "product",
@@ -167,23 +188,35 @@ export default function ProductDetailClient({
       value: unitPrice * quantity,
       num_items: quantity,
     });
-    toast.success(`${product.nameBn} কার্টে যোগ হয়েছে`);
-    setCartOpen(true);
+  };
+
+  const handleAddToCart = () => {
+    if (isOrderDisabled) return;
+    const onAdded = () => {
+      fireAddToCartEvent();
+      toast.success(`${product.nameBn} কার্টে যোগ হয়েছে`);
+      setCartOpen(true);
+    };
+    const outcome = addItemSafely(product, selectedVariant, quantity, {
+      onReplaced: onAdded,
+    });
+    if (outcome === "added") {
+      onAdded();
+    }
   };
 
   const handleOrderNow = () => {
-    if (availableStock <= 0) return;
-    addItem(product, selectedVariant, quantity);
-    trackMetaEvent("AddToCart", {
-      content_ids: [product.id],
-      content_type: "product",
-      content_name: product.nameBn,
-      contents: [{ id: product.id, quantity, item_price: unitPrice }],
-      currency: "BDT",
-      value: unitPrice * quantity,
-      num_items: quantity,
+    if (isOrderDisabled) return;
+    const onAdded = () => {
+      fireAddToCartEvent();
+      router.push("/checkout");
+    };
+    const outcome = addItemSafely(product, selectedVariant, quantity, {
+      onReplaced: onAdded,
     });
-    router.push("/checkout");
+    if (outcome === "added") {
+      onAdded();
+    }
   };
 
   const stepper = (
@@ -201,8 +234,10 @@ export default function ProductDetailClient({
       </span>
       <button
         type="button"
-        onClick={() => setQuantity((q) => Math.min(availableStock || 1, q + 1))}
-        disabled={quantity >= availableStock}
+        onClick={() =>
+          setQuantity((q) => Math.min(maxOrderQuantity || 1, q + 1))
+        }
+        disabled={isOrderDisabled || quantity >= maxOrderQuantity}
         className="flex size-11 items-center justify-center rounded-r-xl transition-colors hover:text-primary disabled:opacity-40"
         aria-label="Increase"
       >
@@ -294,7 +329,19 @@ export default function ProductDetailClient({
                   {product.origin}
                 </Badge>
               )}
-              {availableStock > 0 ? (
+              {isPreOrder ? (
+                <Badge className="border border-[#F2A516]/40 bg-[#FEF6E6] text-[#9A6506]">
+                  {t("availability.PRE_ORDER")}
+                </Badge>
+              ) : isComingSoon ? (
+                <Badge variant="outline" className="text-muted-foreground">
+                  {t("availability.COMING_SOON")}
+                </Badge>
+              ) : isOutOfSeason ? (
+                <Badge variant="outline" className="text-muted-foreground">
+                  {t("availability.OUT_OF_SEASON")}
+                </Badge>
+              ) : availableStock > 0 ? (
                 <Badge variant="success">
                   স্টকে আছে ({toBanglaDigits(availableStock)})
                 </Badge>
@@ -325,6 +372,45 @@ export default function ProductDetailClient({
               / {selectedVariant ? selectedVariant.nameBn : "কেজি"}
             </span>
           </div>
+
+          {(isPreOrder || isComingSoon || isOutOfSeason) && (
+            <div className="space-y-1.5 rounded-card border border-border bg-brand-green-tint p-4 text-sm leading-relaxed">
+              <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                <Calendar className="size-4 text-primary" strokeWidth={1.75} />
+                <span>
+                  {isPreOrder
+                    ? t("availability.PRE_ORDER")
+                    : isComingSoon
+                      ? t("availability.COMING_SOON")
+                      : t("availability.OUT_OF_SEASON")}
+                </span>
+                {isPreOrder && product.preOrderFewLeft && (
+                  <span className="rounded-full border border-[#F2A516]/40 bg-[#FEF6E6] px-2.5 py-0.5 text-xs font-medium text-[#9A6506]">
+                    {t("availability.fewLeft")}
+                  </span>
+                )}
+              </div>
+              {deliveryWindowLabel && (isPreOrder || isComingSoon) && (
+                <p className="text-foreground">
+                  {t("availability.expectedDelivery")}:{" "}
+                  <span className="font-semibold">{deliveryWindowLabel}</span>
+                </p>
+              )}
+              {preOrderNoteText && (
+                <p className="text-muted-foreground">{preOrderNoteText}</p>
+              )}
+              {isComingSoon && !preOrderNoteText && (
+                <p className="text-muted-foreground">
+                  {t("availability.comingSoonDesc")}
+                </p>
+              )}
+              {isOutOfSeason && !preOrderNoteText && (
+                <p className="text-muted-foreground">
+                  {t("availability.outOfSeasonDesc")}
+                </p>
+              )}
+            </div>
+          )}
 
           {product.shortDescription && (
             <p className="text-lead text-foreground/85">
@@ -388,52 +474,71 @@ export default function ProductDetailClient({
                 quantity={quantity}
                 unitType={product.unitType}
                 variantName={selectedVariant?.nameBn}
-                stock={availableStock}
+                stock={maxOrderQuantity}
                 onAddMore={(delta) =>
-                  setQuantity((q) => Math.min(availableStock || 1, q + delta))
+                  setQuantity((q) => Math.min(maxOrderQuantity || 1, q + delta))
                 }
               />
             )}
           </div>
 
-          <div className="hidden gap-3 sm:grid sm:grid-cols-2">
-            <Button
-              size="lg"
-              onClick={handleAddToCart}
-              disabled={availableStock <= 0}
-              variant="outline"
-            >
-              <ShoppingBag strokeWidth={1.75} />
-              কার্টে যোগ করুন
-            </Button>
-            <Button
-              size="lg"
-              onClick={handleOrderNow}
-              disabled={availableStock <= 0}
-            >
-              <Zap strokeWidth={1.75} />
-              এখনই অর্ডার করুন
-            </Button>
-          </div>
-          <div className="grid gap-3 sm:hidden">
-            <Button
-              size="lg"
-              onClick={handleOrderNow}
-              disabled={availableStock <= 0}
-            >
-              <Zap strokeWidth={1.75} />
-              এখনই অর্ডার করুন
-            </Button>
-            <Button
-              size="lg"
-              onClick={handleAddToCart}
-              disabled={availableStock <= 0}
-              variant="outline"
-            >
-              <ShoppingBag strokeWidth={1.75} />
-              কার্টে যোগ করুন
-            </Button>
-          </div>
+          {isComingSoon || isOutOfSeason ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button size="lg" disabled className="w-full">
+                {isComingSoon
+                  ? t("availability.cta.comingSoon")
+                  : t("availability.cta.outOfSeason")}
+              </Button>
+              <Button size="lg" variant="outline" asChild className="w-full">
+                <Link href="/shop">{t("availability.browseShop")}</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="hidden gap-3 sm:grid sm:grid-cols-2">
+                <Button
+                  size="lg"
+                  onClick={handleAddToCart}
+                  disabled={isOrderDisabled}
+                  variant="outline"
+                >
+                  <ShoppingBag strokeWidth={1.75} />
+                  কার্টে যোগ করুন
+                </Button>
+                <Button
+                  size="lg"
+                  onClick={handleOrderNow}
+                  disabled={isOrderDisabled}
+                >
+                  <Zap strokeWidth={1.75} />
+                  {isPreOrder
+                    ? t("availability.cta.preorderOrder")
+                    : "এখনই অর্ডার করুন"}
+                </Button>
+              </div>
+              <div className="grid gap-3 sm:hidden">
+                <Button
+                  size="lg"
+                  onClick={handleOrderNow}
+                  disabled={isOrderDisabled}
+                >
+                  <Zap strokeWidth={1.75} />
+                  {isPreOrder
+                    ? t("availability.cta.preorderOrder")
+                    : "এখনই অর্ডার করুন"}
+                </Button>
+                <Button
+                  size="lg"
+                  onClick={handleAddToCart}
+                  disabled={isOrderDisabled}
+                  variant="outline"
+                >
+                  <ShoppingBag strokeWidth={1.75} />
+                  কার্টে যোগ করুন
+                </Button>
+              </div>
+            </>
+          )}
 
           <div className="grid gap-2.5 sm:grid-cols-3">
             {[
@@ -530,23 +635,33 @@ export default function ProductDetailClient({
               {formatBDT(unitPrice * quantity)}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={handleAddToCart}
-            disabled={availableStock <= 0}
-            aria-label="কার্টে যোগ করুন"
-          >
-            <ShoppingBag strokeWidth={1.75} />
-          </Button>
-          <Button
-            onClick={handleOrderNow}
-            disabled={availableStock <= 0}
-            className="flex-1"
-          >
-            <Zap strokeWidth={1.75} />
-            অর্ডার করুন
-          </Button>
+          {isComingSoon || isOutOfSeason ? (
+            <Button size="default" disabled className="flex-1">
+              {isComingSoon
+                ? t("availability.cta.comingSoon")
+                : t("availability.cta.outOfSeason")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleAddToCart}
+                disabled={isOrderDisabled}
+                aria-label="কার্টে যোগ করুন"
+              >
+                <ShoppingBag strokeWidth={1.75} />
+              </Button>
+              <Button
+                onClick={handleOrderNow}
+                disabled={isOrderDisabled}
+                className="flex-1"
+              >
+                <Zap strokeWidth={1.75} />
+                {isPreOrder ? t("availability.cta.preorderOrder") : "অর্ডার করুন"}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

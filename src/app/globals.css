@@ -132,6 +132,25 @@
   }
 }
 
+/* Uniform Lucide stroke width and Bangla optical icon+text baseline alignment */
+:where(svg.lucide) {
+  stroke-width: 1.75;
+}
+
+:where(html[lang="bn"])
+  :is(
+    [data-slot="button"]:not([data-size^="icon"]),
+    [data-slot="badge"],
+    [data-slot="tabs-trigger"],
+    [data-slot="select-trigger"],
+    [data-slot="sidebar-menu-button"],
+    [data-slot="dropdown-menu-item"],
+    .icon-text-inline
+  )
+  > svg {
+  transform: translateY(-1px);
+}
+
 @media print {
   .no-print {
     display: none !important;

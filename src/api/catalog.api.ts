@@ -9,6 +9,12 @@ export interface ProductFilterParams {
   inStock?: boolean;
   hasOffer?: boolean;
   featured?: boolean;
+  availability?:
+    | "all"
+    | "available"
+    | "preorder"
+    | "comingsoon"
+    | "outofseason";
   sort?: "newest" | "price_asc" | "price_desc" | "popular";
   page?: number;
   limit?: number;
@@ -31,6 +37,9 @@ export function getPublicProducts(params: ProductFilterParams = {}) {
   if (params.inStock) query.inStock = "true";
   if (params.hasOffer) query.hasOffer = "true";
   if (params.featured) query.featured = "true";
+  if (params.availability && params.availability !== "all") {
+    query.availability = params.availability;
+  }
   if (params.sort) query.sort = params.sort;
   if (params.page) query.page = params.page;
   if (params.limit) query.limit = params.limit;

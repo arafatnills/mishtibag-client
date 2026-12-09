@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Eye, RotateCcw, Search, Users } from "lucide-react";
+import { Eye, RotateCcw, Users } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { getAdminCustomerOrders, getAdminCustomers } from "@/api";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
@@ -134,15 +134,12 @@ function AdminCustomersContent() {
 
       <div className="space-y-3 rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-sm">
-            <Input
-              placeholder={t("admin.customers.searchPlaceholder")}
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="pr-10"
-            />
-            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <SearchInput
+            wrapperClassName="sm:max-w-sm"
+            placeholder={t("admin.customers.searchPlaceholder")}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
 
           <Select
             value={sortBy}
@@ -259,9 +256,9 @@ function AdminCustomersContent() {
                             setModalOrdersPage(1);
                             setSelectedPhone(c.phone);
                           }}
-                          className="gap-1.5 rounded-xl"
+                          className="rounded-xl"
                         >
-                          <Eye className="size-3.5" />{" "}
+                          <Eye />
                           {t("admin.customers.viewOrders")}
                         </Button>
                       </TableCell>

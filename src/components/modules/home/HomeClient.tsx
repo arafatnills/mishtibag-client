@@ -76,6 +76,10 @@ export default function HomeClient({
 }: HomeClientProps) {
   const { data: categoriesRes } = usePublicCategories();
   const { data: featuredRes } = usePublicProducts({ featured: true, limit: 8 });
+  const { data: preOrderRes } = usePublicProducts({
+    availability: "preorder",
+    limit: 8,
+  });
   const { data: offersRes } = usePublicOffers();
   const { data: testimonialsRes } = usePublicTestimonials();
   const { data: settingRes } = useSiteSettings();
@@ -88,6 +92,7 @@ export default function HomeClient({
     featuredRes?.data && featuredRes.data.length > 0
       ? featuredRes.data
       : initialFeaturedProducts;
+  const preOrderProducts = preOrderRes?.data ?? [];
   const offers =
     offersRes?.data && offersRes.data.length > 0
       ? offersRes.data
@@ -98,7 +103,7 @@ export default function HomeClient({
       : initialTestimonials;
   const setting = settingRes?.data || initialSetting;
 
-  const { pick, formatNumber } = useTranslation();
+  const { t, pick, formatNumber } = useTranslation();
   const featuredReveal = useReveal<HTMLElement>();
   const stepsReveal = useReveal<HTMLElement>();
 
@@ -177,6 +182,23 @@ export default function HomeClient({
                 <ArrowRight strokeWidth={1.75} />
               </Link>
             </Button>
+          </div>
+        </section>
+      )}
+
+      {/* PRE-ORDER RUNNING (only when pre-order products exist) */}
+      {preOrderProducts.length > 0 && (
+        <section className="cv-auto container-page pt-8 md:pt-10">
+          <SectionHeading
+            title={t("availability.homePreorderTitle")}
+            description={t("availability.homePreorderSubtitle")}
+            actionLabel={t("availability.browseShop")}
+            actionHref="/shop?availability=preorder"
+          />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {preOrderProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
         </section>
       )}

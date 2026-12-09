@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Search } from "lucide-react";
 import type * as React from "react";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
@@ -15,4 +16,42 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   );
 }
 
-export { Input };
+interface SearchInputProps extends Omit<React.ComponentProps<"input">, "type"> {
+  iconPosition?: "left" | "right";
+  wrapperClassName?: string;
+}
+
+function SearchInput({
+  iconPosition = "right",
+  wrapperClassName,
+  className,
+  ...props
+}: SearchInputProps) {
+  return (
+    <div
+      data-slot="search-input"
+      className={cn("relative flex w-full items-center", wrapperClassName)}
+    >
+      <Input
+        type="search"
+        inputMode="search"
+        className={cn(
+          "[&::-webkit-search-cancel-button]:appearance-none",
+          iconPosition === "left" ? "pl-10" : "pr-10",
+          className,
+        )}
+        {...props}
+      />
+      <Search
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className={cn(
+          "pointer-events-none absolute size-4 shrink-0 text-muted-foreground",
+          iconPosition === "left" ? "left-3.5" : "right-3.5",
+        )}
+      />
+    </div>
+  );
+}
+
+export { Input, SearchInput };

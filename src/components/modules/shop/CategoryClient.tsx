@@ -10,7 +10,9 @@ import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategoryBySlug, usePublicProducts } from "@/hooks";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { useTranslation } from "@/lib/i18n";
 import { PAGINATION_LIMITS } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 import type { Category, Product } from "@/types";
 
 function CategoryProductsContent({
@@ -22,22 +24,33 @@ function CategoryProductsContent({
   initialCategory: Category | null;
   initialProducts: Product[];
 }) {
-  const { getNumParam, setParams } = useUrlFilters();
+  const { getNumParam, getEnumParam, setParams } = useUrlFilters();
   const page = getNumParam("page", 1, 1, 1000);
+  const availability = getEnumParam<
+    "all" | "available" | "preorder" | "comingsoon" | "outofseason"
+  >(
+    "availability",
+    ["all", "available", "preorder", "comingsoon", "outofseason"],
+    "all",
+  );
+  const setAvailability = (
+    v: "all" | "available" | "preorder" | "comingsoon" | "outofseason",
+  ) => setParams({ availability: v }, { defaults: { availability: "all" } });
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const { data: catRes } = useCategoryBySlug(slug);
   const { data: prodRes, isLoading } = usePublicProducts({
     category: slug,
+    availability: availability !== "all" ? availability : undefined,
     page,
     limit: PAGINATION_LIMITS.CATEGORY_PRODUCTS,
   });
 
   const category = catRes?.data || initialCategory;
-  const fallbackFirstPage = initialProducts.slice(
-    0,
-    PAGINATION_LIMITS.CATEGORY_PRODUCTS,
-  );
+  const fallbackFirstPage =
+    availability === "all"
+      ? initialProducts.slice(0, PAGINATION_LIMITS.CATEGORY_PRODUCTS)
+      : [];
   const products =
     prodRes?.data !== undefined
       ? prodRes.data
@@ -51,6 +64,8 @@ function CategoryProductsContent({
       setParams({ page: meta.totalPages }, { resetPage: false });
     }
   }, [meta, page, setParams]);
+
+  const { t } = useTranslation();
 
   return (
     <>
@@ -69,6 +84,30 @@ function CategoryProductsContent({
         ref={listTopRef}
         className="container-page scroll-mt-20 py-8 md:py-12"
       >
+        {/* Availability filter chips */}
+        <div className="mb-6 flex flex-wrap gap-2">
+          {(
+            [
+              { value: "all", label: t("availability.filter.all") },
+              { value: "available", label: t("availability.filter.available") },
+              { value: "preorder", label: t("availability.filter.preorder") },
+            ] as const
+          ).map((chip) => (
+            <button
+              key={chip.value}
+              type="button"
+              onClick={() => setAvailability(chip.value)}
+              className={cn(
+                "min-h-10 shrink-0 rounded-full border px-4 py-1.5 text-sm leading-relaxed font-semibold transition-colors",
+                availability === chip.value
+                  ? "border-primary bg-primary text-white"
+                  : "border-border bg-white text-foreground hover:border-primary hover:bg-brand-green-tint hover:text-primary",
+              )}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
         {isLoading && products.length === 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
             {["csk1", "csk2", "csk3", "csk4"].map((k) => (

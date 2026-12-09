@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Gift,
   MapPin,
-  Search,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -31,12 +30,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "@/components/ui/searchable-select";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,6 +49,7 @@ import {
   getStoredAbandonedCartToken,
   useAbandonedCartCapture,
 } from "@/hooks/useAbandonedCartCapture";
+import { formatDeliveryRange } from "@/lib/availability";
 import {
   calculateCartLineOffer,
   formatBDT,
@@ -63,7 +60,11 @@ import { optimizeImageUrl } from "@/lib/imageUrl";
 import { getMetaBrowserContext } from "@/lib/meta/cookies";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
-import { useCartStore, useCartTotals } from "@/stores/cart.store";
+import {
+  isPreOrderCartItem,
+  useCartStore,
+  useCartTotals,
+} from "@/stores/cart.store";
 import type { UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { type CheckoutFormValues, checkoutZodSchema } from "@/validation";
@@ -71,12 +72,46 @@ import { type CheckoutFormValues, checkoutZodSchema } from "@/validation";
 export default function CheckoutPage() {
   const router = useRouter();
   const { t, lang } = useTranslation();
-  const { items, subtotal } = useCartTotals();
+  const {
+    items,
+    subtotal,
+    isPreOrderCart,
+    isMixed,
+    hasUnavailable,
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+  } = useCartTotals();
+  const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
+  const preOrderDeliveryWindow = formatDeliveryRange(
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+    lang,
+  );
+  const hasCartAvailabilityIssue = isMixed || hasUnavailable;
+  const handleFixInvalidCart = () => {
+    const validItems = items.filter(
+      (item) =>
+        item.availabilityStatus !== "COMING_SOON" &&
+        item.availabilityStatus !== "OUT_OF_SEASON",
+    );
+    if (validItems.length === 0) {
+      clearCart();
+      return;
+    }
+    for (const item of items) {
+      const isUnavailable =
+        item.availabilityStatus === "COMING_SOON" ||
+        item.availabilityStatus === "OUT_OF_SEASON";
+      if (isUnavailable || (isMixed && isPreOrderCartItem(item))) {
+        removeItem(item.key);
+      }
+    }
+    toast.success(t("availability.checkoutFixCart"));
+  };
   const savedCoupon = useCartStore((s) => s.couponCode);
   const setCouponCode = useCartStore((s) => s.setCouponCode);
 
-  const [districtSearch, setDistrictSearch] = useState("");
   const [couponInput, setCouponInput] = useState(savedCoupon);
   const [discount, setDiscount] = useState(0);
   const [orderSubmitted, setOrderSubmitted] = useState(false);
@@ -106,16 +141,15 @@ export default function CheckoutPage() {
   const { data: districtsRes } = useDistricts();
   const allDistricts = districtsRes?.data || [];
 
-  const filteredDistricts = useMemo(() => {
-    const q = districtSearch.trim().toLowerCase();
-    if (!q) return allDistricts;
-    return allDistricts.filter(
-      (d) =>
-        d.nameEn.toLowerCase().includes(q) ||
-        d.nameBn.includes(q) ||
-        d.divisionEn.toLowerCase().includes(q),
-    );
-  }, [allDistricts, districtSearch]);
+  const districtOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      allDistricts.map((d) => ({
+        value: String(d.id),
+        label: `${d.nameBn} (${d.nameEn})`,
+        searchText: `${d.nameBn} ${d.nameEn} ${d.divisionBn} ${d.divisionEn}`,
+      })),
+    [allDistricts],
+  );
 
   const {
     register,
@@ -149,6 +183,16 @@ export default function CheckoutPage() {
   const { data: thanasRes, isLoading: isThanasLoading } =
     useThanas(selectedDistrictId);
   const thanas = thanasRes?.data || [];
+
+  const thanaOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      thanas.map((th) => ({
+        value: String(th.id),
+        label: `${th.nameBn} (${th.nameEn})`,
+        searchText: `${th.nameBn} ${th.nameEn}`,
+      })),
+    [thanas],
+  );
 
   const selectedDistrict = useMemo(
     () => allDistricts.find((d) => d.id === selectedDistrictId),
@@ -290,6 +334,32 @@ export default function CheckoutPage() {
       />
 
       <div className="container-page py-8 md:py-12">
+        {hasCartAvailabilityIssue && (
+          <div className="mb-6 flex flex-col gap-3 rounded-card border border-destructive/40 bg-brand-red-tint p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm leading-relaxed font-medium text-destructive">
+              {t("availability.checkoutInvalidCart")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleFixInvalidCart}
+              className="shrink-0 self-start sm:self-center"
+            >
+              {t("availability.checkoutFixCart")}
+            </Button>
+          </div>
+        )}
+        {isPreOrderCart && !hasCartAvailabilityIssue && (
+          <div className="mb-6 rounded-card border border-[#F2A516]/40 bg-[#FEF6E6] px-4 py-3 text-sm leading-relaxed font-medium text-[#9A6506]">
+            {preOrderDeliveryWindow
+              ? t("availability.preorderOrderNotice").replace(
+                  "{date}",
+                  preOrderDeliveryWindow,
+                )
+              : t("availability.preorderOrderNoticeNoDate")}
+          </div>
+        )}
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="grid grid-cols-1 gap-8 lg:grid-cols-12"
@@ -389,42 +459,33 @@ export default function CheckoutPage() {
                     control={control}
                     name="districtId"
                     render={({ field }) => (
-                      <Select
+                      <SearchableSelect
+                        options={districtOptions}
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(val) => {
                           const num = Number(val);
                           field.onChange(num);
                           setValue("thanaId", 0);
                         }}
-                      >
-                        <SelectTrigger
-                          aria-invalid={Boolean(errors.districtId)}
-                          className="w-full"
-                        >
-                          <SelectValue placeholder="জেলা নির্বাচন করুন" />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-72">
-                          <div className="sticky top-0 z-10 border-b border-border bg-white p-2">
-                            <div className="relative">
-                              <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
-                              <Input
-                                value={districtSearch}
-                                onChange={(e) =>
-                                  setDistrictSearch(e.target.value)
-                                }
-                                onKeyDown={(e) => e.stopPropagation()}
-                                placeholder="জেলা খুঁজুন (Dhaka / ঢাকা)..."
-                                className="h-8 rounded-lg pl-8 text-xs"
-                              />
-                            </div>
-                          </div>
-                          {filteredDistricts.map((d) => (
-                            <SelectItem key={d.id} value={String(d.id)}>
-                              {d.nameBn} ({d.nameEn})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        title={
+                          lang === "en" ? "Select District" : "জেলা নির্বাচন করুন"
+                        }
+                        placeholder={
+                          lang === "en" ? "Select District" : "জেলা নির্বাচন করুন"
+                        }
+                        searchPlaceholder={
+                          lang === "en"
+                            ? "Search district (Dhaka / ঢাকা)..."
+                            : "জেলা খুঁজুন (Dhaka / ঢাকা)..."
+                        }
+                        emptyText={
+                          lang === "en"
+                            ? "No district found"
+                            : "কোনো জেলা পাওয়া যায়নি"
+                        }
+                        ariaInvalid={Boolean(errors.districtId)}
+                        className="w-full"
+                      />
                     )}
                   />
                   {errors.districtId && (
@@ -440,33 +501,40 @@ export default function CheckoutPage() {
                     control={control}
                     name="thanaId"
                     render={({ field }) => (
-                      <Select
+                      <SearchableSelect
                         disabled={!selectedDistrictId || isThanasLoading}
+                        options={thanaOptions}
                         value={field.value ? String(field.value) : ""}
                         onValueChange={(val) => field.onChange(Number(val))}
-                      >
-                        <SelectTrigger
-                          aria-invalid={Boolean(errors.thanaId)}
-                          className="w-full"
-                        >
-                          <SelectValue
-                            placeholder={
-                              !selectedDistrictId
-                                ? "আগে জেলা নির্বাচন করুন"
-                                : isThanasLoading
-                                  ? "লোড হচ্ছে..."
-                                  : "থানা/উপজেলা নির্বাচন করুন"
-                            }
-                          />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-72">
-                          {thanas.map((t) => (
-                            <SelectItem key={t.id} value={String(t.id)}>
-                              {t.nameBn} ({t.nameEn})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        title={
+                          lang === "en"
+                            ? "Select Thana / Upazila"
+                            : "থানা / উপজেলা নির্বাচন করুন"
+                        }
+                        placeholder={
+                          !selectedDistrictId
+                            ? lang === "en"
+                              ? "Select district first"
+                              : "আগে জেলা নির্বাচন করুন"
+                            : isThanasLoading
+                              ? lang === "en"
+                                ? "Loading..."
+                                : "লোড হচ্ছে..."
+                              : lang === "en"
+                                ? "Select Thana / Upazila"
+                                : "থানা/উপজেলা নির্বাচন করুন"
+                        }
+                        searchPlaceholder={
+                          lang === "en"
+                            ? "Search thana / upazila..."
+                            : "থানা/উপজেলা খুঁজুন (Mirpur / মিরপুর)..."
+                        }
+                        emptyText={
+                          lang === "en" ? "No thana found" : "কোনো থানা পাওয়া যায়নি"
+                        }
+                        ariaInvalid={Boolean(errors.thanaId)}
+                        className="w-full"
+                      />
                     )}
                   />
                   {errors.thanaId && (
@@ -680,6 +748,17 @@ export default function CheckoutPage() {
                 অর্ডার সারাংশ
               </h2>
 
+              {isPreOrderCart && (
+                <div className="rounded-xl border border-[#F2A516]/40 bg-[#FEF6E6] px-3 py-2 text-xs leading-relaxed font-medium text-[#9A6506]">
+                  {preOrderDeliveryWindow
+                    ? t("availability.preorderOrderNotice").replace(
+                        "{date}",
+                        preOrderDeliveryWindow,
+                      )
+                    : t("availability.preorderOrderNoticeNoDate")}
+                </div>
+              )}
+
               <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
                 {items.map((item) => {
                   const offer = calculateCartLineOffer(
@@ -809,7 +888,7 @@ export default function CheckoutPage() {
               <Button
                 type="submit"
                 size="lg"
-                disabled={isSubmitting}
+                disabled={isSubmitting || hasCartAvailabilityIssue}
                 className="h-12 w-full text-base font-bold"
               >
                 {isSubmitting ? (

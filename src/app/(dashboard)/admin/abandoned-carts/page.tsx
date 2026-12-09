@@ -16,7 +16,6 @@ import {
   MessageCircle,
   Phone,
   PhoneMissed,
-  Search,
   ShoppingBag,
   Trash2,
   TrendingUp,
@@ -56,7 +55,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
@@ -341,15 +340,14 @@ function AbandonedCartsContent() {
       {/* Filters Toolbar */}
       <div className="flex flex-col gap-3 rounded-card border border-border bg-white p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t("admin.abandoned.searchPlaceholder")}
-              className="h-11 pl-9"
-            />
-          </div>
+          <SearchInput
+            iconPosition="left"
+            wrapperClassName="flex-1"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={t("admin.abandoned.searchPlaceholder")}
+            className="h-11"
+          />
 
           <Select
             value={status || "ALL"}
@@ -529,27 +527,21 @@ function AbandonedCartsContent() {
                           </span>
                           <Button
                             type="button"
-                            size="icon"
+                            size="icon-xs"
                             variant="ghost"
-                            className="size-8"
                             onClick={() => toggleReveal(cart.id)}
                             aria-label="Reveal phone"
                           >
-                            {revealed ? (
-                              <EyeOff className="size-3.5" />
-                            ) : (
-                              <Eye className="size-3.5" />
-                            )}
+                            {revealed ? <EyeOff /> : <Eye />}
                           </Button>
                           <Button
                             type="button"
-                            size="icon"
+                            size="icon-xs"
                             variant="ghost"
-                            className="size-8"
                             onClick={() => copyPhone(cart.phone)}
                             aria-label="Copy phone"
                           >
-                            <Copy className="size-3.5" />
+                            <Copy />
                           </Button>
                         </div>
                       </TableCell>

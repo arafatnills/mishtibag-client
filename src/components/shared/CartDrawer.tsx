@@ -19,21 +19,37 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useSiteSettings } from "@/hooks";
+import { formatDeliveryRange } from "@/lib/availability";
 import {
   calculateCartLineOffer,
   formatBDT,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
 import type { UnitType } from "@/types";
 
 export default function CartDrawer() {
+  const { t, lang } = useTranslation();
   const isOpen = useCartStore((s) => s.isOpen);
   const setOpen = useCartStore((s) => s.setOpen);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
-  const { items, itemCount, freeItemCount, subtotal } = useCartTotals();
+  const {
+    items,
+    itemCount,
+    freeItemCount,
+    subtotal,
+    isPreOrderCart,
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+  } = useCartTotals();
+  const preOrderDeliveryWindow = formatDeliveryRange(
+    expectedDeliveryFrom,
+    expectedDeliveryTo,
+    lang,
+  );
   const { data: settingsRes } = useSiteSettings();
   const freeDeliveryThreshold = settingsRes?.data?.freeDeliveryThreshold ?? 0;
 
@@ -195,6 +211,16 @@ export default function CartDrawer() {
 
             <SheetFooter className="gap-3 border-t border-border bg-brand-green-tint p-4">
               <div className="w-full space-y-2 text-base">
+                {isPreOrderCart && (
+                  <div className="rounded-xl border border-[#F2A516]/40 bg-[#FEF6E6] px-3 py-2 text-xs leading-relaxed font-medium text-[#9A6506]">
+                    {preOrderDeliveryWindow
+                      ? t("availability.preorderOrderNotice").replace(
+                          "{date}",
+                          preOrderDeliveryWindow,
+                        )
+                      : t("availability.preorderOrderNoticeNoDate")}
+                  </div>
+                )}
                 <FreeDeliveryProgressHint
                   subtotal={subtotal}
                   threshold={freeDeliveryThreshold}

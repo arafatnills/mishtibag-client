@@ -16,7 +16,6 @@ import {
   Monitor,
   Plus,
   Save,
-  Search,
   Smartphone,
   Trash2,
   X,
@@ -53,7 +52,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
@@ -432,15 +431,12 @@ export function AdminHeroBannersTab() {
       {/* Banners Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="relative flex-1 sm:max-w-xs">
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t("common.search")}
-              className="pr-9"
-            />
-            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <SearchInput
+            wrapperClassName="flex-1 sm:max-w-xs"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={t("common.search")}
+          />
           <Select
             value={statusFilter}
             onValueChange={(v) =>
@@ -509,9 +505,9 @@ export function AdminHeroBannersTab() {
                     {b.mobileImageUrl && (
                       <span
                         title={t("admin.banners.mobileImage")}
-                        className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-md bg-white/95 px-1.5 py-0.5 text-[11px] font-medium text-[#0A7D35] border border-border"
+                        className="absolute right-1.5 bottom-1.5 grid size-6 place-items-center rounded-md border border-border bg-white/95 text-[#0A7D35]"
                       >
-                        <Smartphone className="size-3" />
+                        <Smartphone className="size-3.5" />
                       </span>
                     )}
                   </div>
@@ -549,8 +545,8 @@ export function AdminHeroBannersTab() {
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       {b.link && <span className="font-mono">{b.link}</span>}
                       {(b.startsAt || b.endsAt) && (
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarClock className="size-3.5" />
+                        <span className="icon-text-inline inline-flex items-center gap-1">
+                          <CalendarClock className="size-4 shrink-0" />
                           {b.startsAt ? formatDate(b.startsAt) : "..."} →{" "}
                           {b.endsAt ? formatDate(b.endsAt) : "..."}
                         </span>
@@ -581,7 +577,7 @@ export function AdminHeroBannersTab() {
                           aria-label={t("admin.banners.moveUp")}
                           title={t("admin.banners.moveUp")}
                         >
-                          <ArrowUp className="size-3.5" />
+                          <ArrowUp />
                         </Button>
                         <Button
                           size="icon-sm"
@@ -591,7 +587,7 @@ export function AdminHeroBannersTab() {
                           aria-label={t("admin.banners.moveDown")}
                           title={t("admin.banners.moveDown")}
                         >
-                          <ArrowDown className="size-3.5" />
+                          <ArrowDown />
                         </Button>
                       </>
                     )}
@@ -602,7 +598,7 @@ export function AdminHeroBannersTab() {
                       aria-label={t("common.edit")}
                       title={t("common.edit")}
                     >
-                      <Edit className="size-3.5" />
+                      <Edit />
                     </Button>
                     <Button
                       size="icon-sm"
@@ -612,7 +608,7 @@ export function AdminHeroBannersTab() {
                       title={t("common.delete")}
                       className="text-destructive hover:bg-brand-red-tint"
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 />
                     </Button>
                   </div>
                 </div>
@@ -658,26 +654,26 @@ export function AdminHeroBannersTab() {
                       type="button"
                       onClick={() => setPreviewMode("desktop")}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                        "icon-text-inline inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium",
                         previewMode === "desktop"
                           ? "bg-[#0A7D35] text-white"
                           : "text-muted-foreground",
                       )}
                     >
-                      <Monitor className="size-3.5" />
+                      <Monitor className="size-4 shrink-0" />
                       {t("admin.banners.desktopPreview")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setPreviewMode("mobile")}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                        "icon-text-inline inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium",
                         previewMode === "mobile"
                           ? "bg-[#0A7D35] text-white"
                           : "text-muted-foreground",
                       )}
                     >
-                      <Smartphone className="size-3.5" />
+                      <Smartphone className="size-4 shrink-0" />
                       {t("admin.banners.mobilePreview")}
                     </button>
                   </div>

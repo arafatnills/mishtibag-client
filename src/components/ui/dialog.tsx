@@ -91,10 +91,10 @@ function DialogContent({
             <DialogPrimitive.Close data-slot="dialog-close" asChild>
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2 z-10 size-10 sm:size-8"
+                className="absolute top-2.5 right-2.5 z-10"
                 size="icon-sm"
               >
-                <XIcon />
+                <XIcon className="size-4" strokeWidth={1.75} />
                 <span className="sr-only">Close</span>
               </Button>
             </DialogPrimitive.Close>

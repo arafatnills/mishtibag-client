@@ -15,7 +15,6 @@ import {
   Phone,
   Printer,
   RotateCcw,
-  Search,
   ShoppingCart,
   XCircle,
 } from "lucide-react";
@@ -43,7 +42,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
   Select,
@@ -70,6 +69,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useDebouncedValue, useUrlFilters } from "@/hooks/useUrlFilters";
+import { formatDeliveryRange } from "@/lib/availability";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { PAGINATION_LIMITS } from "@/lib/pagination";
@@ -85,6 +85,7 @@ function AdminOrdersContent() {
   const qc = useQueryClient();
   const {
     t,
+    lang,
     pick,
     formatPrice,
     formatNumber,
@@ -124,6 +125,11 @@ function AdminOrdersContent() {
     ["", ...PAYMENT_METHODS],
     "",
   );
+  const isPreOrder = getEnumParam<"" | "true" | "false">(
+    "isPreOrder",
+    ["", "true", "false"],
+    "",
+  );
   const dateFrom = getParam("dateFrom", "");
   const dateTo = getParam("dateTo", "");
   const sortOrder = getEnumParam<"asc" | "desc">(
@@ -141,6 +147,7 @@ function AdminOrdersContent() {
     (orderStatus ? 1 : 0) +
     (paymentStatus ? 1 : 0) +
     (paymentMethod ? 1 : 0) +
+    (isPreOrder ? 1 : 0) +
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0) +
     (sortOrder !== "desc" ? 1 : 0);
@@ -160,6 +167,7 @@ function AdminOrdersContent() {
         orderStatus,
         paymentStatus,
         paymentMethod,
+        isPreOrder,
         dateFrom,
         dateTo,
         sortOrder,
@@ -173,6 +181,7 @@ function AdminOrdersContent() {
         orderStatus,
         paymentStatus,
         paymentMethod,
+        isPreOrder,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
         sortOrder,
@@ -269,6 +278,16 @@ function AdminOrdersContent() {
       onRemove: () => setParams({ paymentMethod: "" }),
     });
   }
+  if (isPreOrder) {
+    chips.push({
+      key: "isPreOrder",
+      label:
+        isPreOrder === "true"
+          ? t("admin.orders.preOrderOnly")
+          : t("admin.orders.regularOnly"),
+      onRemove: () => setParams({ isPreOrder: "" }),
+    });
+  }
   if (dateFrom) {
     chips.push({
       key: "dateFrom",
@@ -295,15 +314,12 @@ function AdminOrdersContent() {
       <div className="space-y-3 rounded-card border border-border bg-white p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 md:grid md:grid-cols-12">
           <div className="flex items-center gap-2 md:col-span-4">
-            <div className="relative flex-1">
-              <Input
-                placeholder={t("admin.orders.searchPlaceholder")}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="pr-10"
-              />
-              <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            </div>
+            <SearchInput
+              wrapperClassName="flex-1"
+              placeholder={t("admin.orders.searchPlaceholder")}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
 
             {/* Mobile filter Sheet trigger */}
             <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
@@ -403,6 +419,33 @@ function AdminOrdersContent() {
                     </Select>
                   </div>
 
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {t("admin.orders.allOrderTypes")}
+                    </p>
+                    <Select
+                      value={isPreOrder || "ALL"}
+                      onValueChange={(v) =>
+                        setParams({ isPreOrder: v === "ALL" ? "" : v })
+                      }
+                    >
+                      <SelectTrigger className="w-full rounded-xl">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">
+                          {t("admin.orders.allOrderTypes")}
+                        </SelectItem>
+                        <SelectItem value="true">
+                          {t("admin.orders.preOrderOnly")}
+                        </SelectItem>
+                        <SelectItem value="false">
+                          {t("admin.orders.regularOnly")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold text-muted-foreground">
@@ -452,7 +495,7 @@ function AdminOrdersContent() {
           </div>
 
           {/* Desktop inline filters */}
-          <div className="hidden gap-2.5 md:col-span-8 md:grid md:grid-cols-5">
+          <div className="hidden gap-2.5 md:col-span-8 md:grid md:grid-cols-6">
             <Select
               value={orderStatus || "ALL"}
               onValueChange={(v) => setParams({ status: v === "ALL" ? "" : v })}
@@ -511,6 +554,28 @@ function AdminOrdersContent() {
               </SelectContent>
             </Select>
 
+            <Select
+              value={isPreOrder || "ALL"}
+              onValueChange={(v) =>
+                setParams({ isPreOrder: v === "ALL" ? "" : v })
+              }
+            >
+              <SelectTrigger className="w-full rounded-xl border-border">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">
+                  {t("admin.orders.allOrderTypes")}
+                </SelectItem>
+                <SelectItem value="true">
+                  {t("admin.orders.preOrderOnly")}
+                </SelectItem>
+                <SelectItem value="false">
+                  {t("admin.orders.regularOnly")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
             <Input
               type="date"
               aria-label={t("admin.orders.dateFrom")}
@@ -557,7 +622,14 @@ function AdminOrdersContent() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold text-primary">{o.orderNumber}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold text-primary">{o.orderNumber}</p>
+                      {o.isPreOrder && (
+                        <Badge className="border border-[#F2A516]/40 bg-[#FEF6E6] px-1.5 py-0 text-[10px] text-[#9A6506]">
+                          {t("admin.orders.preOrderBadge")}
+                        </Badge>
+                      )}
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(o.createdAt)}
                     </p>
@@ -634,7 +706,14 @@ function AdminOrdersContent() {
                       className="transition-colors hover:bg-muted/30"
                     >
                       <TableCell className="font-bold text-primary">
-                        {o.orderNumber}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{o.orderNumber}</span>
+                          {o.isPreOrder && (
+                            <Badge className="border border-[#F2A516]/40 bg-[#FEF6E6] px-1.5 py-0 text-[10px] text-[#9A6506]">
+                              {t("admin.orders.preOrderBadge")}
+                            </Badge>
+                          )}
+                        </div>
                         <div className="text-[11px] font-normal text-muted-foreground">
                           {formatDate(o.createdAt)}
                         </div>
@@ -682,9 +761,9 @@ function AdminOrdersContent() {
                           size="sm"
                           variant="outline"
                           onClick={() => setSelectedOrderId(o.id)}
-                          className="gap-1.5 rounded-xl"
+                          className="rounded-xl"
                         >
-                          <Eye className="size-3.5" />
+                          <Eye />
                           {t("common.details")}
                         </Button>
                       </TableCell>
@@ -744,6 +823,23 @@ function AdminOrdersContent() {
                       {orderDetail.address}, {orderDetail.thanaName},{" "}
                       {orderDetail.districtName}
                     </p>
+                    {orderDetail.isPreOrder && (
+                      <div className="rounded-lg border border-[#F2A516]/40 bg-[#FEF6E6] px-2.5 py-1.5 text-xs font-medium text-[#9A6506]">
+                        <span>{t("admin.orders.preOrderBadge")}</span>
+                        {(orderDetail.expectedDeliveryFrom ||
+                          orderDetail.expectedDeliveryTo) && (
+                          <span>
+                            {" · "}
+                            {t("availability.expectedDelivery")}:{" "}
+                            {formatDeliveryRange(
+                              orderDetail.expectedDeliveryFrom,
+                              orderDetail.expectedDeliveryTo,
+                              lang,
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {orderDetail.deliveryNote && (
                       <p className="rounded-lg border border-brand-honey/40 bg-brand-honey-tint px-2.5 py-1.5 text-xs text-foreground">
                         {t("admin.orders.note", {
@@ -955,8 +1051,8 @@ function AdminOrdersContent() {
                   <div className="space-y-3">
                     {(orderDetail.statusHistory || []).map((h) => (
                       <div key={h.id} className="flex items-start gap-3">
-                        <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-mint text-primary">
-                          <Clock className="size-3.5" />
+                        <div className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-mint text-primary">
+                          <Clock className="size-4" />
                         </div>
                         <div className="min-w-0 flex-1 border-b border-border/50 pb-2.5 last:border-none last:pb-0">
                           <p className="text-sm font-medium text-foreground">

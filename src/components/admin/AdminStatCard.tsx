@@ -42,11 +42,11 @@ export function AdminStatCard({
         </div>
         <div
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-2xl sm:size-12",
+            "grid size-10 shrink-0 place-items-center rounded-full sm:size-12",
             iconClassName,
           )}
         >
-          <Icon className="size-5 sm:size-6" />
+          <Icon className="size-5 sm:size-6" strokeWidth={1.75} />
         </div>
       </CardContent>
     </Card>

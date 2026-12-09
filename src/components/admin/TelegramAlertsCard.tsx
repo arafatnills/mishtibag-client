@@ -121,7 +121,7 @@ export function TelegramAlertsCard() {
     <Card className="rounded-card border-border bg-white">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-mint text-primary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-mint text-primary">
             <Bot className="size-5" strokeWidth={1.75} />
           </span>
           <CardTitle className="text-base leading-[1.35] font-bold">

@@ -44,7 +44,7 @@ export default function DashboardShell({ children, role }: PageProps) {
         <header className="no-print sticky top-0 z-(--z-sticky-header) flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-3 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger
-              className="-ml-0.5 size-11 sm:size-8"
+              className="-ml-1 size-11 shrink-0 sm:size-9 [&_svg:not([class*='size-'])]:size-5 sm:[&_svg:not([class*='size-'])]:size-4"
               aria-label={t("admin.toggleSidebar")}
             />
             <Separator
@@ -56,8 +56,8 @@ export default function DashboardShell({ children, role }: PageProps) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <LanguageToggle />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <LanguageToggle compactMobile />
             <Button
               asChild
               variant="outline"
@@ -65,7 +65,7 @@ export default function DashboardShell({ children, role }: PageProps) {
               className="hidden sm:inline-flex"
             >
               <Link href="/" target="_blank">
-                <ExternalLink className="size-3.5" />
+                <ExternalLink strokeWidth={1.75} />
                 <span>{t("common.store")}</span>
               </Link>
             </Button>
@@ -77,7 +77,7 @@ export default function DashboardShell({ children, role }: PageProps) {
               title={t("admin.nav.account")}
             >
               <Link href="/admin/account">
-                <UserCog className="size-4" />
+                <UserCog strokeWidth={1.75} />
               </Link>
             </Button>
             <Button
@@ -89,7 +89,7 @@ export default function DashboardShell({ children, role }: PageProps) {
               title={t("common.logout")}
               className="text-destructive hover:bg-brand-red-tint hover:text-destructive"
             >
-              <LogOut className="size-4" />
+              <LogOut strokeWidth={1.75} />
             </Button>
           </div>
         </header>

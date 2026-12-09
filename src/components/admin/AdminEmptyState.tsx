@@ -24,8 +24,8 @@ export function AdminEmptyState({
         className,
       )}
     >
-      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-brand-mint text-primary">
-        <Icon className="size-6" />
+      <div className="mb-3 grid size-12 place-items-center rounded-full bg-brand-mint text-primary">
+        <Icon className="size-6" strokeWidth={1.75} />
       </div>
       <h3 className="text-base font-bold leading-[1.35] text-foreground">
         {title}

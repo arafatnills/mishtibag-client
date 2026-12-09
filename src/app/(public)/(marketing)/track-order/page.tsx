@@ -23,12 +23,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useTrackOrder } from "@/hooks";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { formatDeliveryRange } from "@/lib/availability";
 import {
   formatBDT,
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
   toBanglaDigits,
 } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { PAGINATION_LIMITS } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, PublicTrackedOrder } from "@/types";
@@ -173,6 +175,14 @@ function TrackedOrderCard({
   order: PublicTrackedOrder;
   isHighlighted: boolean;
 }) {
+  const { t, lang } = useTranslation();
+  const deliveryWindowLabel = order.isPreOrder
+    ? formatDeliveryRange(
+        order.expectedDeliveryFrom,
+        order.expectedDeliveryTo,
+        lang,
+      )
+    : "";
   const paymentMessage =
     order.paymentMethod === "BKASH" &&
     order.paymentStatus === "PENDING_VERIFICATION"
@@ -192,6 +202,11 @@ function TrackedOrderCard({
             <h2 className="font-mono text-xl font-bold text-primary sm:text-2xl">
               {order.orderNumber}
             </h2>
+            {order.isPreOrder && (
+              <Badge className="border border-[#F2A516]/40 bg-[#FEF6E6] text-[#9A6506]">
+                {t("availability.PRE_ORDER")}
+              </Badge>
+            )}
             {isHighlighted && (
               <Badge variant="soft" className="gap-1">
                 <Sparkles className="size-3" strokeWidth={1.75} />
@@ -235,6 +250,11 @@ function TrackedOrderCard({
             {order.thanaName}, {order.districtName}
           </span>
         </div>
+        {deliveryWindowLabel && (
+          <div className="sm:col-span-2 rounded-lg border border-[#F2A516]/40 bg-[#FEF6E6] px-3 py-1.5 font-medium text-[#9A6506]">
+            {t("availability.expectedDelivery")}: {deliveryWindowLabel}
+          </div>
+        )}
       </div>
 
       <OrderTimeline order={order} />

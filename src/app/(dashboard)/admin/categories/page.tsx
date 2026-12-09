@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Edit, FolderTree, Plus, Search, Trash2 } from "lucide-react";
+import { Edit, FolderTree, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -37,7 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
@@ -187,15 +187,12 @@ function AdminCategoriesContent() {
       />
 
       <div className="flex flex-col gap-3 rounded-card border border-border bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="relative w-full sm:max-w-sm">
-          <Input
-            placeholder={t("common.search")}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="pr-10"
-          />
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        </div>
+        <SearchInput
+          wrapperClassName="sm:max-w-sm"
+          placeholder={t("common.search")}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
         <Select
           value={status || "ALL"}
           onValueChange={(v) => setParams({ status: v === "ALL" ? "" : v })}
@@ -340,7 +337,7 @@ function AdminCategoriesContent() {
                           onClick={() => openForm(c)}
                           aria-label={`${c.nameBn} ${t("common.edit")}`}
                         >
-                          <Edit className="size-3.5" />
+                          <Edit />
                         </Button>
                         <Button
                           size="icon-sm"
@@ -349,7 +346,7 @@ function AdminCategoriesContent() {
                           aria-label={`${c.nameBn} ${t("common.delete")}`}
                           className="text-destructive hover:bg-brand-red-tint"
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2 />
                         </Button>
                       </TableCell>
                     </TableRow>

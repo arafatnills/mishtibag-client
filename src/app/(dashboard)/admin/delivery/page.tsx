@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import {
@@ -263,7 +263,7 @@ function AdminDeliveryContent() {
                         onClick={() => removeZone(z.id)}
                         className="text-destructive hover:bg-brand-red-tint"
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 />
                       </Button>
                     )}
                   </TableCell>
@@ -285,15 +285,12 @@ function AdminDeliveryContent() {
           <h2 className="text-lg font-bold leading-[1.35] text-foreground">
             {t("admin.delivery.districtsTitle")}
           </h2>
-          <div className="relative w-full sm:w-64">
-            <Input
-              placeholder={t("admin.delivery.searchDistrict")}
-              value={distSearchInput}
-              onChange={(e) => setDistSearchInput(e.target.value)}
-              className="pr-10"
-            />
-            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <SearchInput
+            wrapperClassName="sm:w-64"
+            placeholder={t("admin.delivery.searchDistrict")}
+            value={distSearchInput}
+            onChange={(e) => setDistSearchInput(e.target.value)}
+          />
         </div>
 
         {/* Mobile Districts Card List */}

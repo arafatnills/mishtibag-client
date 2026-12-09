@@ -60,6 +60,7 @@ export function getAdminOrders(
     paymentStatus?: PaymentStatus | "";
     paymentMethod?: PaymentMethod | "";
     districtId?: number | "";
+    isPreOrder?: "true" | "false" | "";
     dateFrom?: string;
     dateTo?: string;
     sortBy?: string;
@@ -74,6 +75,7 @@ export function getAdminOrders(
   if (params.paymentStatus) query.paymentStatus = params.paymentStatus;
   if (params.paymentMethod) query.paymentMethod = params.paymentMethod;
   if (params.districtId) query.districtId = params.districtId;
+  if (params.isPreOrder) query.isPreOrder = params.isPreOrder;
   if (params.dateFrom) query.dateFrom = params.dateFrom;
   if (params.dateTo) query.dateTo = params.dateTo;
   if (params.sortBy) query.sortBy = params.sortBy;
@@ -146,6 +148,13 @@ export function getAdminProducts(
     status?: "active" | "inactive" | "";
     featured?: "true" | "false" | "";
     stock?: "in" | "low" | "out" | "";
+    availability?:
+      | "all"
+      | "available"
+      | "preorder"
+      | "comingsoon"
+      | "outofseason"
+      | "";
     hasOffer?: "true" | "false" | "";
     sortBy?: string;
     sortOrder?: "asc" | "desc";
@@ -159,6 +168,9 @@ export function getAdminProducts(
   if (params.status) query.status = params.status;
   if (params.featured) query.featured = params.featured;
   if (params.stock) query.stock = params.stock;
+  if (params.availability && params.availability !== "all") {
+    query.availability = params.availability;
+  }
   if (params.hasOffer) query.hasOffer = params.hasOffer;
   if (params.sortBy) query.sortBy = params.sortBy;
   if (params.sortOrder) query.sortOrder = params.sortOrder;
