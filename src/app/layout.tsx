@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Bengali, Poppins } from "next/font/google";
+import { buildOgImageUrl, getCanonicalSiteOrigin } from "@/lib/ogImage";
+import { PREPAINT_THEME_SCRIPT } from "@/lib/siteConfig";
+import { getStaticSiteConfig } from "@/lib/staticConfig";
 import { cn } from "@/lib/utils";
 import Providers from "@/providers";
 import "./globals.css";
@@ -22,48 +25,70 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://mishtibag.com",
-  ),
-  title: {
-    default: "Mishtibag — Pure Goodness, Naturally Yours | খাঁটি আম, গুড় ও মধু",
-    template: "%s | Mishtibag",
-  },
-  description:
-    "সরাসরি বাগান ও উৎস থেকে সংগ্রহকৃত ১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের গুড় ও প্রাকৃতিক মধু — সারা বাংলাদেশে হোম ডেলিভারি।",
-  keywords: [
-    "Mishtibag",
-    "মিষ্টিব্যাগ",
-    "আম",
-    "খেজুরের গুড়",
-    "পাটালি গুড়",
-    "মধু",
-    "Mango Bangladesh",
-    "Khejur Gur",
-    "Pure Honey",
-  ],
-  icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
-  },
-  openGraph: {
-    title: "Mishtibag — Pure Goodness, Naturally Yours",
-    description:
-      "১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের পাটালি গুড় ও প্রাকৃতিক মধু — সারা বাংলাদেশে হোম ডেলিভারি।",
-    type: "website",
-    locale: "bn_BD",
-    siteName: "Mishtibag",
-    images: [
-      {
-        url: "/logo.png",
-        width: 800,
-        height: 800,
-        alt: "Mishtibag Logo",
-      },
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getStaticSiteConfig();
+  const brandEn = brand.shopNameEn || "Mishtibag";
+  const brandBn = brand.shopName || "মিষ্টিবাগ";
+  const taglineEn = brand.taglineEn || "Pure Goodness, Naturally Yours";
+  const taglineBn = brand.tagline || "প্রকৃতির আসল স্বাদ, সরাসরি আপনার ঘরে";
+  const ogImg = buildOgImageUrl(brand.ogImageUrl);
+  const favicon = brand.faviconUrl || "/logo.png";
+  const logoAlt = brand.logoAltEn || `${brandEn} Logo`;
+  const isDefaultBrand = brandEn === "Mishtibag";
+  const ogTitle = `${brandEn} — ${taglineEn}`;
+  const ogDescription = isDefaultBrand
+    ? "১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের পাটালি গুড় ও প্রাকৃতিক মধু — সারা বাংলাদেশে হোম ডেলিভারি।"
+    : taglineBn;
+
+  return {
+    metadataBase: new URL(getCanonicalSiteOrigin()),
+    title: {
+      default: isDefaultBrand
+        ? "Mishtibag — Pure Goodness, Naturally Yours | খাঁটি আম, গুড় ও মধু"
+        : `${brandEn} — ${taglineEn} | ${brandBn}`,
+      template: `%s | ${brandEn}`,
+    },
+    description: isDefaultBrand
+      ? "সরাসরি বাগান ও উৎস থেকে সংগ্রহকৃত ১০০% খাঁটি ও ভেজালমুক্ত আম, খেজুরের গুড় ও প্রাকৃতিক মধু — সারা বাংলাদেশে হোম ডেলিভারি।"
+      : `${taglineBn} — ${brandBn}`,
+    keywords: [
+      brandEn,
+      brandBn,
+      "আম",
+      "খেজুরের গুড়",
+      "পাটালি গুড়",
+      "মধু",
+      "Mango Bangladesh",
+      "Khejur Gur",
+      "Pure Honey",
     ],
-  },
-};
+    icons: {
+      icon: favicon,
+      apple: favicon,
+    },
+    openGraph: {
+      title: ogTitle,
+      description: ogDescription,
+      type: "website",
+      locale: "bn_BD",
+      siteName: brandEn,
+      images: [
+        {
+          url: ogImg,
+          width: 1200,
+          height: 630,
+          alt: logoAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDescription,
+      images: [ogImg],
+    },
+  };
+}
 
 export default function RootLayout({
   children,
@@ -79,6 +104,10 @@ export default function RootLayout({
         "font-sans",
       )}
     >
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Static pre-paint CSS variable loader with no user input */}
+        <script dangerouslySetInnerHTML={{ __html: PREPAINT_THEME_SCRIPT }} />
+      </head>
       <body
         suppressHydrationWarning
         className={cn(

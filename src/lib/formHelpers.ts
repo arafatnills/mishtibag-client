@@ -71,6 +71,10 @@ export interface SiteSettingFormValues {
   footerTextEn: string;
   freeDeliveryThreshold: string;
   lowStockThreshold: string;
+  giftWrapEnabled: boolean;
+  giftWrapFee: string;
+  giftWrapLabelBn: string;
+  giftWrapLabelEn: string;
 }
 
 export function siteSettingToFormValues(
@@ -104,6 +108,10 @@ export function siteSettingToFormValues(
     footerTextEn: toInputString(s?.footerTextEn),
     freeDeliveryThreshold: String(s?.freeDeliveryThreshold ?? 0),
     lowStockThreshold: String(s?.lowStockThreshold ?? 10),
+    giftWrapEnabled: Boolean(s?.giftWrapEnabled ?? false),
+    giftWrapFee: String(s?.giftWrapFee ?? 50),
+    giftWrapLabelBn: toInputString(s?.giftWrapLabelBn ?? "গিফট র‍্যাপিং"),
+    giftWrapLabelEn: toInputString(s?.giftWrapLabelEn ?? "Gift Wrapping"),
   };
 }
 
@@ -135,5 +143,9 @@ export function siteSettingToApiPayload(
     footerTextEn: toNullableString(form.footerTextEn),
     freeDeliveryThreshold: toOptionalInt(form.freeDeliveryThreshold) ?? 0,
     lowStockThreshold: Math.max(1, toOptionalInt(form.lowStockThreshold) ?? 10),
+    giftWrapEnabled: form.giftWrapEnabled,
+    giftWrapFee: Math.max(0, toOptionalInt(form.giftWrapFee) ?? 50),
+    giftWrapLabelBn: toOptionalString(form.giftWrapLabelBn) ?? "গিফট র‍্যাপিং",
+    giftWrapLabelEn: toOptionalString(form.giftWrapLabelEn) ?? "Gift Wrapping",
   };
 }

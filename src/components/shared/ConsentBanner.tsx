@@ -7,13 +7,25 @@ import { Button } from "@/components/ui/button";
 import { usePublishBottomBarHeight } from "@/lib/bottomBarMetrics";
 import { useTranslation } from "@/lib/i18n";
 import { useTrackingConsent } from "@/lib/meta/consent";
+import { useSiteConfig } from "@/providers/site-config.provider";
 
 export default function ConsentBanner() {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
+  const { config, siteStatus } = useSiteConfig();
   const { isBannerOpen, accept, decline } = useTrackingConsent();
   const bannerRef = useRef<HTMLElement | null>(null);
-  const visible = isBannerOpen && !pathname.startsWith("/admin");
+  const visible =
+    isBannerOpen &&
+    !siteStatus.suspended &&
+    config.siteEnabled &&
+    !pathname.startsWith("/admin");
+  const isDefaultBrand = (config.shopNameEn || "Mishtibag") === "Mishtibag";
+  const consentBody = isDefaultBrand
+    ? t("consent.message")
+    : t("consent.message")
+        .replace(/Mishtibag/g, pick(config.shopName, config.shopNameEn))
+        .replace(/মিষ্টিবাগ/g, config.shopName);
 
   usePublishBottomBarHeight("consent-banner", bannerRef, visible, 12);
 
@@ -41,7 +53,7 @@ export default function ConsentBanner() {
               {t("consent.title")}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              {t("consent.message")}
+              {consentBody}
             </p>
           </div>
         </div>

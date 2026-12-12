@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { calculateOfferProgress, getOfferUnitLabel } from "@/lib/offerProgress";
 import { cn } from "@/lib/utils";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import type { Offer, UnitType } from "@/types";
 
 export interface OfferProgressBarProps {
@@ -31,6 +32,7 @@ export function OfferProgressBar({
   className,
 }: OfferProgressBarProps) {
   const { t, lang, formatNumber } = useTranslation();
+  const progressBarEnabled = useFeatureFlag("progressBar");
 
   const progress = calculateOfferProgress({
     offers,
@@ -39,7 +41,7 @@ export function OfferProgressBar({
     stock,
   });
 
-  if (!progress) return null;
+  if (!progressBarEnabled || !progress) return null;
 
   const unit = getOfferUnitLabel(unitType, variantName, lang);
   const remainingStr = formatNumber(progress.remainingToNext);
@@ -177,7 +179,8 @@ export function FreeDeliveryProgressHint({
   className?: string;
 }) {
   const { t, formatPrice } = useTranslation();
-  if (!threshold || threshold <= 0) return null;
+  const progressBarEnabled = useFeatureFlag("progressBar");
+  if (!progressBarEnabled || !threshold || threshold <= 0) return null;
 
   const remaining = Math.max(0, Math.round(threshold - subtotal));
   const unlocked = remaining === 0;

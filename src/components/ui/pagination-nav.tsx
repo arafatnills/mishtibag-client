@@ -71,13 +71,13 @@ export function PaginationNav({
   };
 
   const baseItemClass =
-    "inline-flex items-center justify-center rounded-xl border text-sm font-medium transition-colors min-h-11 sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A7D35]";
+    "inline-flex items-center justify-center rounded-xl border text-sm font-medium transition-colors min-h-11 sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const inactiveClass =
-    "border-[#E4ECE3] bg-white text-[#1B2B1F] hover:bg-[#F7FDF6] hover:border-[#0A7D35]/40";
+    "border-border bg-white text-foreground hover:bg-muted hover:border-primary/40";
   const activeClass =
-    "border-[#0A7D35] bg-[#0A7D35] text-white font-semibold pointer-events-none";
+    "border-primary bg-primary text-primary-foreground font-semibold pointer-events-none";
   const disabledClass =
-    "border-[#E4ECE3] bg-[#F7FDF6]/60 text-[#98A39A] cursor-not-allowed select-none";
+    "border-border bg-muted/60 text-text-disabled cursor-not-allowed select-none";
 
   const renderControl = (
     targetPage: number,
@@ -163,7 +163,7 @@ export function PaginationNav({
               <li
                 key={`ellipsis-after-${String(afterPage)}`}
                 aria-hidden="true"
-                className="inline-flex min-h-11 sm:min-h-10 min-w-8 items-center justify-center text-[#5F6B62] select-none"
+                className="inline-flex min-h-11 sm:min-h-10 min-w-8 items-center justify-center text-muted-foreground select-none"
                 title={t("pagination.ellipsis")}
               >
                 <MoreHorizontal className="h-4 w-4" />

@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  BellRing,
   Edit,
   Filter,
   Package,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -90,6 +92,7 @@ import {
 } from "@/lib/formHelpers";
 import { useTranslation } from "@/lib/i18n";
 import { PAGINATION_LIMITS } from "@/lib/pagination";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import type { AvailabilityStatus, Product, UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -164,6 +167,11 @@ function AdminProductsContent() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [notifyPrompt, setNotifyPrompt] = useState<{
+    productId: string;
+    count: number;
+  } | null>(null);
+  const notifyMeEnabled = useFeatureFlag("notifyMe");
 
   // Form states
   const [nameBn, setNameBn] = useState("");
@@ -175,6 +183,7 @@ function AdminProductsContent() {
   const [basePrice, setBasePrice] = useState("");
   const [salePrice, setSalePrice] = useState("");
   const [stock, setStock] = useState("0");
+  const [lowStockThreshold, setLowStockThreshold] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -273,6 +282,7 @@ function AdminProductsContent() {
     setBasePrice("");
     setSalePrice("");
     setStock("0");
+    setLowStockThreshold("");
     setShortDescription("");
     setDescription("");
     setIsFeatured(false);
@@ -302,6 +312,9 @@ function AdminProductsContent() {
     setBasePrice(String(p.basePrice));
     setSalePrice(p.salePrice ? String(p.salePrice) : "");
     setStock(String(p.stock));
+    setLowStockThreshold(
+      p.lowStockThreshold ? String(p.lowStockThreshold) : "",
+    );
     setShortDescription(p.shortDescription || "");
     setDescription(p.description || "");
     setIsFeatured(p.isFeatured);
@@ -346,6 +359,7 @@ function AdminProductsContent() {
         basePrice: Number(basePrice),
         salePrice: toNullableInt(salePrice),
         stock: toOptionalInt(stock) ?? 0,
+        lowStockThreshold: toNullableInt(lowStockThreshold),
         shortDescription: toNullableString(shortDescription),
         description: description.trim(),
         isFeatured,
@@ -381,10 +395,21 @@ function AdminProductsContent() {
       }
       return editing ? updateProduct(editing.id, fd) : createProduct(fd);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       toast.success(t("admin.products.saved"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       setDialogOpen(false);
+      const updated = res?.data;
+      if (
+        notifyMeEnabled &&
+        updated?.becameAvailableFromUnavailable &&
+        (updated?.pendingNotifyCount ?? 0) > 0
+      ) {
+        setNotifyPrompt({
+          productId: updated.id,
+          count: updated.pendingNotifyCount ?? 0,
+        });
+      }
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -843,6 +868,14 @@ function AdminProductsContent() {
                         }
                         return null;
                       })()}
+                      {notifyMeEnabled && (p.pendingNotifyCount ?? 0) > 0 && (
+                        <Badge className="gap-1 bg-brand-mint text-primary">
+                          <BellRing className="size-3" />
+                          {t("admin.products.pendingNotifyBadge", {
+                            count: formatNumber(p.pendingNotifyCount ?? 0),
+                          })}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -988,6 +1021,17 @@ function AdminProductsContent() {
                             }
                             return null;
                           })()}
+                          {notifyMeEnabled &&
+                            (p.pendingNotifyCount ?? 0) > 0 && (
+                              <Badge className="gap-1 bg-brand-mint text-primary">
+                                <BellRing className="size-3" />
+                                {t("admin.products.pendingNotifyBadge", {
+                                  count: formatNumber(
+                                    p.pendingNotifyCount ?? 0,
+                                  ),
+                                })}
+                              </Badge>
+                            )}
                         </div>
                       </TableCell>
                       <TableCell className="space-x-2 text-right">
@@ -1029,11 +1073,23 @@ function AdminProductsContent() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-white sm:max-w-3xl">
           <DialogHeader className="border-b border-border pb-3 pr-8">
-            <DialogTitle>
-              {editing
-                ? t("admin.products.editTitle")
-                : t("admin.products.createTitle")}
-            </DialogTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle>
+                {editing
+                  ? t("admin.products.editTitle")
+                  : t("admin.products.createTitle")}
+              </DialogTitle>
+              {notifyMeEnabled &&
+                editing &&
+                (editing.pendingNotifyCount ?? 0) > 0 && (
+                  <Badge className="gap-1 bg-brand-mint text-primary">
+                    <BellRing className="size-3" />
+                    {t("admin.products.pendingNotifyBadge", {
+                      count: formatNumber(editing.pendingNotifyCount ?? 0),
+                    })}
+                  </Badge>
+                )}
+            </div>
           </DialogHeader>
 
           <form
@@ -1124,6 +1180,20 @@ function AdminProductsContent() {
                   onChange={(e) => setStock(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>{t("admin.products.lowStockThresholdLabel")}</Label>
+              <Input
+                type="number"
+                min={1}
+                placeholder="5"
+                value={lowStockThreshold}
+                onChange={(e) => setLowStockThreshold(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {t("admin.products.lowStockThresholdHint")}
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -1488,6 +1558,40 @@ function AdminProductsContent() {
             >
               {t("common.delete")}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={Boolean(notifyPrompt)}
+        onOpenChange={(o) => !o && setNotifyPrompt(null)}
+      >
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <BellRing className="size-4 text-primary" />
+              {t("admin.products.notifyPromptTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.products.notifyPromptDesc", {
+                count: formatNumber(notifyPrompt?.count ?? 0),
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setNotifyPrompt(null)}>
+              {t("common.close")}
+            </AlertDialogCancel>
+            {notifyPrompt && (
+              <AlertDialogAction asChild>
+                <Link
+                  href={`/admin/notify-requests?tab=requests&productId=${notifyPrompt.productId}&status=PENDING`}
+                  onClick={() => setNotifyPrompt(null)}
+                >
+                  {t("admin.products.notifyPromptOpen")}
+                </Link>
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

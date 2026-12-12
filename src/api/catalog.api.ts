@@ -1,5 +1,15 @@
 import apiClient from "@/lib/apiClient";
-import type { ApiResponse, Category, Offer, Product } from "@/types";
+import type {
+  ApiResponse,
+  Category,
+  NotifyChannel,
+  Offer,
+  Product,
+  PublicBundle,
+  PublicFlashSaleRow,
+  PublicProductQuestion,
+  SearchSuggestionItem,
+} from "@/types";
 
 export interface ProductFilterParams {
   search?: string;
@@ -60,4 +70,148 @@ export function getPublicOffers(
   if (params.page) query.page = params.page;
   if (params.limit) query.limit = params.limit;
   return apiClient<ApiResponse<Offer[]>>("/offers", { query });
+}
+
+export function createPublicNotifyRequest(payload: {
+  productId: string;
+  variantId?: string | null;
+  phone: string;
+  name?: string;
+  channel: NotifyChannel;
+  language: "bn" | "en";
+}) {
+  return apiClient<
+    ApiResponse<{
+      alreadySubscribed: boolean;
+      request: { id: string; status: string };
+    }>
+  >("/notify-requests", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function getSearchSuggestions(q: string, limit = 8) {
+  return apiClient<ApiResponse<SearchSuggestionItem[]>>(
+    "/recommendations/search-suggest",
+    { query: { q, limit } },
+  );
+}
+
+export function getFrequentlyBoughtTogether(params: {
+  productId?: string;
+  productIds?: string[];
+  limit?: number;
+}) {
+  const query: Record<string, string | number> = {};
+  if (params.productId) query.productId = params.productId;
+  if (params.productIds && params.productIds.length > 0) {
+    query.productIds = params.productIds.join(",");
+  }
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<Product[]>>("/recommendations/fbt", { query });
+}
+
+export function validateRecentlyViewed(ids: string[]) {
+  return apiClient<ApiResponse<Product[]>>("/recommendations/validate-recent", {
+    method: "POST",
+    body: { ids },
+  });
+}
+
+export function getProductQuestions(
+  productId: string,
+  params: { page?: number; limit?: number } = {},
+) {
+  const query: Record<string, number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  return apiClient<ApiResponse<PublicProductQuestion[]>>(
+    `/product-qa/product/${productId}`,
+    { query },
+  );
+}
+
+export function submitProductQuestion(payload: {
+  productId: string;
+  customerName: string;
+  phone?: string;
+  question: string;
+  website?: string;
+}) {
+  return apiClient<
+    ApiResponse<{
+      id: string;
+      productId: string;
+      customerName: string;
+      question: string;
+      status: string;
+      createdAt: string;
+    }>
+  >("/product-qa", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function validateBulkCartPricing(
+  items: Array<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+  }>,
+) {
+  return apiClient<
+    ApiResponse<{
+      items: Array<{
+        productId: string;
+        variantId: string | null;
+        quantity: number;
+        baseUnitPrice: number;
+        unitPrice: number;
+        appliedTierMinQty: number | null;
+        appliedTierLabel: string | null;
+        nextTier: {
+          minQty: number;
+          unitPrice: number;
+          qtyNeeded: number;
+          labelBn: string | null;
+          labelEn: string | null;
+        } | null;
+        lineTotal: number;
+        savings: number;
+      }>;
+      subtotal: number;
+      totalBaseSubtotal: number;
+      totalBulkSavings: number;
+    }>
+  >("/bulk-pricing/validate-cart", {
+    method: "POST",
+    body: { items },
+  });
+}
+
+export function getPublicBundles(
+  params: { page?: number; limit?: number; search?: string } = {},
+) {
+  const query: Record<string, string | number> = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.search) query.search = params.search;
+  return apiClient<ApiResponse<{ items: PublicBundle[]; serverTime: string }>>(
+    "/bundles",
+    { query },
+  );
+}
+
+export function getPublicBundleBySlug(slug: string) {
+  return apiClient<ApiResponse<{ bundle: PublicBundle; serverTime: string }>>(
+    `/bundles/${encodeURIComponent(slug)}`,
+  );
+}
+
+export function getPublicFlashSales() {
+  return apiClient<
+    ApiResponse<{ items: PublicFlashSaleRow[]; serverTime: string }>
+  >("/flash-sales");
 }

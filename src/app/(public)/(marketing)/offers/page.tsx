@@ -4,21 +4,34 @@ import { ArrowRight, Gift } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useEffect, useRef } from "react";
+import { BundlesFlashShowcase } from "@/components/shared/BundlesFlashShowcase";
 import PageHero from "@/components/shared/PageHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicOffers } from "@/hooks";
+import { usePublicBundles, usePublicFlashSales } from "@/hooks/catalog.hook";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { formatBDT, toBanglaDigits } from "@/lib/format";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { PAGINATION_LIMITS } from "@/lib/pagination";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 
 function OffersContent() {
   const { getNumParam, setParams } = useUrlFilters();
   const page = getNumParam("page", 1, 1, 1000);
   const listTopRef = useRef<HTMLDivElement>(null);
+  const bundlesFlashEnabled = useFeatureFlag("bundlesFlashSales");
+  const flashQuery = usePublicFlashSales(bundlesFlashEnabled);
+  const bundlesQuery = usePublicBundles(
+    { page: 1, limit: 1 },
+    bundlesFlashEnabled,
+  );
+  const hasFlashOrBundles =
+    bundlesFlashEnabled &&
+    ((flashQuery.data?.data?.items?.length ?? 0) > 0 ||
+      (bundlesQuery.data?.data?.items?.length ?? 0) > 0);
 
   const { data, isLoading } = usePublicOffers({
     page,
@@ -43,24 +56,30 @@ function OffersContent() {
         crumbs={[{ label: "হোম", href: "/" }, { label: "অফার" }]}
       />
 
-      <div ref={listTopRef} className="container-page section-y scroll-mt-20">
+      <div
+        ref={listTopRef}
+        className="container-page section-y scroll-mt-20 space-y-12"
+      >
+        <BundlesFlashShowcase />
         {isLoading && offers.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <Skeleton className="h-52 rounded-card" />
             <Skeleton className="h-52 rounded-card" />
           </div>
         ) : offers.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-border bg-brand-green-tint px-6 py-16 text-center">
-            <span className="flex size-16 items-center justify-center rounded-full border border-border bg-white text-primary">
-              <Gift className="size-8" strokeWidth={1.75} />
-            </span>
-            <p className="text-xl leading-snug font-bold text-foreground">
-              বর্তমানে কোনো বিশেষ অফার নেই
-            </p>
-            <Button asChild size="lg">
-              <Link href="/shop">সব পণ্য দেখুন</Link>
-            </Button>
-          </div>
+          hasFlashOrBundles ? null : (
+            <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-border bg-brand-green-tint px-6 py-16 text-center">
+              <span className="flex size-16 items-center justify-center rounded-full border border-border bg-white text-primary">
+                <Gift className="size-8" strokeWidth={1.75} />
+              </span>
+              <p className="text-xl leading-snug font-bold text-foreground">
+                বর্তমানে কোনো বিশেষ অফার নেই
+              </p>
+              <Button asChild size="lg">
+                <Link href="/shop">সব পণ্য দেখুন</Link>
+              </Button>
+            </div>
+          )
         ) : (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

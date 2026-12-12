@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-export type UserRole = "ADMIN" | "CUSTOMER";
+export type UserRole = "ADMIN" | "CUSTOMER" | "SUPER_ADMIN";
 export type UserStatus = "ACTIVE" | "BLOCKED";
 
 export interface User {
@@ -19,12 +19,14 @@ export interface User {
 export interface LoginPayload {
   email: string;
   password: string;
+  totpCode?: string;
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  user: User;
+  accessToken?: string;
+  refreshToken?: string;
+  user?: User;
+  requires2fa?: boolean;
 }
 
 export interface SubRouteItem {

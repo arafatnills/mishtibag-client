@@ -34,21 +34,39 @@ const STATUS_BADGE: Record<string, string> = {
   SKIPPED: "bg-muted text-muted-foreground border-border",
 };
 
-export function MetaTrackingCard() {
+export interface MetaTrackingEndpoints {
+  getStatus?: typeof getMetaTrackingStatus;
+  getLogs?: typeof getMetaTrackingLogs;
+  updateSettings?: typeof updateMetaTrackingSettings;
+  sendTest?: typeof sendMetaTestEvent;
+  queryScope?: string;
+}
+
+export function MetaTrackingCard({
+  endpoints,
+}: {
+  endpoints?: MetaTrackingEndpoints;
+} = {}) {
   const qc = useQueryClient();
   const { t, formatDate } = useTranslation();
   const { getNumParam, setParams } = useUrlFilters();
   const metaPage = getNumParam("metaPage", 1, 1, 1000);
+  const scope = endpoints?.queryScope || "admin";
+  const fetchStatus = endpoints?.getStatus ?? getMetaTrackingStatus;
+  const fetchLogs = endpoints?.getLogs ?? getMetaTrackingLogs;
+  const mutateSettings =
+    endpoints?.updateSettings ?? updateMetaTrackingSettings;
+  const mutateTest = endpoints?.sendTest ?? sendMetaTestEvent;
 
   const { data: statusRes, isLoading } = useQuery({
-    queryKey: ["meta-tracking-status"],
-    queryFn: getMetaTrackingStatus,
+    queryKey: ["meta-tracking-status", scope],
+    queryFn: fetchStatus,
   });
 
   const { data: logsRes } = useQuery({
-    queryKey: ["meta-tracking-logs", metaPage],
+    queryKey: ["meta-tracking-logs", scope, metaPage],
     queryFn: () =>
-      getMetaTrackingLogs({
+      fetchLogs({
         page: metaPage,
         limit: PAGINATION_LIMITS.ADMIN_META_LOGS,
       }),
@@ -70,7 +88,7 @@ export function MetaTrackingCard() {
   }, [logsMeta, metaPage, setParams]);
 
   const { mutate: toggleTracking, isPending: isToggling } = useMutation({
-    mutationFn: (enabled: boolean) => updateMetaTrackingSettings(enabled),
+    mutationFn: (enabled: boolean) => mutateSettings(enabled),
     onSuccess: () => {
       toast.success(t("common.save"));
       qc.invalidateQueries({ queryKey: ["meta-tracking-status"] });
@@ -80,7 +98,7 @@ export function MetaTrackingCard() {
   });
 
   const { mutate: triggerTest, isPending: isTesting } = useMutation({
-    mutationFn: sendMetaTestEvent,
+    mutationFn: mutateTest,
     onSuccess: (res) => {
       const result = res.data;
       qc.invalidateQueries({ queryKey: ["meta-tracking-status"] });

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/products/view/?$",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|FacebookExternalHit|Facebot|facebot|meta-externalagent|Meta-ExternalAgent|WhatsApp|whatsapp|Twitterbot|twitterbot|LinkedInBot|linkedinbot|Discordbot|discordbot|TelegramBot|telegrambot|Slackbot|slackbot|Slack-ImgProxy|Pinterest|pinterest|SkypeUriPreview|Applebot|applebot|vkShare|redditbot|Embedly|embedly|ia_archiver|rogerbot|Showyoubot).*"
+        }
+      ],
+      "dest": "https://mishtibag-server.vercel.app/og/product/view"
+    },
+    {
+      "src": "^/products/([^/]+)/?$",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|FacebookExternalHit|Facebot|facebot|meta-externalagent|Meta-ExternalAgent|WhatsApp|whatsapp|Twitterbot|twitterbot|LinkedInBot|linkedinbot|Discordbot|discordbot|TelegramBot|telegrambot|Slackbot|slackbot|Slack-ImgProxy|Pinterest|pinterest|SkypeUriPreview|Applebot|applebot|vkShare|redditbot|Embedly|embedly|ia_archiver|rogerbot|Showyoubot).*"
+        }
+      ],
+      "dest": "https://mishtibag-server.vercel.app/og/product/$1"
+    },
+    {
+      "handle": "filesystem"
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 import { Leaf, ShieldCheck, Truck } from "lucide-react";
-import Image from "next/image";
+import { BrandLogoImage, BrandNameText } from "@/components/shared/BrandText";
 import PageHero from "@/components/shared/PageHero";
 
 export default function AboutPage() {
   return (
     <>
       <PageHero
-        title="মিষ্টিব্যাগ (Mishtibag) সম্পর্কে"
+        title="আমাদের সম্পর্কে"
         eyebrow="Pure Goodness, Naturally Yours"
         description="প্রকৃতির আসল স্বাদ কোনো কারখানায় তৈরি হয় না — সরাসরি বাগান, খেজুর গাছ ও মৌচাক থেকে আপনার ঘরে।"
         crumbs={[{ label: "হোম", href: "/" }, { label: "আমাদের সম্পর্কে" }]}
@@ -15,21 +15,15 @@ export default function AboutPage() {
       <div className="container-page space-y-10 py-10 md:py-14">
         <div className="grid items-center gap-8 rounded-card border border-border bg-brand-green-tint p-6 sm:p-10 md:grid-cols-12">
           <div className="flex justify-center md:col-span-4">
-            <Image
-              src="/logo.png"
-              alt="Mishtibag"
-              width={200}
-              height={200}
-              className="rounded-full border border-border bg-white"
-            />
+            <BrandLogoImage size={200} />
           </div>
           <div className="space-y-4 md:col-span-8">
             <h2 className="text-subtitle text-foreground">
-              আমাদের গল্প ও প্রতিশ্রুতি
+              <BrandNameText mode="both" /> — আমাদের গল্প ও প্রতিশ্রুতি
             </h2>
             <p className="text-lead text-muted-foreground">
-              মিষ্টিব্যাগ বিশ্বাস করে প্রকৃতির আসল স্বাদ আসে বাগান, খেজুর গাছ আর মৌমাছির চাক
-              থেকে। আমরা বাংলাদেশের তিনটি সেরা ঐতিহ্যবাহী পণ্য —{" "}
+              <BrandNameText /> বিশ্বাস করে প্রকৃতির আসল স্বাদ আসে বাগান, খেজুর গাছ আর
+              মৌমাছির চাক থেকে। আমরা বাংলাদেশের তিনটি সেরা ঐতিহ্যবাহী পণ্য —{" "}
               <strong className="text-foreground">
                 রাজশাহী ও চাঁপাইনবাবগঞ্জের আম
               </strong>

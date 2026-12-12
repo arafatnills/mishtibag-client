@@ -6,10 +6,11 @@ import Footer from "@/components/shared/Footer";
 import MetaPixelTracker from "@/components/shared/MetaPixelTracker";
 import { MixedCartDialog } from "@/components/shared/MixedCartDialog";
 import Navbar from "@/components/shared/nav/navbar";
+import { SiteStatusGate } from "@/components/shared/SiteStatusGate";
 
 const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <SiteStatusGate>
       <AnnouncementBar />
       <Navbar />
       <main className="flex-1">{children}</main>
@@ -19,7 +20,7 @@ const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
       <FloatingActions />
       <ConsentBanner />
       <MetaPixelTracker />
-    </div>
+    </SiteStatusGate>
   );
 };
 

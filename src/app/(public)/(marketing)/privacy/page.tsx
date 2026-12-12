@@ -1,4 +1,5 @@
 import { Shield } from "lucide-react";
+import { BrandNameText } from "@/components/shared/BrandText";
 import PageHero from "@/components/shared/PageHero";
 
 export default function PrivacyPage() {
@@ -13,7 +14,7 @@ export default function PrivacyPage() {
       <div className="container-page max-w-4xl py-10 md:py-14">
         <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="font-medium text-foreground">
-            মিষ্টিব্যাগ আপনার ব্যক্তিগত তথ্যের গোপনীয়তা রক্ষায় প্রতিশ্রুতিবদ্ধ।
+            <BrandNameText /> আপনার ব্যক্তিগত তথ্যের গোপনীয়তা রক্ষায় প্রতিশ্রুতিবদ্ধ।
           </p>
           <ul className="list-disc space-y-3 pl-5">
             <li>

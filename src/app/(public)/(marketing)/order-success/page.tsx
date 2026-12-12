@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Award,
   CheckCircle2,
   Clock,
   Gift,
@@ -25,6 +26,10 @@ import {
 import { useTranslation } from "@/lib/i18n";
 import { getPurchaseEventId } from "@/lib/meta/cookies";
 import { trackMetaEvent } from "@/lib/meta/pixel";
+import {
+  useFeatureFlag,
+  useSiteConfig,
+} from "@/providers/site-config.provider";
 import type { Order } from "@/types";
 
 function OrderSuccessContent() {
@@ -33,6 +38,7 @@ function OrderSuccessContent() {
   const orderParam = searchParams.get("order") || "";
   const [order, setOrder] = useState<Order | null>(null);
   const { data: settingsRes } = useSiteSettings();
+  const loyaltyEnabled = useFeatureFlag("loyaltyReferral");
   const site = settingsRes?.data;
 
   useEffect(() => {
@@ -43,6 +49,15 @@ function OrderSuccessContent() {
         const parsed = JSON.parse(raw) as Order;
         if (!orderParam || parsed.orderNumber === orderParam) {
           setOrder(parsed);
+          if (parsed.orderNumber && parsed.phone) {
+            window.localStorage.setItem(
+              "mishtibag_loyalty_last_order",
+              JSON.stringify({
+                orderNumber: parsed.orderNumber,
+                phone: parsed.phone,
+              }),
+            );
+          }
         }
       } catch {
         // ignore invalid storage
@@ -86,7 +101,12 @@ function OrderSuccessContent() {
     }
   }, [order]);
 
-  const whatsapp = (site?.whatsapp || "8801700000000").replace(/\D/g, "");
+  const { config: brandConfig } = useSiteConfig();
+  const whatsapp = (
+    site?.whatsapp ||
+    brandConfig.whatsappNumber ||
+    "8801700000000"
+  ).replace(/\D/g, "");
 
   return (
     <div className="container-page max-w-3xl space-y-6 py-10 md:py-16">
@@ -214,6 +234,22 @@ function OrderSuccessContent() {
                 <span>-{formatBDT(order.discount)}</span>
               </div>
             )}
+            {(order.loyaltyDiscount ?? 0) > 0 && (
+              <div className="flex justify-between font-medium text-primary">
+                <span>
+                  {t("loyalty.loyaltyDiscountRow", {
+                    points: order.loyaltyPointsRedeemed ?? 0,
+                  })}
+                </span>
+                <span>-{formatBDT(order.loyaltyDiscount ?? 0)}</span>
+              </div>
+            )}
+            {(order.referralDiscount ?? 0) > 0 && (
+              <div className="flex justify-between font-medium text-primary">
+                <span>{t("loyalty.referralDiscountRow")}</span>
+                <span>-{formatBDT(order.referralDiscount ?? 0)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-muted-foreground">
               <span>ডেলিভারি চার্জ</span>
               <span>{formatBDT(order.deliveryCharge)}</span>
@@ -241,6 +277,14 @@ function OrderSuccessContent() {
             অর্ডার ট্র্যাক করুন
           </Link>
         </Button>
+        {loyaltyEnabled && (
+          <Button asChild size="lg" variant="outline">
+            <Link href="/loyalty">
+              <Award strokeWidth={1.75} />
+              {t("loyalty.navLink")}
+            </Link>
+          </Button>
+        )}
         <Button asChild size="lg" variant="outline">
           <a
             href={`https://wa.me/${whatsapp}`}
@@ -253,7 +297,11 @@ function OrderSuccessContent() {
         </Button>
         <Button asChild size="lg" variant="outline">
           <a
-            href={site?.facebookUrl || "https://www.facebook.com/mishtibag"}
+            href={
+              site?.facebookUrl ||
+              brandConfig.facebookUrl ||
+              "https://www.facebook.com/mishtibag"
+            }
             target="_blank"
             rel="noreferrer"
           >

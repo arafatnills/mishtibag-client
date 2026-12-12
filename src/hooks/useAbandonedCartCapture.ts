@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import type { CartItem } from "@/stores/cart.store";
 
 const TOKEN_STORAGE_KEY = "mishtibag_abandoned_cart_token";
@@ -92,6 +93,7 @@ interface CaptureInput {
 }
 
 export function useAbandonedCartCapture(input: CaptureInput) {
+  const abandonedCartEnabled = useFeatureFlag("abandonedCart");
   const lastSentSigRef = useRef<string>("");
   const pendingPayloadRef = useRef<{
     sig: string;
@@ -101,7 +103,7 @@ export function useAbandonedCartCapture(input: CaptureInput) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!input.enabled || !API_BASE) {
+    if (!abandonedCartEnabled || !input.enabled || !API_BASE) {
       pendingPayloadRef.current = null;
       return;
     }
@@ -182,6 +184,7 @@ export function useAbandonedCartCapture(input: CaptureInput) {
     input.thanaName,
     input.items,
     input.language,
+    abandonedCartEnabled,
   ]);
 
   useEffect(() => {
@@ -190,7 +193,11 @@ export function useAbandonedCartCapture(input: CaptureInput) {
     const flushOnHide = () => {
       const pending = pendingPayloadRef.current;
       if (!pending || pending.sig === lastSentSigRef.current) return;
-      if (!input.enabled || window.location.pathname.startsWith("/admin")) {
+      if (
+        !abandonedCartEnabled ||
+        !input.enabled ||
+        window.location.pathname.startsWith("/admin")
+      ) {
         return;
       }
       lastSentSigRef.current = pending.sig;
@@ -225,5 +232,5 @@ export function useAbandonedCartCapture(input: CaptureInput) {
       window.removeEventListener("pagehide", flushOnHide);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [input.enabled]);
+  }, [abandonedCartEnabled, input.enabled]);
 }

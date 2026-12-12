@@ -10,21 +10,21 @@
     var(--font-poppins), var(--font-noto-sans-bengali), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Mishtibag Minimal Green Palette */
-  --color-brand-green: #0a7d35;
-  --color-brand-green-dark: #076a2c;
-  --color-brand-green-mid: #2b9044;
-  --color-brand-green-tint: #f7fdf6;
-  --color-brand-mint: #e9f7e6;
-  --color-brand-mint-accent: #cbf9cc;
-  --color-brand-header-tint: #d8efd1;
-  --color-brand-red: #bb020e;
-  --color-brand-red-dark: #8f000a;
-  --color-brand-red-tint: #fdecee;
-  --color-brand-red-border: #f6c9cd;
-  --color-brand-honey: #f2a516;
-  --color-brand-honey-tint: #fef7e6;
-  --color-text-disabled: #98a39a;
+  /* Mishtibag Theme Tokens (driven by CSS variables for runtime branding) */
+  --color-brand-green: var(--brand-green);
+  --color-brand-green-dark: var(--brand-green-dark);
+  --color-brand-green-mid: var(--brand-green-mid);
+  --color-brand-green-tint: var(--brand-green-tint);
+  --color-brand-mint: var(--brand-mint);
+  --color-brand-mint-accent: var(--brand-mint-accent);
+  --color-brand-header-tint: var(--brand-header-tint);
+  --color-brand-red: var(--brand-red);
+  --color-brand-red-dark: var(--brand-red-dark);
+  --color-brand-red-tint: var(--brand-red-tint);
+  --color-brand-red-border: var(--brand-red-border);
+  --color-brand-honey: var(--brand-honey);
+  --color-brand-honey-tint: var(--brand-honey-tint);
+  --color-text-disabled: var(--text-disabled);
 
   /* shadcn/ui Semantic Tokens */
   --color-sidebar-ring: var(--sidebar-ring);
@@ -66,6 +66,21 @@
 }
 
 :root {
+  --brand-green: #0a7d35;
+  --brand-green-dark: #076a2c;
+  --brand-green-mid: #2b9044;
+  --brand-green-tint: #f7fdf6;
+  --brand-mint: #e9f7e6;
+  --brand-mint-accent: #cbf9cc;
+  --brand-header-tint: #d8efd1;
+  --brand-red: #bb020e;
+  --brand-red-dark: #8f000a;
+  --brand-red-tint: #fdecee;
+  --brand-red-border: #f6c9cd;
+  --brand-honey: #f2a516;
+  --brand-honey-tint: #fef7e6;
+  --text-disabled: #98a39a;
+
   --background: #ffffff;
   --foreground: #1b2b1f;
   --card: #ffffff;
@@ -132,6 +147,29 @@
   }
 }
 
+/* Runtime button & header style overrides controlled by Super Admin */
+html[data-button-style="outline"] [data-slot="button"][data-variant="default"] {
+  background-color: var(--background);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+html[data-button-style="outline"]
+  [data-slot="button"][data-variant="default"]:hover {
+  background-color: var(--brand-green-tint);
+}
+html[data-button-style="soft"] [data-slot="button"][data-variant="default"] {
+  background-color: var(--brand-mint);
+  color: var(--primary);
+  border-color: transparent;
+}
+html[data-button-style="soft"]
+  [data-slot="button"][data-variant="default"]:hover {
+  background-color: var(--brand-mint-accent);
+}
+html[data-header-style="tinted"] [data-slot="site-header"] {
+  background-color: var(--brand-header-tint);
+}
+
 /* Uniform Lucide stroke width and Bangla optical icon+text baseline alignment */
 :where(svg.lucide) {
   stroke-width: 1.75;
@@ -151,9 +189,36 @@
   transform: translateY(-1px);
 }
 
+.storefront-prepaint-notice {
+  display: none;
+}
+
+html[data-site-status="suspended"] .storefront-shell {
+  display: none !important;
+}
+
+html[data-site-status="suspended"] .storefront-prepaint-notice {
+  display: flex;
+}
+
 @media print {
   .no-print {
     display: none !important;
+  }
+  body.bulk-printing .orders-screen-only,
+  body.bulk-printing [data-radix-portal] {
+    display: none !important;
+  }
+  body.bulk-printing .bulk-print-container {
+    display: block !important;
+  }
+  .bulk-invoice-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  .bulk-invoice-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }
 
@@ -246,7 +311,11 @@
 
 /* Subtle optional hero vertical wash */
 .hero-wash {
-  background: linear-gradient(180deg, #ffffff 0%, #f7fdf6 100%);
+  background: linear-gradient(
+    180deg,
+    var(--background) 0%,
+    var(--brand-green-tint) 100%
+  );
 }
 
 /* Scroll-reveal & low-end-safe motion utilities (transform + opacity only, < 250ms) */

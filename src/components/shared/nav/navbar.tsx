@@ -2,9 +2,10 @@
 
 import { ChevronDown, Search, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { LanguageToggle } from "@/components/shared/LanguageToggle";
+import { SearchAutocomplete } from "@/components/shared/SearchAutocomplete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   usePublicCategories,
@@ -21,8 +21,11 @@ import {
   useSiteSettings,
 } from "@/hooks";
 import { useTranslation } from "@/lib/i18n";
-import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
+import {
+  useFeatureFlag,
+  useSiteConfig,
+} from "@/providers/site-config.provider";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
 import Logo from "../Logo";
 import { MobileMenu } from "./MobileMenu";
@@ -31,8 +34,6 @@ import { fallbackCategoryLinks } from "./navLinks";
 export default function Navbar() {
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
-  const router = useRouter();
-  const [search, setSearch] = useState("");
   const [tabletSearchOpen, setTabletSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -45,6 +46,9 @@ export default function Navbar() {
   const setCartOpen = useCartStore((s) => s.setOpen);
 
   const { data: settingsRes } = useSiteSettings();
+  const { config: siteConfig } = useSiteConfig();
+  const offersEnabled = useFeatureFlag("offers");
+  const preOrderEnabled = useFeatureFlag("preOrder");
   const {
     data: categoriesRes,
     isLoading: isCategoriesLoading,
@@ -55,8 +59,9 @@ export default function Navbar() {
     limit: 1,
   });
 
-  const phone = settingsRes?.data?.phone || "01700000000";
-  const whatsappNumber = settingsRes?.data?.whatsapp || phone;
+  const phone = settingsRes?.data?.phone || siteConfig.phone || "01700000000";
+  const whatsappNumber =
+    settingsRes?.data?.whatsapp || siteConfig.whatsappNumber || phone;
   const categories = categoriesRes?.data || [];
   const hasPreOrderProducts =
     (preOrderRes?.data?.length ?? 0) > 0 || (preOrderRes?.meta?.total ?? 0) > 0;
@@ -108,64 +113,35 @@ export default function Navbar() {
     }, 140);
   };
 
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = search.trim();
-    if (q) {
-      trackMetaEvent("Search", { search_string: q });
-    }
-    setTabletSearchOpen(false);
-    router.push(q ? `/shop?search=${encodeURIComponent(q)}` : "/shop");
-  };
-
   const isCategoryRouteActive = pathname.startsWith("/categories");
 
   const navLinkClass = (active: boolean) =>
     cn(
-      "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm leading-relaxed font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+      "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-sm leading-relaxed font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:px-3",
       active
         ? "bg-brand-mint font-semibold text-primary"
         : "text-foreground/85 hover:bg-brand-green-tint hover:text-primary",
     );
 
   const searchForm = (compactDesktop = false) => (
-    <form
-      onSubmit={handleSearch}
-      className={cn(
-        "relative flex items-center",
-        compactDesktop
-          ? "w-44 transition-[width] duration-200 focus-within:w-60"
-          : "w-full",
-      )}
-    >
-      <Input
-        type="search"
-        inputMode="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("nav.searchPlaceholder")}
-        aria-label={t("nav.searchPlaceholder")}
-        className="h-11 rounded-xl border-border bg-white pr-11 pl-3.5 text-base md:h-10 md:text-sm"
-      />
-      <button
-        type="submit"
-        aria-label="Search"
-        className="absolute right-1.5 flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-mint hover:text-primary"
-      >
-        <Search className="size-4" strokeWidth={1.75} />
-      </button>
-    </form>
+    <SearchAutocomplete
+      compactDesktop={compactDesktop}
+      onNavigate={() => setTabletSearchOpen(false)}
+    />
   );
 
   return (
-    <header className="sticky top-0 z-(--z-sticky-header) w-full border-b border-border bg-white">
+    <header
+      data-slot="site-header"
+      className="sticky top-0 z-(--z-sticky-header) w-full border-b border-border bg-white"
+    >
       <div className="container-page flex h-16 items-center gap-2 lg:h-18 lg:gap-3">
         <div className="flex shrink-0 items-center gap-1.5">
           <MobileMenu
             phone={phone}
             whatsappNumber={whatsappNumber}
             categories={categories}
-            hasPreOrderProducts={hasPreOrderProducts}
+            hasPreOrderProducts={preOrderEnabled && hasPreOrderProducts}
           />
           <Logo size={38} showTagline={false} />
         </div>
@@ -278,12 +254,22 @@ export default function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {offersEnabled && (
+            <Link
+              href="/offers"
+              aria-current={pathname.startsWith("/offers") ? "page" : undefined}
+              className={navLinkClass(pathname.startsWith("/offers"))}
+            >
+              {t("nav.offers")}
+            </Link>
+          )}
+
           <Link
-            href="/offers"
-            aria-current={pathname.startsWith("/offers") ? "page" : undefined}
-            className={navLinkClass(pathname.startsWith("/offers"))}
+            href="/contact"
+            aria-current={pathname.startsWith("/contact") ? "page" : undefined}
+            className={navLinkClass(pathname.startsWith("/contact"))}
           >
-            {t("nav.offers")}
+            {t("nav.contact")}
           </Link>
 
           <Link

@@ -17,18 +17,27 @@ import type { TranslationKey } from "@/lib/i18n/bn";
 
 const ADMIN_TITLE_KEYS: Record<string, TranslationKey> = {
   "/admin": "admin.nav.dashboard",
+  "/admin/reports": "admin.nav.reports",
   "/admin/orders": "admin.nav.orders",
   "/admin/orders/new": "admin.manualOrder.title",
   "/admin/courier": "admin.nav.courier",
+  "/admin/abandoned-carts": "admin.nav.abandonedCarts",
+  "/admin/notify-requests": "admin.nav.notifyRequests",
   "/admin/products": "admin.nav.products",
   "/admin/categories": "admin.nav.categories",
   "/admin/offers": "admin.nav.offers",
+  "/admin/bulk-pricing": "admin.nav.bulkPricing",
+  "/admin/bundles": "admin.nav.bundles",
+  "/admin/flash-sales": "admin.nav.flashSales",
+  "/admin/recommendations": "admin.nav.recommendations",
   "/admin/delivery": "admin.nav.delivery",
   "/admin/alerts": "admin.nav.alerts",
   "/admin/pixel": "admin.nav.pixel",
   "/admin/settings": "admin.nav.settings",
   "/admin/engagement": "admin.nav.engagement",
+  "/admin/product-qa": "admin.nav.productQa",
   "/admin/customers": "admin.nav.customers",
+  "/admin/loyalty": "admin.nav.loyalty",
   "/admin/account": "admin.nav.account",
 };
 

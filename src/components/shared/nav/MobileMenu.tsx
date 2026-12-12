@@ -7,14 +7,14 @@ import {
   MessageCircle,
   PackageSearch,
   Phone,
-  Search,
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { LanguageToggle } from "@/components/shared/LanguageToggle";
+import { SearchAutocomplete } from "@/components/shared/SearchAutocomplete";
 import {
   Accordion,
   AccordionContent,
@@ -22,7 +22,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -32,7 +31,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useTranslation } from "@/lib/i18n";
-import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
 import Logo from "../Logo";
@@ -52,10 +50,8 @@ export function MobileMenu({
   hasPreOrderProducts = false,
 }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
-  const router = useRouter();
   const { t, pick, formatNumber } = useTranslation();
 
   // Close sheet cleanly whenever route changes
@@ -65,16 +61,6 @@ export function MobileMenu({
       setOpen(false);
     }
   }, [pathname]);
-
-  const handleSearchSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (q) {
-      trackMetaEvent("Search", { search_string: q });
-    }
-    setOpen(false);
-    router.push(q ? `/shop?search=${encodeURIComponent(q)}` : "/shop");
-  };
 
   const whatsappDigits = (whatsappNumber || phone || "").replace(/\D/g, "");
   const waHref = whatsappDigits
@@ -118,28 +104,10 @@ export function MobileMenu({
 
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
           {/* Top Search Field inside Sheet */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="relative flex items-center"
-          >
-            <Input
-              type="search"
-              inputMode="search"
-              enterKeyHint="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("nav.searchPlaceholder")}
-              aria-label={t("nav.searchPlaceholder")}
-              className="h-11 rounded-xl border-border bg-white pr-11 pl-3.5 text-base"
-            />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="absolute right-1.5 flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-brand-mint hover:text-primary"
-            >
-              <Search className="size-4" strokeWidth={1.75} />
-            </button>
-          </form>
+          <SearchAutocomplete
+            enterKeyHint="search"
+            onNavigate={() => setOpen(false)}
+          />
 
           {/* Accordion Groups: Categories & More */}
           <Accordion type="multiple" className="w-full space-y-2">
@@ -190,7 +158,7 @@ export function MobileMenu({
                     <Link
                       href="/shop?availability=preorder"
                       onClick={() => setOpen(false)}
-                      className="flex min-h-11 items-center gap-2 rounded-xl bg-[#FEF6E6]/80 px-3.5 py-2.5 text-base font-semibold text-[#9A6506]"
+                      className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-honey-tint/90 px-3.5 py-2.5 text-base font-semibold text-[#9A6506]"
                     >
                       <Sparkles className="size-4" strokeWidth={1.75} />
                       {t("nav.preOrder")}
@@ -249,6 +217,14 @@ export function MobileMenu({
             >
               <Gift className="size-4 text-primary" strokeWidth={1.75} />
               {t("nav.offers")}
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setOpen(false)}
+              className={plainRowClass(pathname.startsWith("/contact"))}
+            >
+              <Phone className="size-4 text-primary" strokeWidth={1.75} />
+              {t("nav.contact")}
             </Link>
             <Link
               href="/track-order"

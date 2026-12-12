@@ -9,6 +9,7 @@ import { getSiteSettings, triggerSiteRebuild, updateSiteSettings } from "@/api";
 import { AdminHeroBannersTab } from "@/components/admin/AdminHeroBannersTab";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminTableSkeleton } from "@/components/admin/AdminTableSkeleton";
+import { DatabaseBackupCard } from "@/components/admin/DatabaseBackupCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ import {
   siteSettingToFormValues,
 } from "@/lib/formHelpers";
 import { useTranslation } from "@/lib/i18n";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 const TAB_OPTS = ["settings", "banners"] as const;
@@ -38,7 +40,10 @@ function AdminSettingsContent() {
   const qc = useQueryClient();
   const { t } = useTranslation();
   const { getEnumParam, setParams } = useUrlFilters();
+  const heroBannersEnabled = useFeatureFlag("heroBanners");
+  const giftOptionEnabled = useFeatureFlag("giftOption");
   const tab = getEnumParam<"settings" | "banners">("tab", TAB_OPTS, "settings");
+  const activeTab = heroBannersEnabled ? tab : "settings";
 
   const { data: settingsRes } = useQuery({
     queryKey: ["site-settings"],
@@ -89,7 +94,7 @@ function AdminSettingsContent() {
       />
 
       <Tabs
-        value={tab}
+        value={activeTab}
         onValueChange={(v) =>
           setParams({ tab: v }, { defaults: { tab: "settings" } })
         }
@@ -101,9 +106,14 @@ function AdminSettingsContent() {
           >
             {t("admin.settings.tabSettings")}
           </TabsTrigger>
-          <TabsTrigger value="banners" className="min-h-10 flex-1 sm:flex-none">
-            {t("admin.settings.tabBanners")}
-          </TabsTrigger>
+          {heroBannersEnabled && (
+            <TabsTrigger
+              value="banners"
+              className="min-h-10 flex-1 sm:flex-none"
+            >
+              {t("admin.settings.tabBanners")}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="settings" className="space-y-5 pt-3">
@@ -302,6 +312,60 @@ function AdminSettingsContent() {
                   <Label>Announcement Active</Label>
                 </div>
 
+                {giftOptionEnabled && (
+                  <div className="space-y-4 rounded-xl border border-border bg-brand-green-tint/40 p-4">
+                    <p className="text-sm font-bold text-foreground">
+                      {t("admin.settings.giftTitle")}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={form.giftWrapEnabled}
+                        onCheckedChange={(v) =>
+                          setForm({ ...form, giftWrapEnabled: v })
+                        }
+                      />
+                      <Label>{t("admin.settings.giftWrapEnabled")}</Label>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label>{t("admin.settings.giftWrapFee")}</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={form.giftWrapFee}
+                          onChange={(e) =>
+                            setForm({ ...form, giftWrapFee: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>{t("admin.settings.giftWrapLabelBn")}</Label>
+                        <Input
+                          value={form.giftWrapLabelBn}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              giftWrapLabelBn: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>{t("admin.settings.giftWrapLabelEn")}</Label>
+                        <Input
+                          value={form.giftWrapLabelEn}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              giftWrapLabelEn: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   disabled={isSaving}
@@ -355,6 +419,8 @@ function AdminSettingsContent() {
               </div>
             </CardContent>
           </Card>
+
+          <DatabaseBackupCard />
         </TabsContent>
 
         <TabsContent value="banners">

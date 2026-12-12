@@ -31,6 +31,7 @@ import {
 } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
 import type { UnitType } from "@/types";
 import { getErrorMessage } from "@/utils/getErrorMessage";
@@ -42,6 +43,8 @@ export default function CartPage() {
     itemCount,
     freeItemCount,
     subtotal,
+    bulkSavings,
+    resolvedByKey,
     isPreOrderCart,
     expectedDeliveryFrom,
     expectedDeliveryTo,
@@ -56,6 +59,8 @@ export default function CartPage() {
   const savedCoupon = useCartStore((s) => s.couponCode);
   const setCouponCode = useCartStore((s) => s.setCouponCode);
   const { data: settingsRes } = useSiteSettings();
+  const couponsEnabled = useFeatureFlag("coupons");
+  const progressBarEnabled = useFeatureFlag("progressBar");
   const freeDeliveryThreshold = settingsRes?.data?.freeDeliveryThreshold ?? 0;
 
   const [couponInput, setCouponInput] = useState(savedCoupon);
@@ -122,6 +127,9 @@ export default function CartPage() {
                 item.variantId,
                 item.quantity,
               );
+              const tier = resolvedByKey[item.key];
+              const effectivePrice = tier?.unitPrice ?? item.unitPrice;
+              const basePrice = tier?.baseUnitPrice ?? item.unitPrice;
               return (
                 <div
                   key={item.key}
@@ -130,7 +138,11 @@ export default function CartPage() {
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
                       <Link
-                        href={`/products/${item.slug}`}
+                        href={
+                          item.bundleId
+                            ? `/bundles/view?slug=${encodeURIComponent(item.slug)}`
+                            : `/products/${item.slug}`
+                        }
                         className="relative size-22 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-green-tint"
                       >
                         <Image
@@ -144,7 +156,11 @@ export default function CartPage() {
                       </Link>
                       <div className="space-y-1">
                         <Link
-                          href={`/products/${item.slug}`}
+                          href={
+                            item.bundleId
+                              ? `/bundles/view?slug=${encodeURIComponent(item.slug)}`
+                              : `/products/${item.slug}`
+                          }
                           className="text-lg leading-snug font-bold text-foreground hover:text-primary"
                         >
                           {item.nameBn}
@@ -155,9 +171,19 @@ export default function CartPage() {
                           </p>
                         )}
                         <p className="text-base leading-snug font-bold text-primary">
-                          {formatBDT(item.unitPrice)} /{" "}
-                          {item.variantName || "কেজি"}
+                          {formatBDT(effectivePrice)}
+                          {tier?.appliedTierMinQty ? (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground line-through">
+                              {formatBDT(basePrice)}
+                            </span>
+                          ) : null}{" "}
+                          / {item.variantName || "কেজি"}
                         </p>
+                        {tier?.appliedTierLabel && (
+                          <Badge variant="success" className="gap-1">
+                            {tier.appliedTierLabel}
+                          </Badge>
+                        )}
                         {offer.freeQuantity > 0 && (
                           <Badge variant="success" className="gap-1">
                             <Gift />
@@ -196,7 +222,7 @@ export default function CartPage() {
                       </div>
 
                       <p className="min-w-24 text-right text-lg leading-snug font-bold text-foreground">
-                        {formatBDT(item.unitPrice * item.quantity)}
+                        {formatBDT(effectivePrice * item.quantity)}
                       </p>
 
                       <button
@@ -209,6 +235,35 @@ export default function CartPage() {
                       </button>
                     </div>
                   </div>
+                  {tier?.nextTier && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-honey-tint px-3 py-2 text-xs font-medium text-foreground">
+                      <span>
+                        {t("bulkPricing.nudge", {
+                          count: toBanglaDigits(tier.nextTier.qtyNeeded),
+                          price: formatBDT(tier.nextTier.unitPrice),
+                        })}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          updateQuantity(
+                            item.key,
+                            Math.min(
+                              item.stock,
+                              item.quantity + (tier.nextTier?.qtyNeeded ?? 0),
+                            ),
+                          )
+                        }
+                        className="h-8 text-xs"
+                      >
+                        {t("bulkPricing.nudgeAction", {
+                          count: toBanglaDigits(tier.nextTier.qtyNeeded),
+                        })}
+                      </Button>
+                    </div>
+                  )}
                   <OfferProgressBar
                     offers={item.offers}
                     variantId={item.variantId}
@@ -244,23 +299,25 @@ export default function CartPage() {
               </div>
             )}
 
-            <div className="flex gap-2">
-              <Input
-                value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                placeholder="কুপন কোড (যেমন: MISHTI10)"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isValidating}
-                onClick={handleApplyCoupon}
-                className="shrink-0"
-              >
-                <Tag strokeWidth={1.75} />
-                প্রয়োগ
-              </Button>
-            </div>
+            {couponsEnabled && (
+              <div className="flex gap-2">
+                <Input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="কুপন কোড (যেমন: MISHTI10)"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isValidating}
+                  onClick={handleApplyCoupon}
+                  className="shrink-0"
+                >
+                  <Tag strokeWidth={1.75} />
+                  প্রয়োগ
+                </Button>
+              </div>
+            )}
 
             <Separator className="bg-border" />
 
@@ -273,6 +330,12 @@ export default function CartPage() {
                   {formatBDT(subtotal)}
                 </span>
               </div>
+              {bulkSavings > 0 && (
+                <div className="flex justify-between text-sm font-semibold text-primary">
+                  <span>{t("bulkPricing.savingsTotal")}</span>
+                  <span>-{formatBDT(bulkSavings)}</span>
+                </div>
+              )}
               {freeItemCount > 0 && (
                 <div className="flex justify-between font-semibold text-primary">
                   <span>অফার ফ্রি পণ্য</span>
@@ -293,10 +356,12 @@ export default function CartPage() {
 
             <Separator className="bg-border" />
 
-            <FreeDeliveryProgressHint
-              subtotal={Math.max(0, subtotal - discount)}
-              threshold={freeDeliveryThreshold}
-            />
+            {progressBarEnabled && (
+              <FreeDeliveryProgressHint
+                subtotal={Math.max(0, subtotal - discount)}
+                threshold={freeDeliveryThreshold}
+              />
+            )}
 
             <div className="flex items-baseline justify-between">
               <span className="text-base font-extrabold text-foreground">

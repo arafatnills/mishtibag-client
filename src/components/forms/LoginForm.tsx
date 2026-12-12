@@ -20,6 +20,8 @@ import { type LoginFormValues, loginUserZodSchema } from "@/validation";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
+  const [needs2fa, setNeeds2fa] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
   const { mutate: login, isPending } = useLogin();
   const router = useRouter();
   const { t } = useTranslation();
@@ -37,9 +39,17 @@ export function LoginForm() {
       {
         email: data.email.trim().toLowerCase(),
         password: data.password,
-      },
+        ...(totpCode.trim() ? { totpCode: totpCode.trim() } : {}),
+      } as Parameters<typeof login>[0],
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
+          const payload = res?.data as
+            | { requires2fa?: boolean; user?: { role?: string } }
+            | undefined;
+          if (payload?.requires2fa) {
+            setNeeds2fa(true);
+            return;
+          }
           toast.success(t("admin.login.success"));
           router.replace("/admin");
         },
@@ -113,6 +123,24 @@ export function LoginForm() {
               </p>
             )}
           </div>
+
+          {needs2fa && (
+            <div className="space-y-2 rounded-xl border border-primary/30 bg-brand-green-tint p-3">
+              <Label htmlFor="totp-code">
+                2FA Verification Code (6 digits)
+              </Label>
+              <Input
+                id="totp-code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+                autoFocus
+              />
+            </div>
+          )}
 
           <Button
             type="submit"

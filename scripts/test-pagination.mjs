@@ -11,7 +11,10 @@ function assertValidRange(items, totalPages) {
   for (let i = 0; i < nums.length; i += 1) {
     assert.ok(nums[i] >= 1 && nums[i] <= totalPages);
     if (i > 0) {
-      assert.ok(nums[i] > nums[i - 1], `Duplicate or unsorted in ${JSON.stringify(items)}`);
+      assert.ok(
+        nums[i] > nums[i - 1],
+        `Duplicate or unsorted in ${JSON.stringify(items)}`,
+      );
     }
   }
   for (let i = 0; i < items.length; i += 1) {

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  BellRing,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronRight,
   MapPin,
@@ -18,8 +20,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { FlashSaleCountdown } from "@/components/shared/FlashSaleCountdown";
+import { FrequentlyBoughtTogetherSection } from "@/components/shared/FrequentlyBoughtTogetherSection";
+import {
+  NotifyMeDialog,
+  useNotifySubmittedState,
+} from "@/components/shared/NotifyMeDialog";
 import { OfferProgressBar } from "@/components/shared/OfferProgressBar";
 import ProductCard from "@/components/shared/ProductCard";
+import { ProductQaSection } from "@/components/shared/ProductQaSection";
+import {
+  RecentlyViewedSection,
+  recordRecentlyViewedProduct,
+} from "@/components/shared/RecentlyViewedSection";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +42,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useProductBySlug } from "@/hooks";
+import { useProductBySlug, useSiteSettings } from "@/hooks";
 import {
   canOrderProduct,
   formatDeliveryRange,
@@ -39,12 +52,14 @@ import { usePublishBottomBarHeight } from "@/lib/bottomBarMetrics";
 import {
   calculateCartLineOffer,
   formatBDT,
+  resolveClientTierPrice,
   toBanglaDigits,
 } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import { useCartStore } from "@/stores/cart.store";
 import type { Product, ProductVariant } from "@/types";
 
@@ -58,7 +73,7 @@ export default function ProductDetailClient({
   initialRelated?: Product[];
 }) {
   const router = useRouter();
-  const { t, lang, pick } = useTranslation();
+  const { t, lang, pick, formatNumber } = useTranslation();
   const addItemSafely = useCartStore((s) => s.addItemSafely);
   const setCartOpen = useCartStore((s) => s.setOpen);
 
@@ -74,6 +89,15 @@ export default function ProductDetailClient({
     null,
   );
   const [quantity, setQuantity] = useState(1);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const notifyEnabled = useFeatureFlag("notifyMe");
+  const bulkPricingEnabled = useFeatureFlag("bulkPricing");
+  const bundlesFlashEnabled = useFeatureFlag("bundlesFlashSales");
+  const { data: settingsRes } = useSiteSettings();
+  const { submitted: notifySubmitted } = useNotifySubmittedState(
+    product?.id ?? "",
+    selectedVariant?.id ?? null,
+  );
   const lastViewedIdRef = useRef<string | null>(null);
   const stickyBarRef = useRef<HTMLDivElement | null>(null);
 
@@ -86,6 +110,7 @@ export default function ProductDetailClient({
   useEffect(() => {
     if (!product?.id || lastViewedIdRef.current === product.id) return;
     lastViewedIdRef.current = product.id;
+    recordRecentlyViewedProduct(product.id);
     const price = product.salePrice ?? product.basePrice;
     trackMetaEvent("ViewContent", {
       content_ids: [product.id],
@@ -139,16 +164,50 @@ export default function ProductDetailClient({
       : [{ id: "logo", url: "/logo.png", sortOrder: 0 }];
   const activeImage = images[selectedImageIdx] || images[0];
 
-  const unitPrice = selectedVariant
+  const baseUnitPrice = selectedVariant
     ? (selectedVariant.salePrice ?? selectedVariant.price)
     : (product.salePrice ?? product.basePrice);
-  const originalPrice = selectedVariant
-    ? selectedVariant.salePrice
-      ? selectedVariant.price
-      : null
-    : product.salePrice
-      ? product.basePrice
-      : null;
+  const tierPricing = resolveClientTierPrice({
+    baseUnitPrice,
+    variantId: selectedVariant?.id ?? null,
+    quantity,
+    priceTiers: product.priceTiers,
+    enabled: bulkPricingEnabled,
+  });
+  const activeFlash = selectedVariant
+    ? (selectedVariant.flashSale ?? null)
+    : (product.flashSale ?? null);
+  const flashActive =
+    bundlesFlashEnabled &&
+    Boolean(activeFlash?.applied) &&
+    (!activeFlash?.endsAt || Date.parse(activeFlash.endsAt) > Date.now()) &&
+    (activeFlash?.remainingQuantity === null ||
+      activeFlash?.remainingQuantity === undefined ||
+      quantity <= activeFlash.remainingQuantity);
+  const unitPrice =
+    flashActive && activeFlash ? activeFlash.salePrice : tierPricing.unitPrice;
+  const originalPrice = flashActive
+    ? baseUnitPrice
+    : tierPricing.appliedTierMinQty !== null
+      ? baseUnitPrice
+      : selectedVariant
+        ? selectedVariant.salePrice
+          ? selectedVariant.price
+          : null
+        : product.salePrice
+          ? product.basePrice
+          : null;
+  const visiblePriceTiers = bulkPricingEnabled
+    ? (product.priceTiers ?? [])
+        .filter(
+          (tier) =>
+            tier.isActive &&
+            (selectedVariant
+              ? tier.variantId === selectedVariant.id
+              : !tier.variantId),
+        )
+        .sort((a, b) => a.minQty - b.minQty)
+    : [];
   const availableStock = selectedVariant
     ? selectedVariant.stock
     : product.stock;
@@ -161,6 +220,16 @@ export default function ProductDetailClient({
   const isOrderDisabled = isPreOrder
     ? !orderableByStatus
     : !orderableByStatus || availableStock <= 0;
+  const allowNotifyOutOfStock = Boolean(
+    settingsRes?.data?.notifyAllowOutOfStock,
+  );
+  const canShowNotifyMe =
+    notifyEnabled &&
+    (isComingSoon ||
+      isOutOfSeason ||
+      (allowNotifyOutOfStock &&
+        effectiveStatus === "AVAILABLE" &&
+        availableStock <= 0));
   const deliveryWindowLabel = formatDeliveryRange(
     product.expectedDeliveryFrom,
     product.expectedDeliveryTo,
@@ -371,7 +440,107 @@ export default function ProductDetailClient({
             <span className="text-base text-muted-foreground">
               / {selectedVariant ? selectedVariant.nameBn : "কেজি"}
             </span>
+            {tierPricing.appliedTierLabel && (
+              <Badge variant="success" className="ml-1">
+                {tierPricing.appliedTierLabel}
+              </Badge>
+            )}
+            {flashActive && activeFlash && (
+              <Badge variant="destructive" className="ml-1">
+                {pick(
+                  activeFlash.badgeTextBn ?? activeFlash.flashSaleTitle,
+                  activeFlash.badgeTextEn ?? activeFlash.flashSaleTitle,
+                )}
+              </Badge>
+            )}
           </div>
+          {flashActive && activeFlash?.endsAt && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3.5 py-2.5">
+              <FlashSaleCountdown
+                endsAt={activeFlash.endsAt}
+                serverTime={activeFlash.serverTime}
+              />
+              {activeFlash.remainingQuantity !== null && (
+                <span className="text-xs font-semibold text-destructive">
+                  {t("bundlesFlash.stockLeft", {
+                    count: formatNumber(activeFlash.remainingQuantity),
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
+          {visiblePriceTiers.length > 0 && (
+            <div className="space-y-2 rounded-card border border-border bg-white p-4">
+              <p className="text-sm font-bold text-foreground">
+                {t("bulkPricing.title")}
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {visiblePriceTiers.map((tier) => {
+                  const isActiveTier =
+                    tierPricing.appliedTierMinQty === tier.minQty;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() =>
+                        setQuantity(
+                          Math.min(
+                            Math.max(1, maxOrderQuantity || tier.minQty),
+                            tier.minQty,
+                          ),
+                        )
+                      }
+                      className={cn(
+                        "min-h-11 rounded-xl border px-3 py-2 text-left text-xs transition-colors",
+                        isActiveTier
+                          ? "border-primary bg-brand-mint text-primary"
+                          : "border-border bg-brand-green-tint/40 text-foreground hover:border-primary/50",
+                      )}
+                    >
+                      <span className="block font-bold">
+                        {toBanglaDigits(tier.minQty)}+
+                        {tier.labelBn || tier.labelEn
+                          ? ` (${pick(tier.labelBn, tier.labelEn)})`
+                          : ""}
+                      </span>
+                      <span className="font-semibold text-primary">
+                        {formatBDT(tier.unitPrice)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {tierPricing.nextTier && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-honey-tint px-3 py-2 text-xs font-medium text-foreground">
+                  <span>
+                    {t("bulkPricing.nudge", {
+                      count: toBanglaDigits(tierPricing.nextTier.qtyNeeded),
+                      price: formatBDT(tierPricing.nextTier.unitPrice),
+                    })}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setQuantity(
+                        Math.min(
+                          Math.max(1, maxOrderQuantity || 99),
+                          tierPricing.nextTier?.minQty ?? quantity,
+                        ),
+                      )
+                    }
+                    className="h-8 text-xs"
+                  >
+                    {t("bulkPricing.nudgeAction", {
+                      count: toBanglaDigits(tierPricing.nextTier.qtyNeeded),
+                    })}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
 
           {(isPreOrder || isComingSoon || isOutOfSeason) && (
             <div className="space-y-1.5 rounded-card border border-border bg-brand-green-tint p-4 text-sm leading-relaxed">
@@ -482,13 +651,29 @@ export default function ProductDetailClient({
             )}
           </div>
 
-          {isComingSoon || isOutOfSeason ? (
+          {isComingSoon || isOutOfSeason || canShowNotifyMe ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Button size="lg" disabled className="w-full">
-                {isComingSoon
-                  ? t("availability.cta.comingSoon")
-                  : t("availability.cta.outOfSeason")}
-              </Button>
+              {canShowNotifyMe ? (
+                <Button
+                  size="lg"
+                  variant={notifySubmitted ? "secondary" : "default"}
+                  onClick={() => setNotifyOpen(true)}
+                  className="min-h-11 w-full"
+                >
+                  {notifySubmitted ? (
+                    <Check strokeWidth={1.75} />
+                  ) : (
+                    <BellRing strokeWidth={1.75} />
+                  )}
+                  {notifySubmitted ? t("notifyMe.ctaDone") : t("notifyMe.cta")}
+                </Button>
+              ) : (
+                <Button size="lg" disabled className="w-full">
+                  {isComingSoon
+                    ? t("availability.cta.comingSoon")
+                    : t("availability.cta.outOfSeason")}
+                </Button>
+              )}
               <Button size="lg" variant="outline" asChild className="w-full">
                 <Link href="/shop">{t("availability.browseShop")}</Link>
               </Button>
@@ -610,6 +795,10 @@ export default function ProductDetailClient({
         </Accordion>
       </div>
 
+      <ProductQaSection productId={product.id} />
+
+      <FrequentlyBoughtTogetherSection productId={product.id} />
+
       {relatedProducts.length > 0 && (
         <section className="cv-auto container-page pt-12 md:pt-14">
           <h2 className="text-subtitle mb-5 text-foreground">
@@ -623,6 +812,8 @@ export default function ProductDetailClient({
         </section>
       )}
 
+      <RecentlyViewedSection excludeProductId={product.id} maxShow={4} />
+
       {/* Sticky mobile add-to-cart bar */}
       <div
         ref={stickyBarRef}
@@ -635,12 +826,28 @@ export default function ProductDetailClient({
               {formatBDT(unitPrice * quantity)}
             </p>
           </div>
-          {isComingSoon || isOutOfSeason ? (
-            <Button size="default" disabled className="flex-1">
-              {isComingSoon
-                ? t("availability.cta.comingSoon")
-                : t("availability.cta.outOfSeason")}
-            </Button>
+          {isComingSoon || isOutOfSeason || canShowNotifyMe ? (
+            canShowNotifyMe ? (
+              <Button
+                size="default"
+                variant={notifySubmitted ? "secondary" : "default"}
+                onClick={() => setNotifyOpen(true)}
+                className="min-h-11 flex-1"
+              >
+                {notifySubmitted ? (
+                  <Check strokeWidth={1.75} />
+                ) : (
+                  <BellRing strokeWidth={1.75} />
+                )}
+                {notifySubmitted ? t("notifyMe.ctaDone") : t("notifyMe.cta")}
+              </Button>
+            ) : (
+              <Button size="default" disabled className="flex-1">
+                {isComingSoon
+                  ? t("availability.cta.comingSoon")
+                  : t("availability.cta.outOfSeason")}
+              </Button>
+            )
           ) : (
             <>
               <Button
@@ -664,6 +871,20 @@ export default function ProductDetailClient({
           )}
         </div>
       </div>
+      {canShowNotifyMe && (
+        <NotifyMeDialog
+          open={notifyOpen}
+          onOpenChange={setNotifyOpen}
+          productId={product.id}
+          variantId={selectedVariant?.id ?? null}
+          productName={pick(product.nameBn, product.nameEn)}
+          variantName={
+            selectedVariant
+              ? pick(selectedVariant.nameBn, selectedVariant.nameEn)
+              : null
+          }
+        />
+      )}
     </div>
   );
 }

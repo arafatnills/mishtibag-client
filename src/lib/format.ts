@@ -280,3 +280,96 @@ export function getCourierStatusInfo(status?: string | null) {
     color: "bg-muted text-muted-foreground border-border",
   };
 }
+
+export interface ClientTierInput {
+  variantId?: string | null;
+  minQty: number;
+  unitPrice: number;
+  labelBn?: string | null;
+  labelEn?: string | null;
+  isActive: boolean;
+}
+
+export interface ClientResolvedTier {
+  baseUnitPrice: number;
+  unitPrice: number;
+  appliedTierMinQty: number | null;
+  appliedTierLabel: string | null;
+  nextTier: {
+    minQty: number;
+    unitPrice: number;
+    qtyNeeded: number;
+    labelBn: string | null;
+    labelEn: string | null;
+  } | null;
+}
+
+export function resolveClientTierPrice(params: {
+  baseUnitPrice: number;
+  variantId?: string | null;
+  quantity: number;
+  priceTiers?: ClientTierInput[] | null;
+  enabled: boolean;
+}): ClientResolvedTier {
+  const { baseUnitPrice, variantId, quantity, priceTiers, enabled } = params;
+  if (!enabled || !priceTiers || priceTiers.length === 0 || quantity < 1) {
+    return {
+      baseUnitPrice,
+      unitPrice: baseUnitPrice,
+      appliedTierMinQty: null,
+      appliedTierLabel: null,
+      nextTier: null,
+    };
+  }
+
+  const normalizedVariantId = variantId ?? null;
+  const matching = priceTiers
+    .filter(
+      (t) =>
+        t.isActive &&
+        (normalizedVariantId
+          ? t.variantId === normalizedVariantId
+          : !t.variantId),
+    )
+    .sort((a, b) => a.minQty - b.minQty);
+
+  let best: ClientTierInput | null = null;
+  for (const tier of matching) {
+    if (tier.minQty <= quantity) {
+      best = tier;
+    }
+  }
+
+  let effectiveUnitPrice = baseUnitPrice;
+  let appliedTierMinQty: number | null = null;
+  let appliedTierLabel: string | null = null;
+
+  if (best && best.unitPrice < baseUnitPrice) {
+    effectiveUnitPrice = best.unitPrice;
+    appliedTierMinQty = best.minQty;
+    appliedTierLabel =
+      best.labelBn?.trim() || best.labelEn?.trim() || `${best.minQty}+ পাইকারি`;
+  }
+
+  let nextTier: ClientResolvedTier["nextTier"] = null;
+  for (const tier of matching) {
+    if (tier.minQty > quantity && tier.unitPrice < effectiveUnitPrice) {
+      nextTier = {
+        minQty: tier.minQty,
+        unitPrice: tier.unitPrice,
+        qtyNeeded: tier.minQty - quantity,
+        labelBn: tier.labelBn ?? null,
+        labelEn: tier.labelEn ?? null,
+      };
+      break;
+    }
+  }
+
+  return {
+    baseUnitPrice,
+    unitPrice: effectiveUnitPrice,
+    appliedTierMinQty,
+    appliedTierLabel,
+    nextTier,
+  };
+}

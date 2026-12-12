@@ -44,8 +44,10 @@ export interface ProductVariant {
   price: number;
   salePrice?: number | null;
   stock: number;
+  lowStockThreshold?: number | null;
   isActive: boolean;
   sortOrder: number;
+  flashSale?: FlashSaleSummary | null;
 }
 
 export interface Offer {
@@ -99,6 +101,7 @@ export interface Product {
   basePrice: number;
   salePrice?: number | null;
   stock: number;
+  lowStockThreshold?: number | null;
   effectivePrice: number;
   soldCount: number;
   isActive: boolean;
@@ -118,6 +121,8 @@ export interface Product {
   preOrderFewLeft?: boolean;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  pendingNotifyCount?: number;
+  becameAvailableFromUnavailable?: boolean;
   categoryId: string;
   category: {
     id: string;
@@ -128,8 +133,180 @@ export interface Product {
   images: ProductImage[];
   variants: ProductVariant[];
   offers: Offer[];
+  priceTiers?: ProductPriceTier[];
+  flashSale?: FlashSaleSummary | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type FlashDiscountType = "PERCENT" | "FIXED_AMOUNT" | "FIXED_PRICE";
+
+export interface FlashSaleSummary {
+  applied: boolean;
+  flashSaleId: string | null;
+  flashSaleTitle: string | null;
+  badgeTextBn: string | null;
+  badgeTextEn: string | null;
+  endsAt: string | null;
+  regularPrice: number;
+  salePrice: number;
+  discountPerUnit: number;
+  remainingQuantity: number | null;
+  serverTime?: string;
+}
+
+export interface BundleItemSummary {
+  id: string;
+  productId: string;
+  variantId?: string | null;
+  quantity: number;
+  product: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    basePrice: number;
+    salePrice?: number | null;
+    stock: number;
+    isActive: boolean;
+    unitType: UnitType;
+    images: ProductImage[];
+  };
+  variant?: {
+    id: string;
+    nameBn: string;
+    nameEn?: string | null;
+    price: number;
+    salePrice?: number | null;
+    stock: number;
+    isActive: boolean;
+  } | null;
+}
+
+export interface PublicBundle {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  slug: string;
+  descriptionBn?: string | null;
+  descriptionEn?: string | null;
+  imageUrl?: string | null;
+  bundlePrice: number;
+  regularTotal: number;
+  effectivePrice: number;
+  savings: number;
+  availableStock: number;
+  isOrderable: boolean;
+  hasPreOrder: boolean;
+  isActive: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  items: BundleItemSummary[];
+  flashSale?: FlashSaleSummary | null;
+}
+
+export interface PublicFlashSaleRow {
+  id: string;
+  titleBn: string;
+  titleEn?: string | null;
+  badgeTextBn?: string | null;
+  badgeTextEn?: string | null;
+  productId?: string | null;
+  variantId?: string | null;
+  bundleId?: string | null;
+  discountType: FlashDiscountType;
+  discountValue: number;
+  maxQuantity?: number | null;
+  soldQuantity: number;
+  startsAt: string;
+  endsAt: string;
+  regularPrice: number;
+  flashPrice: number;
+  discountPerUnit: number;
+  remainingQuantity: number | null;
+  product?: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    images: ProductImage[];
+    stock: number;
+    unitType: UnitType;
+    unitValue: number;
+  } | null;
+  variant?: {
+    id: string;
+    nameBn: string;
+    nameEn?: string | null;
+  } | null;
+  bundle?: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    bundlePrice: number;
+    imageUrl?: string | null;
+  } | null;
+}
+
+export interface AdminFlashSaleRow {
+  id: string;
+  titleBn: string;
+  titleEn?: string | null;
+  badgeTextBn?: string | null;
+  badgeTextEn?: string | null;
+  productId?: string | null;
+  variantId?: string | null;
+  bundleId?: string | null;
+  discountType: FlashDiscountType;
+  discountValue: number;
+  maxQuantity?: number | null;
+  soldQuantity: number;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  sortOrder: number;
+  product?: { id: string; nameBn: string; nameEn: string; slug: string } | null;
+  variant?: { id: string; nameBn: string; nameEn?: string | null } | null;
+  bundle?: { id: string; nameBn: string; nameEn: string; slug: string } | null;
+}
+
+export interface StackingSettings {
+  allowFlashSaleWithCoupon: boolean;
+  allowFlashSaleWithTier: boolean;
+  allowFlashSaleWithOffer: boolean;
+  allowBundleWithCoupon: boolean;
+}
+
+export interface ProductPriceTier {
+  id: string;
+  productId: string;
+  variantId?: string | null;
+  minQty: number;
+  unitPrice: number;
+  labelBn?: string | null;
+  labelEn?: string | null;
+  isActive: boolean;
+}
+
+export interface AdminBulkTierRow extends ProductPriceTier {
+  product: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    basePrice: number;
+    salePrice?: number | null;
+  };
+  variant?: {
+    id: string;
+    nameBn: string;
+    nameEn?: string | null;
+    price: number;
+    salePrice?: number | null;
+  } | null;
 }
 
 export interface District {
@@ -231,6 +408,86 @@ export interface SiteSetting {
   bannerAutoplaySeconds?: number;
   metaTitle: string;
   metaDescription: string;
+  notifyAllowOutOfStock?: boolean;
+  notifyTemplateBn?: string;
+  notifyTemplateEn?: string;
+  giftWrapEnabled?: boolean;
+  giftWrapFee?: number;
+  giftWrapLabelBn?: string;
+  giftWrapLabelEn?: string;
+}
+
+export type NotifyChannel = "WHATSAPP" | "CALL" | "SMS";
+export type NotifyRequestStatus = "PENDING" | "NOTIFIED" | "CANCELLED";
+
+export interface StockNotifyRequestItem {
+  id: string;
+  productId: string;
+  variantId?: string | null;
+  phone: string;
+  name?: string | null;
+  channel: NotifyChannel;
+  language: string;
+  status: NotifyRequestStatus;
+  notifiedAt?: string | null;
+  createdAt: string;
+  effectiveAvailabilityStatus?: AvailabilityStatus;
+  whatsappClickToChat?: string;
+  product: {
+    id: string;
+    slug: string;
+    nameBn: string;
+    nameEn: string;
+    availabilityStatus: AvailabilityStatus;
+    seasonEndsAt?: string | null;
+    stock: number;
+    isActive: boolean;
+  };
+  variant?: {
+    id: string;
+    nameBn: string;
+    nameEn?: string | null;
+  } | null;
+}
+
+export interface NotifyDemandSummaryItem {
+  productId: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  stock: number;
+  isActive: boolean;
+  imageUrl?: string | null;
+  availabilityStatus: AvailabilityStatus;
+  effectiveAvailabilityStatus: AvailabilityStatus;
+  pendingCount: number;
+  notifiedCount: number;
+  cancelledCount: number;
+  lastRequestAt?: string | null;
+}
+
+export interface NotifyProductSubscribersResult {
+  productId: string;
+  notifiedCount: number;
+  whatsappConfigured: boolean;
+  whatsappSent: number;
+  whatsappFailed: number;
+  whatsappSkipped: number;
+  links: Array<{
+    id: string;
+    name?: string | null;
+    phone: string;
+    channel: NotifyChannel;
+    language: string;
+    message: string;
+    whatsappClickToChat: string;
+  }>;
+}
+
+export interface NotifySettings {
+  notifyAllowOutOfStock: boolean;
+  notifyTemplateBn: string;
+  notifyTemplateEn: string;
 }
 
 export interface Banner {
@@ -287,7 +544,24 @@ export interface OrderItem {
   variantName?: string | null;
   imageUrl?: string | null;
   unitLabel: string;
+  baseUnitPrice?: number | null;
   unitPrice: number;
+  appliedTierMinQty?: number | null;
+  appliedTierLabel?: string | null;
+  bundleId?: string | null;
+  bundleNameBn?: string | null;
+  bundleNameEn?: string | null;
+  bundleComponents?: Array<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+    productNameBn: string;
+    productNameEn: string;
+    variantName?: string | null;
+  }> | null;
+  flashSaleId?: string | null;
+  flashSaleTitle?: string | null;
+  flashSaleDiscount?: number;
   quantity: number;
   freeQuantity: number;
   lineTotal: number;
@@ -348,6 +622,7 @@ export interface CustomerLookupResult {
   thanaName: string | null;
   address: string | null;
   lastOrderAt: string | null;
+  loyaltyPointsBalance?: number;
 }
 
 export interface ManualOrderPreviewResponse {
@@ -373,6 +648,12 @@ export interface ManualOrderPreviewResponse {
   isFreeDeliveryApplied: boolean;
   deliveryCharge: number;
   deliveryChargeOverridden: boolean;
+  giftWrapSelected?: boolean;
+  giftWrapFee?: number;
+  loyaltyPointsRedeemed?: number;
+  loyaltyDiscount?: number;
+  referralCodeUsed?: string | null;
+  referralDiscount?: number;
   grandTotal: number;
   isPreOrder: boolean;
   expectedDeliveryFrom?: string | null;
@@ -397,6 +678,19 @@ export interface CreateManualOrderPayload {
   adminNote?: string;
   deliveryChargeOverride?: number;
   deliveryOverrideReason?: string;
+  isGift?: boolean;
+  giftMessage?: string;
+  giftHidePrices?: boolean;
+  giftWrapSelected?: boolean;
+  giftRecipientName?: string;
+  giftRecipientPhone?: string;
+  giftRecipientAddress?: string;
+  giftRecipientDistrictId?: number;
+  giftRecipientThanaId?: number;
+  preferredDeliveryDate?: string;
+  deliverySlotId?: string;
+  redeemPoints?: number;
+  referralCode?: string;
   items: Array<{
     productId: string;
     variantId?: string | null;
@@ -419,6 +713,11 @@ export interface Order {
   subtotal: number;
   discount: number;
   couponCode?: string | null;
+  loyaltyPointsEarned?: number;
+  loyaltyPointsRedeemed?: number;
+  loyaltyDiscount?: number;
+  referralCodeUsed?: string | null;
+  referralDiscount?: number;
   deliveryCharge: number;
   grandTotal: number;
   paymentMethod: PaymentMethod;
@@ -430,6 +729,21 @@ export interface Order {
   isPreOrder?: boolean;
   expectedDeliveryFrom?: string | null;
   expectedDeliveryTo?: string | null;
+  isGift?: boolean;
+  giftMessage?: string | null;
+  giftHidePrices?: boolean;
+  giftWrapSelected?: boolean;
+  giftWrapFee?: number;
+  giftRecipientName?: string | null;
+  giftRecipientPhone?: string | null;
+  giftRecipientAddress?: string | null;
+  giftRecipientDistrictId?: number | null;
+  giftRecipientThanaId?: number | null;
+  giftRecipientDistrictName?: string | null;
+  giftRecipientThanaName?: string | null;
+  preferredDeliveryDate?: string | null;
+  deliverySlotId?: string | null;
+  deliverySlotLabel?: string | null;
   courierProvider?: string | null;
   consignmentId?: string | null;
   trackingCode?: string | null;
@@ -472,6 +786,21 @@ export interface PublicTrackedOrder {
   isPreOrder?: boolean;
   expectedDeliveryFrom?: string | null;
   expectedDeliveryTo?: string | null;
+  isGift?: boolean;
+  giftMessage?: string | null;
+  giftHidePrices?: boolean;
+  giftWrapSelected?: boolean;
+  giftWrapFee?: number;
+  giftRecipientName?: string | null;
+  giftRecipientPhone?: string | null;
+  giftRecipientAddress?: string | null;
+  giftRecipientDistrictId?: number | null;
+  giftRecipientThanaId?: number | null;
+  giftRecipientDistrictName?: string | null;
+  giftRecipientThanaName?: string | null;
+  preferredDeliveryDate?: string | null;
+  deliverySlotId?: string | null;
+  deliverySlotLabel?: string | null;
   courier?: {
     provider: string;
     trackingCode: string;
@@ -568,7 +897,24 @@ export interface AbandonedCartItemSnapshot {
   productNameEn: string;
   variantName: string | null;
   unitLabel: string;
+  baseUnitPrice?: number | null;
   unitPrice: number;
+  appliedTierMinQty?: number | null;
+  appliedTierLabel?: string | null;
+  bundleId?: string | null;
+  bundleNameBn?: string | null;
+  bundleNameEn?: string | null;
+  bundleComponents?: Array<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+    productNameBn: string;
+    productNameEn: string;
+    variantName?: string | null;
+  }> | null;
+  flashSaleId?: string | null;
+  flashSaleTitle?: string | null;
+  flashSaleDiscount?: number;
   quantity: number;
   freeQuantity: number;
   lineTotal: number;
@@ -811,5 +1157,345 @@ export interface SteadfastBulkBookResponse {
     booked: number;
     skipped: number;
     failed: number;
+  };
+}
+
+export type SummarySectionKey =
+  | "sales"
+  | "payments"
+  | "statuses"
+  | "preorder"
+  | "courier"
+  | "abandoned"
+  | "topProducts"
+  | "topDistricts"
+  | "lowStock"
+  | "backup";
+
+export interface SummarySettingsResponse {
+  dailySummaryEnabled: boolean;
+  dailySummaryIncludeSections: SummarySectionKey[];
+  lowStockAlertsEnabled: boolean;
+  defaultLowStockThreshold: number;
+  lastDailySummaryDate: string | null;
+  lastDailySummaryAt: string | null;
+  telegramConfigured: boolean;
+  cronConfigured: boolean;
+}
+
+export interface BackupHealthResponse {
+  lastBackupAt: string | null;
+  lastBackupStatus: string | null;
+  lastBackupSizeBytes: number | null;
+  lastBackupSource: string | null;
+  ageHours: number | null;
+  isStaleOrMissing: boolean;
+  heartbeatConfigured: boolean;
+}
+
+export interface ReportOverviewResponse {
+  range: {
+    dateFrom: string;
+    dateTo: string;
+    dayCount: number;
+    prevFrom: string;
+    prevTo: string;
+  };
+  summary: {
+    totalOrders: number;
+    validOrdersCount: number;
+    grossSales: number;
+    subtotalSum: number;
+    totalDiscount: number;
+    totalDeliveryCharge: number;
+    avgOrderValue: number;
+    cancelledCount: number;
+    cancelledAmount: number;
+    returnedCount: number;
+    returnedAmount: number;
+    preOrderCount: number;
+    manualOrderCount: number;
+    pendingBkashCount: number;
+  };
+  comparison: {
+    prevTotalOrders: number;
+    prevValidOrdersCount: number;
+    prevGrossSales: number;
+    prevAvgOrderValue: number;
+    salesChangePct: number | null;
+    ordersChangePct: number | null;
+    aovChangePct: number | null;
+  };
+  ordersByStatus: Array<{ status: string; count: number; amount: number }>;
+  ordersByPaymentMethod: Array<{
+    method: string;
+    count: number;
+    amount: number;
+  }>;
+  ordersBySource: Array<{ source: string; count: number; amount: number }>;
+}
+
+export interface ReportDailySalesResponse {
+  range: { dateFrom: string; dateTo: string };
+  series: Array<{
+    date: string;
+    label: string;
+    totalOrders: number;
+    validOrders: number;
+    sales: number;
+    avgOrderValue: number;
+    codAmount: number;
+    bkashAmount: number;
+    cancelledCount: number;
+    returnedCount: number;
+  }>;
+}
+
+export interface ReportProductRow {
+  productId: string | null;
+  productNameBn: string;
+  productNameEn: string;
+  paidQuantity: number;
+  freeQuantity: number;
+  totalUnits: number;
+  revenue: number;
+  lineItemsCount: number;
+}
+
+export interface ReportDistrictRow {
+  districtId: number;
+  districtName: string;
+  ordersCount: number;
+  sales: number;
+  deliveryChargeTotal: number;
+  avgOrderValue: number;
+}
+
+export interface ReportCourierResponse {
+  range: { dateFrom: string; dateTo: string };
+  summary: {
+    totalOrders: number;
+    bookedCount: number;
+    unbookedActiveCount: number;
+    deliveredCount: number;
+    returnedCount: number;
+    attentionCount: number;
+    codTotal: number;
+  };
+  byCourierStatus: Array<{ status: string; count: number }>;
+}
+
+export interface ReportCouponsResponse {
+  range: { dateFrom: string; dateTo: string };
+  coupons: Array<{
+    couponCode: string;
+    usesCount: number;
+    totalDiscount: number;
+    grossSales: number;
+  }>;
+}
+
+export interface ReportAbandonedCartsResponse {
+  range: { dateFrom: string; dateTo: string };
+  summary: {
+    totalCarts: number;
+    potentialValue: number;
+    recoveredCount: number;
+    recoveredValue: number;
+    recoveryRatePct: number;
+  };
+  byStatus: Record<string, { count: number; value: number }>;
+}
+
+export interface SearchSuggestionItem {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  effectivePrice: number;
+  basePrice: number;
+  salePrice?: number | null;
+  stock: number;
+  availabilityStatus: AvailabilityStatus;
+  unitType: UnitType;
+  unitValue: number;
+  categoryNameBn: string;
+  categoryNameEn: string;
+  imageUrl: string | null;
+}
+
+export interface RecommendationSettings {
+  fbtLastComputedAt: string | null;
+  fbtLookbackDays: number;
+  fbtMaxItems: number;
+}
+
+export interface AdminRecommendationPair {
+  id: string;
+  productId: string;
+  relatedProductId: string;
+  coOrderCount: number;
+  score: number;
+  isPinned: boolean;
+  isExcluded: boolean;
+  sortOrder: number;
+  relatedProduct: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    isActive: boolean;
+    effectivePrice: number;
+  };
+}
+
+export interface AdminRecommendationProductRow {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  slug: string;
+  images: Array<{ url: string }>;
+  coPurchasesAsSource: AdminRecommendationPair[];
+}
+
+export type QaStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface PublicProductQuestion {
+  id: string;
+  productId: string;
+  customerName: string;
+  question: string;
+  answer: string;
+  answeredAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminProductQuestion {
+  id: string;
+  productId: string;
+  customerName: string;
+  phone: string | null;
+  question: string;
+  answer: string | null;
+  answeredAt: string | null;
+  status: QaStatus;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  product: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+  };
+}
+
+export interface QaSettings {
+  qaAutoApprove: boolean;
+  qaTelegramAlert: boolean;
+  qaBlockedWords: string | string[];
+}
+
+export type LoyaltyTxType =
+  | "EARN"
+  | "REDEEM"
+  | "REFERRAL_BONUS"
+  | "REVERSAL"
+  | "ADMIN_ADJUST"
+  | "EXPIRE";
+
+export type ReferralStatus = "PENDING" | "COMPLETED" | "CANCELLED";
+
+export interface LoyaltySettings {
+  loyaltyEarnBdtPerPoint: number;
+  loyaltyEarnPointsPerUnit: number;
+  loyaltyRedeemPointValueBdt: number;
+  loyaltyMaxRedeemPct: number;
+  loyaltyMinOrderForRedeem: number;
+  loyaltyPointsExpiryDays: number;
+  referralDiscountAmount: number;
+  referralBonusPoints: number;
+  loyaltyAllowWithCoupon: boolean;
+}
+
+export interface LoyaltyCheckResponse {
+  account: {
+    phone: string;
+    referralCode: string;
+    pointsBalance: number;
+    totalEarned: number;
+    totalRedeemed: number;
+  };
+  transactions: Array<{
+    id: string;
+    type: LoyaltyTxType;
+    points: number;
+    balanceAfter: number;
+    description: string;
+    expiresAt: string | null;
+    createdAt: string;
+  }>;
+  referralsSummary: {
+    pendingCount: number;
+    completedCount: number;
+    totalBonusPoints: number;
+  };
+  settings: LoyaltySettings;
+}
+
+export interface ReferralValidationResult {
+  valid: boolean;
+  referralCode: string;
+  discountAmount: number;
+  allowWithCoupon: boolean;
+}
+
+export interface AdminLoyaltyAccount {
+  id: string;
+  phone: string;
+  referralCode: string;
+  pointsBalance: number;
+  totalEarned: number;
+  totalRedeemed: number;
+  referredByPhone: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    transactions: number;
+    referralsSent: number;
+  };
+}
+
+export interface AdminLoyaltyTransaction {
+  id: string;
+  accountId: string;
+  orderId: string | null;
+  type: LoyaltyTxType;
+  points: number;
+  balanceAfter: number;
+  description: string;
+  expiresAt: string | null;
+  reason: string | null;
+  createdAt: string;
+  account?: {
+    phone: string;
+    referralCode: string;
+  };
+}
+
+export interface AdminReferralRecord {
+  id: string;
+  referrerAccountId: string;
+  referredPhone: string;
+  referralCode: string;
+  firstOrderId: string | null;
+  referrerBonusPoints: number;
+  refereeDiscountAmount: number;
+  status: ReferralStatus;
+  completedAt: string | null;
+  createdAt: string;
+  referrerAccount?: {
+    phone: string;
+    referralCode: string;
   };
 }

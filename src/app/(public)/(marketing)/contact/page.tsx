@@ -11,11 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useSendContactMessage, useSiteSettings } from "@/hooks";
+import { useSiteConfig } from "@/providers/site-config.provider";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { type ContactFormValues, contactZodSchema } from "@/validation";
 
 export default function ContactPage() {
   const { data: settingsRes } = useSiteSettings();
+  const { config: brandConfig } = useSiteConfig();
   const s = settingsRes?.data;
   const { mutate: sendMessage, isPending } = useSendContactMessage();
 
@@ -59,22 +61,24 @@ export default function ContactPage() {
               {
                 icon: Phone,
                 title: "ফোন / হটলাইন",
-                value: s?.phone || "01700000000",
+                value: s?.phone || brandConfig.phone || "01700000000",
               },
               {
                 icon: MessageCircle,
                 title: "WhatsApp",
-                value: s?.whatsapp || "8801700000000",
+                value:
+                  s?.whatsapp || brandConfig.whatsappNumber || "8801700000000",
               },
               {
                 icon: Mail,
                 title: "ইমেইল",
-                value: s?.email || "hello@mishtibag.com",
+                value: s?.email || brandConfig.email || "hello@mishtibag.com",
               },
               {
                 icon: MapPin,
                 title: "ঠিকানা",
-                value: s?.address || "রাজশাহী ও ঢাকা, বাংলাদেশ",
+                value:
+                  s?.address || brandConfig.address || "রাজশাহী ও ঢাকা, বাংলাদেশ",
               },
             ].map((c) => (
               <div

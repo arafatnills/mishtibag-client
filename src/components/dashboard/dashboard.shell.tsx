@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, LogOut, UserCog } from "lucide-react";
+import { AlertTriangle, ExternalLink, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -14,19 +14,21 @@ import {
 } from "@/components/ui/sidebar";
 import { useLogout } from "@/hooks";
 import { useTranslation } from "@/lib/i18n";
+import { useSiteConfig } from "@/providers/site-config.provider";
 import type { UserRole } from "@/types";
 import { DynamicBreadcrumb } from "./DynamicBreadcrumb";
 import { DashboardSidebar } from "./dashboard.sidebar";
 
 type PageProps = {
   children: React.ReactNode;
-  role: UserRole;
+  userRole: UserRole;
 };
 
-export default function DashboardShell({ children, role }: PageProps) {
+export default function DashboardShell({ children, userRole }: PageProps) {
   const router = useRouter();
   const { mutate: logout, isPending } = useLogout();
-  const { t } = useTranslation();
+  const { t, pick } = useTranslation();
+  const { siteStatus } = useSiteConfig();
 
   const handleLogout = () => {
     logout(undefined, {
@@ -39,7 +41,7 @@ export default function DashboardShell({ children, role }: PageProps) {
 
   return (
     <SidebarProvider>
-      <DashboardSidebar role={role} />
+      <DashboardSidebar role={userRole} />
       <SidebarInset className="min-w-0 bg-white">
         <header className="no-print sticky top-0 z-(--z-sticky-header) flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-3 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
@@ -93,6 +95,20 @@ export default function DashboardShell({ children, role }: PageProps) {
             </Button>
           </div>
         </header>
+        {siteStatus.suspended && (
+          <output className="no-print flex items-center gap-2.5 border-b border-brand-honey/40 bg-brand-honey-tint px-4 py-2 text-xs font-semibold text-foreground sm:px-6">
+            <AlertTriangle
+              className="size-4 shrink-0 text-brand-honey"
+              strokeWidth={1.75}
+            />
+            <span className="min-w-0 leading-relaxed">
+              {pick(
+                "সাইটটি বর্তমানে সাময়িকভাবে বন্ধ আছে — গ্রাহকরা রক্ষণাবেক্ষণ বার্তা দেখছেন। আপনার অ্যাডমিন প্যানেল স্বাভাবিকভাবে চালু আছে।",
+                "Storefront is currently SUSPENDED — customers see the maintenance notice. Your admin panel continues to operate normally.",
+              )}
+            </span>
+          </output>
+        )}
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
           {children}
         </main>

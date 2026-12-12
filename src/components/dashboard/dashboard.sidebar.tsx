@@ -1,9 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { getAdminQaUnansweredCount } from "@/api/admin.api";
 import Logo from "@/components/shared/Logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +23,7 @@ import {
 import { useLogout } from "@/hooks";
 import { useTranslation } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n/bn";
+import { useSiteConfig } from "@/providers/site-config.provider";
 import { adminRoute } from "@/routes";
 import type { UserRole } from "@/types";
 
@@ -35,6 +38,35 @@ export function DashboardSidebar({
   const { mutate: logout, isPending } = useLogout();
   const { setOpenMobile } = useSidebar();
   const { t } = useTranslation();
+  const {
+    config: { features },
+  } = useSiteConfig();
+
+  const isUrlFeatureEnabled = (url: string): boolean => {
+    if (url === "/admin/reports") return features.reports;
+    if (url === "/admin/courier") return features.courierPanel;
+    if (url === "/admin/abandoned-carts") return features.abandonedCart;
+    if (url === "/admin/notify-requests") return features.notifyMe;
+    if (url === "/admin/recommendations") return features.recommendations;
+    if (url === "/admin/product-qa") return features.productQa;
+    if (url === "/admin/bulk-pricing") return features.bulkPricing;
+    if (url === "/admin/bundles" || url === "/admin/flash-sales")
+      return features.bundlesFlashSales;
+    if (url === "/admin/loyalty") return features.loyaltyReferral;
+    if (url === "/admin/pixel") return features.metaTracking;
+    if (url === "/admin/alerts")
+      return features.whatsappAlerts || features.telegramAlerts;
+    return true;
+  };
+
+  const qaCountQuery = useQuery({
+    queryKey: ["admin-qa-unanswered-count"],
+    queryFn: getAdminQaUnansweredCount,
+    enabled: features.productQa,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+  });
+  const qaUnansweredCount = qaCountQuery.data?.data?.unansweredCount ?? 0;
 
   const handleLogout = () => {
     logout(undefined, {
@@ -47,25 +79,33 @@ export function DashboardSidebar({
 
   const titleByUrl: Record<string, TranslationKey> = {
     "/admin": "admin.nav.dashboard",
+    "/admin/reports": "admin.nav.reports",
     "/admin/orders": "admin.nav.orders",
     "/admin/courier": "admin.nav.courier",
     "/admin/abandoned-carts": "admin.nav.abandonedCarts",
+    "/admin/notify-requests": "admin.nav.notifyRequests",
     "/admin/products": "admin.nav.products",
     "/admin/categories": "admin.nav.categories",
     "/admin/offers": "admin.nav.offers",
+    "/admin/bulk-pricing": "admin.nav.bulkPricing",
+    "/admin/bundles": "admin.nav.bundles",
+    "/admin/flash-sales": "admin.nav.flashSales",
+    "/admin/recommendations": "admin.nav.recommendations",
     "/admin/delivery": "admin.nav.delivery",
     "/admin/alerts": "admin.nav.alerts",
     "/admin/pixel": "admin.nav.pixel",
     "/admin/settings": "admin.nav.settings",
     "/admin/engagement": "admin.nav.engagement",
+    "/admin/product-qa": "admin.nav.productQa",
     "/admin/customers": "admin.nav.customers",
+    "/admin/loyalty": "admin.nav.loyalty",
     "/admin/account": "admin.nav.account",
   };
 
   const navGroups: Array<{ labelKey: TranslationKey; urls: string[] }> = [
     {
       labelKey: "admin.group.overview",
-      urls: ["/admin"],
+      urls: ["/admin", "/admin/reports"],
     },
     {
       labelKey: "admin.group.sales",
@@ -73,6 +113,7 @@ export function DashboardSidebar({
         "/admin/orders",
         "/admin/courier",
         "/admin/abandoned-carts",
+        "/admin/notify-requests",
         "/admin/products",
         "/admin/categories",
         "/admin/customers",
@@ -82,8 +123,13 @@ export function DashboardSidebar({
       labelKey: "admin.group.marketing",
       urls: [
         "/admin/offers",
+        "/admin/bundles",
+        "/admin/flash-sales",
+        "/admin/bulk-pricing",
+        "/admin/recommendations",
         "/admin/delivery",
         "/admin/engagement",
+        "/admin/product-qa",
         "/admin/pixel",
       ],
     },
@@ -105,8 +151,9 @@ export function DashboardSidebar({
 
       <SidebarContent className="bg-muted/50 py-2">
         {navGroups.map((group) => {
-          const items = adminRoute.filter((item) =>
-            group.urls.includes(item.url),
+          const items = adminRoute.filter(
+            (item) =>
+              group.urls.includes(item.url) && isUrlFeatureEnabled(item.url),
           );
           if (items.length === 0) return null;
 
@@ -144,6 +191,14 @@ export function DashboardSidebar({
                             <item.icon className="size-4 shrink-0" />
                           )}
                           <span>{title}</span>
+                          {item.url === "/admin/product-qa" &&
+                            qaUnansweredCount > 0 && (
+                              <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                                {qaUnansweredCount > 99
+                                  ? "99+"
+                                  : qaUnansweredCount}
+                              </span>
+                            )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

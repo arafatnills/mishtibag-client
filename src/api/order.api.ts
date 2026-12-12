@@ -2,9 +2,11 @@ import apiClient from "@/lib/apiClient";
 import type {
   ApiResponse,
   CouponValidationResult,
+  LoyaltyCheckResponse,
   Order,
   PaymentMethod,
   PublicCourierTrackingStep,
+  ReferralValidationResult,
   TrackOrderResponse,
 } from "@/types";
 
@@ -21,6 +23,20 @@ export interface CreateOrderPayload {
   bkashSenderNumber?: string;
   bkashTrxId?: string;
   abandonedCartToken?: string;
+  isGift?: boolean;
+  giftMessage?: string;
+  giftHidePrices?: boolean;
+  giftWrapSelected?: boolean;
+  giftRecipientName?: string;
+  giftRecipientPhone?: string;
+  giftRecipientAddress?: string;
+  giftRecipientDistrictId?: number;
+  giftRecipientThanaId?: number;
+  preferredDeliveryDate?: string;
+  deliverySlotId?: string;
+  redeemPoints?: number;
+  loyaltyVerifyOrderNumber?: string;
+  referralCode?: string;
   metaTracking?: {
     fbp?: string;
     fbc?: string;
@@ -28,7 +44,8 @@ export interface CreateOrderPayload {
     consentGiven?: boolean;
   };
   items: {
-    productId: string;
+    productId?: string;
+    bundleId?: string;
     variantId?: string | null;
     quantity: number;
   }[];
@@ -74,4 +91,78 @@ export function trackOrderCourierSteps(params: {
   return apiClient<
     ApiResponse<{ available: boolean; steps: PublicCourierTrackingStep[] }>
   >("/orders/track/steps", { query });
+}
+
+export interface PublicDeliverySlotAvailability {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  startTime: string;
+  endTime: string;
+  maxCapacity: number | null;
+  bookedCount: number;
+  remainingCapacity: number | null;
+  isFull: boolean;
+}
+
+export interface PublicDeliveryDateOption {
+  date: string;
+  weekday: number;
+  slots: PublicDeliverySlotAvailability[];
+}
+
+export interface PublicDeliverySlotsResponse {
+  required: boolean;
+  rules: {
+    deliverySlotRequired: boolean;
+    deliveryMinLeadDays: number;
+    deliveryMaxAdvanceDays: number;
+    deliveryCutoffTime: string;
+    deliveryAllowedWeekdays: string;
+  };
+  availableDates: PublicDeliveryDateOption[];
+  serverTime: string;
+}
+
+export function getPublicDeliverySlots(
+  params: {
+    isPreOrder?: boolean;
+    preOrderFrom?: string | null;
+    preOrderTo?: string | null;
+  } = {},
+) {
+  const query: Record<string, string> = {};
+  if (params.isPreOrder) query.isPreOrder = "true";
+  if (params.preOrderFrom) query.preOrderFrom = params.preOrderFrom;
+  if (params.preOrderTo) query.preOrderTo = params.preOrderTo;
+  return apiClient<ApiResponse<PublicDeliverySlotsResponse>>(
+    "/delivery/slots",
+    {
+      query,
+    },
+  );
+}
+
+export function checkLoyaltyPoints(payload: {
+  phone: string;
+  orderNumber: string;
+}) {
+  return apiClient<ApiResponse<LoyaltyCheckResponse>>("/loyalty/check", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function validateReferralCode(params: {
+  code: string;
+  phone?: string;
+  couponApplied?: boolean;
+}) {
+  const query: Record<string, string> = { code: params.code };
+  if (params.phone) query.phone = params.phone;
+  if (params.couponApplied) query.couponApplied = "true";
+  return apiClient<ApiResponse<ReferralValidationResult>>(
+    "/loyalty/referral/validate",
+    { query },
+  );
 }

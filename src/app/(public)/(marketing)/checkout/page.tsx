@@ -1,8 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import {
+  Award,
   Banknote,
+  Calendar,
   CheckCircle2,
   Gift,
   MapPin,
@@ -18,6 +21,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import {
+  checkLoyaltyPoints,
+  getPublicDeliverySlots,
+  validateReferralCode,
+} from "@/api";
 import CopyButton from "@/components/shared/CopyButton";
 import {
   FreeDeliveryProgressHint,
@@ -26,6 +34,7 @@ import {
 import PageHero from "@/components/shared/PageHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -60,6 +69,7 @@ import { optimizeImageUrl } from "@/lib/imageUrl";
 import { getMetaBrowserContext } from "@/lib/meta/cookies";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import {
   isPreOrderCartItem,
   useCartStore,
@@ -71,10 +81,12 @@ import { type CheckoutFormValues, checkoutZodSchema } from "@/validation";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { t, lang } = useTranslation();
+  const { t, lang, pick, formatPrice } = useTranslation();
   const {
     items,
     subtotal,
+    bulkSavings,
+    resolvedByKey,
     isPreOrderCart,
     isMixed,
     hasUnavailable,
@@ -111,9 +123,36 @@ export default function CheckoutPage() {
   };
   const savedCoupon = useCartStore((s) => s.couponCode);
   const setCouponCode = useCartStore((s) => s.setCouponCode);
+  const couponsEnabled = useFeatureFlag("coupons");
+  const progressBarEnabled = useFeatureFlag("progressBar");
+  const giftOptionEnabled = useFeatureFlag("giftOption");
+  const deliverySlotsEnabled = useFeatureFlag("deliverySlots");
+  const loyaltyEnabled = useFeatureFlag("loyaltyReferral");
+
+  const [preferredDeliveryDate, setPreferredDeliveryDate] = useState("");
+  const [deliverySlotId, setDeliverySlotId] = useState("");
 
   const [couponInput, setCouponInput] = useState(savedCoupon);
   const [discount, setDiscount] = useState(0);
+
+  // F6 Loyalty & Referral state
+  const [referralInput, setReferralInput] = useState("");
+  const [appliedReferralCode, setAppliedReferralCode] = useState("");
+  const [referralDiscount, setReferralDiscount] = useState(0);
+  const [isValidatingReferral, setIsValidatingReferral] = useState(false);
+
+  const [loyaltyOrderInput, setLoyaltyOrderInput] = useState("");
+  const [verifiedLoyaltyBalance, setVerifiedLoyaltyBalance] = useState<
+    number | null
+  >(null);
+  const [loyaltyRedeemSettings, setLoyaltyRedeemSettings] = useState<{
+    loyaltyRedeemPointValueBdt: number;
+    loyaltyMaxRedeemPct: number;
+    loyaltyMinOrderForRedeem: number;
+    loyaltyAllowWithCoupon: boolean;
+  } | null>(null);
+  const [redeemPointsInput, setRedeemPointsInput] = useState(0);
+  const [isCheckingLoyalty, setIsCheckingLoyalty] = useState(false);
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const initiatedCheckoutRef = useRef(false);
 
@@ -171,6 +210,15 @@ export default function CheckoutPage() {
       paymentMethod: "COD",
       bkashSenderNumber: "",
       bkashTrxId: "",
+      isGift: false,
+      giftMessage: "",
+      giftHidePrices: false,
+      giftWrapSelected: false,
+      giftRecipientName: "",
+      giftRecipientPhone: "",
+      giftRecipientAddress: "",
+      giftRecipientDistrictId: 0,
+      giftRecipientThanaId: 0,
     },
   });
 
@@ -179,10 +227,17 @@ export default function CheckoutPage() {
   const watchedPhone = watch("phone");
   const watchedName = watch("customerName");
   const paymentMethod = watch("paymentMethod");
+  const isGift = Boolean(watch("isGift"));
+  const giftWrapSelected = Boolean(watch("giftWrapSelected"));
+  const giftRecipientDistrictId = Number(watch("giftRecipientDistrictId") || 0);
 
   const { data: thanasRes, isLoading: isThanasLoading } =
     useThanas(selectedDistrictId);
+  const { data: giftThanasRes, isLoading: isGiftThanasLoading } = useThanas(
+    giftRecipientDistrictId,
+  );
   const thanas = thanasRes?.data || [];
+  const giftThanas = giftThanasRes?.data || [];
 
   const thanaOptions = useMemo<SearchableSelectOption[]>(
     () =>
@@ -192,6 +247,15 @@ export default function CheckoutPage() {
         searchText: `${th.nameBn} ${th.nameEn}`,
       })),
     [thanas],
+  );
+  const giftThanaOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      giftThanas.map((th) => ({
+        value: String(th.id),
+        label: `${th.nameBn} (${th.nameEn})`,
+        searchText: `${th.nameBn} ${th.nameEn}`,
+      })),
+    [giftThanas],
   );
 
   const selectedDistrict = useMemo(
@@ -213,13 +277,114 @@ export default function CheckoutPage() {
     enabled: !orderSubmitted,
   });
 
+  const effectiveDeliveryDistrictId =
+    giftOptionEnabled && isGift && giftRecipientDistrictId > 0
+      ? giftRecipientDistrictId
+      : selectedDistrictId;
   const { data: deliveryRes } = useDeliveryCalculation(
-    selectedDistrictId,
+    effectiveDeliveryDistrictId,
     subtotal,
+  );
+  const { data: slotsRes } = useQuery({
+    queryKey: [
+      "public-delivery-slots",
+      isPreOrderCart,
+      expectedDeliveryFrom,
+      expectedDeliveryTo,
+    ],
+    queryFn: () =>
+      getPublicDeliverySlots({
+        isPreOrder: isPreOrderCart,
+        preOrderFrom: expectedDeliveryFrom,
+        preOrderTo: expectedDeliveryTo,
+      }),
+    enabled: deliverySlotsEnabled,
+  });
+  const deliverySlotsData = slotsRes?.data;
+  const availableDeliveryDates = deliverySlotsData?.availableDates ?? [];
+  const activeDateObj = availableDeliveryDates.find(
+    (d) => d.date === preferredDeliveryDate,
   );
   const deliveryInfo = deliveryRes?.data;
   const deliveryCharge = deliveryInfo ? deliveryInfo.charge : 0;
-  const grandTotal = Math.max(0, subtotal - discount + deliveryCharge);
+  const giftWrapFee =
+    giftOptionEnabled && giftWrapSelected && siteSetting?.giftWrapEnabled
+      ? (siteSetting.giftWrapFee ?? 0)
+      : 0;
+
+  // F6 prefill stored referral code & last order number safely
+  useEffect(() => {
+    if (!loyaltyEnabled || typeof window === "undefined") return;
+    try {
+      const urlRef = new URLSearchParams(window.location.search).get("ref");
+      const storedRef =
+        urlRef?.trim().toUpperCase() ||
+        window.localStorage.getItem("mishtibag_referral_code") ||
+        "";
+      if (storedRef) setReferralInput(storedRef);
+      const lastOrderRaw = window.localStorage.getItem(
+        "mishtibag_loyalty_last_order",
+      );
+      if (lastOrderRaw) {
+        const parsed = JSON.parse(lastOrderRaw) as {
+          orderNumber?: string;
+        };
+        if (parsed.orderNumber) {
+          setLoyaltyOrderInput(parsed.orderNumber);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [loyaltyEnabled]);
+
+  const maxRedeemablePoints = useMemo(() => {
+    if (verifiedLoyaltyBalance === null || !loyaltyRedeemSettings) return 0;
+    const afterPromo = Math.max(0, subtotal - discount - referralDiscount);
+    if (
+      afterPromo < loyaltyRedeemSettings.loyaltyMinOrderForRedeem ||
+      loyaltyRedeemSettings.loyaltyRedeemPointValueBdt <= 0 ||
+      loyaltyRedeemSettings.loyaltyMaxRedeemPct <= 0
+    ) {
+      return 0;
+    }
+    const maxDiscBdt = Math.floor(
+      (afterPromo * loyaltyRedeemSettings.loyaltyMaxRedeemPct) / 100,
+    );
+    const maxByCap = Math.floor(
+      maxDiscBdt / loyaltyRedeemSettings.loyaltyRedeemPointValueBdt,
+    );
+    return Math.max(0, Math.min(verifiedLoyaltyBalance, maxByCap));
+  }, [
+    verifiedLoyaltyBalance,
+    loyaltyRedeemSettings,
+    subtotal,
+    discount,
+    referralDiscount,
+  ]);
+
+  const appliedRedeemPoints = Math.min(
+    Math.max(0, Math.floor(redeemPointsInput)),
+    maxRedeemablePoints,
+  );
+  const loyaltyDiscount =
+    loyaltyEnabled && appliedRedeemPoints > 0 && loyaltyRedeemSettings
+      ? Math.min(
+          Math.max(0, subtotal - discount - referralDiscount),
+          appliedRedeemPoints *
+            loyaltyRedeemSettings.loyaltyRedeemPointValueBdt,
+        )
+      : 0;
+
+  const grandTotal = Math.max(
+    0,
+    subtotal -
+      discount -
+      referralDiscount -
+      loyaltyDiscount +
+      deliveryCharge +
+      giftWrapFee,
+  );
 
   const { mutate: validateCoupon, isPending: isValidatingCoupon } =
     useValidateCoupon();
@@ -260,23 +425,154 @@ export default function CheckoutPage() {
     );
   };
 
+  const handleApplyReferral = async () => {
+    const code = referralInput.trim().toUpperCase();
+    if (!code) return;
+    setIsValidatingReferral(true);
+    try {
+      const phoneVal = watch("phone")?.trim() || undefined;
+      const res = await validateReferralCode({
+        code,
+        phone: phoneVal,
+        couponApplied: Boolean(savedCoupon),
+      });
+      setAppliedReferralCode(res.data.referralCode);
+      setReferralDiscount(res.data.discountAmount);
+      toast.success(t("loyalty.referralApplied"));
+    } catch (err) {
+      setAppliedReferralCode("");
+      setReferralDiscount(0);
+      toast.error(getErrorMessage(err));
+    } finally {
+      setIsValidatingReferral(false);
+    }
+  };
+
+  const handleVerifyLoyalty = async () => {
+    const phoneVal = watch("phone")?.trim();
+    const orderNum = loyaltyOrderInput.trim().toUpperCase();
+    if (!phoneVal || !orderNum) {
+      toast.error(t("loyalty.verifyHint"));
+      return;
+    }
+    setIsCheckingLoyalty(true);
+    try {
+      const res = await checkLoyaltyPoints({
+        phone: phoneVal,
+        orderNumber: orderNum,
+      });
+      setVerifiedLoyaltyBalance(res.data.account.pointsBalance);
+      setLoyaltyRedeemSettings({
+        loyaltyRedeemPointValueBdt:
+          res.data.settings.loyaltyRedeemPointValueBdt,
+        loyaltyMaxRedeemPct: res.data.settings.loyaltyMaxRedeemPct,
+        loyaltyMinOrderForRedeem: res.data.settings.loyaltyMinOrderForRedeem,
+        loyaltyAllowWithCoupon: res.data.settings.loyaltyAllowWithCoupon,
+      });
+      toast.success(`${res.data.account.pointsBalance} pts`);
+    } catch (err) {
+      setVerifiedLoyaltyBalance(null);
+      setRedeemPointsInput(0);
+      toast.error(getErrorMessage(err));
+    } finally {
+      setIsCheckingLoyalty(false);
+    }
+  };
+
   const onSubmit = (values: CheckoutFormValues) => {
+    const selectedDateSlots = activeDateObj?.slots ?? [];
+    const dateRequiresSlot = selectedDateSlots.length > 0;
+    const missingRequiredDate =
+      deliverySlotsEnabled &&
+      deliverySlotsData?.required &&
+      !preferredDeliveryDate;
+    const missingSlotForSelectedDate =
+      deliverySlotsEnabled &&
+      Boolean(preferredDeliveryDate) &&
+      dateRequiresSlot &&
+      !deliverySlotId;
+    if (missingRequiredDate || missingSlotForSelectedDate) {
+      toast.error(t("deliverySlots.requiredError"));
+      return;
+    }
+    const activeGift = giftOptionEnabled && Boolean(values.isGift);
     submitOrder(
       {
-        ...values,
+        customerName: values.customerName,
+        phone: values.phone,
+        email: values.email || undefined,
+        districtId: values.districtId,
+        thanaId: values.thanaId,
+        address: values.address,
+        deliveryNote: values.deliveryNote || undefined,
+        paymentMethod: values.paymentMethod,
+        bkashSenderNumber: values.bkashSenderNumber || undefined,
+        bkashTrxId: values.bkashTrxId || undefined,
+        isGift: activeGift ? true : undefined,
+        giftMessage: activeGift
+          ? values.giftMessage?.trim() || undefined
+          : undefined,
+        giftHidePrices: activeGift ? Boolean(values.giftHidePrices) : undefined,
+        giftWrapSelected: activeGift
+          ? Boolean(values.giftWrapSelected)
+          : undefined,
+        giftRecipientName: activeGift
+          ? values.giftRecipientName?.trim() || undefined
+          : undefined,
+        giftRecipientPhone: activeGift
+          ? values.giftRecipientPhone?.trim() || undefined
+          : undefined,
+        giftRecipientAddress: activeGift
+          ? values.giftRecipientAddress?.trim() || undefined
+          : undefined,
+        giftRecipientDistrictId:
+          activeGift && Number(values.giftRecipientDistrictId || 0) > 0
+            ? Number(values.giftRecipientDistrictId)
+            : undefined,
+        giftRecipientThanaId:
+          activeGift && Number(values.giftRecipientThanaId || 0) > 0
+            ? Number(values.giftRecipientThanaId)
+            : undefined,
+        preferredDeliveryDate:
+          deliverySlotsEnabled && preferredDeliveryDate
+            ? preferredDeliveryDate
+            : undefined,
+        deliverySlotId:
+          deliverySlotsEnabled && deliverySlotId ? deliverySlotId : undefined,
         couponCode: savedCoupon || undefined,
+        referralCode:
+          loyaltyEnabled && appliedReferralCode
+            ? appliedReferralCode
+            : undefined,
+        redeemPoints:
+          loyaltyEnabled && appliedRedeemPoints > 0
+            ? appliedRedeemPoints
+            : undefined,
+        loyaltyVerifyOrderNumber:
+          loyaltyEnabled && appliedRedeemPoints > 0 && loyaltyOrderInput.trim()
+            ? loyaltyOrderInput.trim().toUpperCase()
+            : undefined,
         abandonedCartToken: getStoredAbandonedCartToken(),
         metaTracking: getMetaBrowserContext(),
-        items: items.map((i) => ({
-          productId: i.productId,
-          variantId: i.variantId,
-          quantity: i.quantity,
-        })),
+        items: items.map((i) =>
+          i.bundleId
+            ? { bundleId: i.bundleId, quantity: i.quantity }
+            : {
+                productId: i.productId,
+                variantId: i.variantId,
+                quantity: i.quantity,
+              },
+        ),
       },
       {
         onSuccess: (res) => {
           setOrderSubmitted(true);
           clearAbandonedCartToken();
+          try {
+            window.localStorage.removeItem("mishtibag_referral_code");
+          } catch {
+            // ignore
+          }
           const order = res.data;
           if (typeof window !== "undefined") {
             window.sessionStorage.setItem(
@@ -569,6 +865,324 @@ export default function CheckoutPage() {
                   {...register("deliveryNote")}
                 />
               </div>
+
+              {giftOptionEnabled && (
+                <div className="space-y-4 rounded-card border border-primary/25 bg-brand-green-tint/40 p-4">
+                  <Controller
+                    control={control}
+                    name="isGift"
+                    render={({ field }) => (
+                      <label
+                        htmlFor="checkout-is-gift"
+                        className="flex cursor-pointer items-start gap-3"
+                      >
+                        <Checkbox
+                          id="checkout-is-gift"
+                          checked={Boolean(field.value)}
+                          onCheckedChange={(v) => field.onChange(Boolean(v))}
+                          className="mt-1"
+                        />
+                        <div className="space-y-0.5">
+                          <span className="flex items-center gap-1.5 text-base font-bold text-foreground">
+                            <Gift className="size-4 text-primary" />
+                            {t("gift.toggleTitle")}
+                          </span>
+                          <p className="text-xs text-muted-foreground">
+                            {t("gift.toggleSubtitle")}
+                          </p>
+                        </div>
+                      </label>
+                    )}
+                  />
+
+                  {isGift && (
+                    <div className="space-y-4 border-t border-border/70 pt-3">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="giftRecipientName">
+                            {t("gift.recipientName")} *
+                          </Label>
+                          <Input
+                            id="giftRecipientName"
+                            className="bg-white"
+                            {...register("giftRecipientName")}
+                          />
+                          {errors.giftRecipientName && (
+                            <p className="text-xs font-medium text-destructive">
+                              {errors.giftRecipientName.message}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="giftRecipientPhone">
+                            {t("gift.recipientPhone")} *
+                          </Label>
+                          <Input
+                            id="giftRecipientPhone"
+                            type="tel"
+                            className="bg-white"
+                            {...register("giftRecipientPhone")}
+                          />
+                          {errors.giftRecipientPhone && (
+                            <p className="text-xs font-medium text-destructive">
+                              {errors.giftRecipientPhone.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label>{t("gift.recipientDistrict")} *</Label>
+                          <Controller
+                            control={control}
+                            name="giftRecipientDistrictId"
+                            render={({ field }) => (
+                              <SearchableSelect
+                                options={districtOptions}
+                                value={field.value ? String(field.value) : ""}
+                                onValueChange={(val) => {
+                                  field.onChange(Number(val) || 0);
+                                  setValue("giftRecipientThanaId", 0);
+                                }}
+                                placeholder="জেলা বাছুন"
+                              />
+                            )}
+                          />
+                          {errors.giftRecipientDistrictId && (
+                            <p className="text-xs font-medium text-destructive">
+                              {errors.giftRecipientDistrictId.message}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>{t("gift.recipientThana")} *</Label>
+                          <Controller
+                            control={control}
+                            name="giftRecipientThanaId"
+                            render={({ field }) => (
+                              <SearchableSelect
+                                options={giftThanaOptions}
+                                value={field.value ? String(field.value) : ""}
+                                onValueChange={(val) =>
+                                  field.onChange(Number(val) || 0)
+                                }
+                                disabled={
+                                  !giftRecipientDistrictId ||
+                                  isGiftThanasLoading
+                                }
+                                placeholder="থানা বাছুন"
+                              />
+                            )}
+                          />
+                          {errors.giftRecipientThanaId && (
+                            <p className="text-xs font-medium text-destructive">
+                              {errors.giftRecipientThanaId.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="giftRecipientAddress">
+                          {t("gift.recipientAddress")} *
+                        </Label>
+                        <Textarea
+                          id="giftRecipientAddress"
+                          rows={2}
+                          className="bg-white"
+                          {...register("giftRecipientAddress")}
+                        />
+                        {errors.giftRecipientAddress && (
+                          <p className="text-xs font-medium text-destructive">
+                            {errors.giftRecipientAddress.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="giftMessage">
+                          {t("gift.messageLabel")}
+                        </Label>
+                        <Textarea
+                          id="giftMessage"
+                          rows={2}
+                          maxLength={300}
+                          className="bg-white"
+                          placeholder={t("gift.messagePlaceholder")}
+                          {...register("giftMessage")}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Controller
+                          control={control}
+                          name="giftHidePrices"
+                          render={({ field }) => (
+                            <label
+                              htmlFor="giftHidePrices"
+                              className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium"
+                            >
+                              <Checkbox
+                                id="giftHidePrices"
+                                checked={Boolean(field.value)}
+                                onCheckedChange={(v) =>
+                                  field.onChange(Boolean(v))
+                                }
+                              />
+                              <span>{t("gift.hidePrices")}</span>
+                            </label>
+                          )}
+                        />
+
+                        {siteSetting?.giftWrapEnabled && (
+                          <Controller
+                            control={control}
+                            name="giftWrapSelected"
+                            render={({ field }) => (
+                              <label
+                                htmlFor="giftWrapSelected"
+                                className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-semibold text-primary"
+                              >
+                                <Checkbox
+                                  id="giftWrapSelected"
+                                  checked={Boolean(field.value)}
+                                  onCheckedChange={(v) =>
+                                    field.onChange(Boolean(v))
+                                  }
+                                />
+                                <span>
+                                  {t("gift.wrapOption", {
+                                    label: pick(
+                                      siteSetting.giftWrapLabelBn ??
+                                        "গিফট র‍্যাপিং",
+                                      siteSetting.giftWrapLabelEn ??
+                                        "Gift Wrapping",
+                                    ),
+                                    fee: formatPrice(
+                                      siteSetting.giftWrapFee ?? 0,
+                                    ),
+                                  })}
+                                </span>
+                              </label>
+                            )}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {deliverySlotsEnabled && deliverySlotsData && (
+                <div className="space-y-3 rounded-card border border-border bg-brand-green-tint/35 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm font-bold text-foreground">
+                      <Calendar className="size-4 text-primary" />
+                      {t("deliverySlots.title")}
+                    </span>
+                    <Badge variant="outline">
+                      {deliverySlotsData.required
+                        ? t("deliverySlots.requiredHint")
+                        : t("deliverySlots.optionalHint")}
+                    </Badge>
+                  </div>
+
+                  {availableDeliveryDates.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t("deliverySlots.noDates")}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {t("deliverySlots.selectDate")}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableDeliveryDates.slice(0, 10).map((d) => {
+                            const selected = preferredDeliveryDate === d.date;
+                            return (
+                              <button
+                                key={d.date}
+                                type="button"
+                                onClick={() => {
+                                  if (selected) {
+                                    setPreferredDeliveryDate("");
+                                    setDeliverySlotId("");
+                                  } else {
+                                    setPreferredDeliveryDate(d.date);
+                                    const firstAvailable = d.slots.find(
+                                      (s) => !s.isFull,
+                                    );
+                                    setDeliverySlotId(
+                                      firstAvailable ? firstAvailable.id : "",
+                                    );
+                                  }
+                                }}
+                                className={cn(
+                                  "min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                  selected
+                                    ? "border-primary bg-primary text-white"
+                                    : "border-border bg-white text-foreground hover:border-primary/50",
+                                )}
+                              >
+                                {d.date}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {activeDateObj && activeDateObj.slots.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-medium text-muted-foreground">
+                            {t("deliverySlots.selectSlot")}
+                          </p>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {activeDateObj.slots.map((slot) => {
+                              const selected = deliverySlotId === slot.id;
+                              return (
+                                <button
+                                  key={slot.id}
+                                  type="button"
+                                  disabled={slot.isFull}
+                                  onClick={() =>
+                                    setDeliverySlotId(selected ? "" : slot.id)
+                                  }
+                                  className={cn(
+                                    "min-h-11 rounded-xl border px-3 py-2 text-left text-xs transition-colors",
+                                    slot.isFull
+                                      ? "cursor-not-allowed border-border bg-muted text-muted-foreground opacity-60"
+                                      : selected
+                                        ? "border-primary bg-brand-mint font-bold text-primary"
+                                        : "border-border bg-white text-foreground hover:border-primary/50",
+                                  )}
+                                >
+                                  <span className="block font-bold">
+                                    {pick(slot.nameBn, slot.nameEn)} (
+                                    {slot.startTime}–{slot.endTime})
+                                  </span>
+                                  {slot.maxCapacity !== null && (
+                                    <span className="text-[11px] opacity-80">
+                                      {slot.isFull
+                                        ? t("deliverySlots.full")
+                                        : t("deliverySlots.remaining", {
+                                            count: toBanglaDigits(
+                                              slot.remainingCapacity ?? 0,
+                                            ),
+                                          })}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </section>
 
             {/* Step 3: Payment Method (COD + bKash ONLY) */}
@@ -800,7 +1414,10 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                         <p className="shrink-0 text-base font-bold text-foreground">
-                          {formatBDT(item.unitPrice * item.quantity)}
+                          {formatBDT(
+                            (resolvedByKey[item.key]?.unitPrice ??
+                              item.unitPrice) * item.quantity,
+                          )}
                         </p>
                       </div>
                       <OfferProgressBar
@@ -817,30 +1434,132 @@ export default function CheckoutPage() {
                 })}
               </div>
 
-              <div className="flex gap-2">
-                <Input
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                  placeholder="কুপন কোড থাকলে লিখুন"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isValidatingCoupon}
-                  onClick={handleApplyCoupon}
-                  className="shrink-0"
-                >
-                  <Tag strokeWidth={1.75} />
-                  প্রয়োগ
-                </Button>
-              </div>
+              {couponsEnabled && (
+                <div className="flex gap-2">
+                  <Input
+                    value={couponInput}
+                    onChange={(e) =>
+                      setCouponInput(e.target.value.toUpperCase())
+                    }
+                    placeholder="কুপন কোড থাকলে লিখুন"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isValidatingCoupon}
+                    onClick={handleApplyCoupon}
+                    className="shrink-0"
+                  >
+                    <Tag strokeWidth={1.75} />
+                    প্রয়োগ
+                  </Button>
+                </div>
+              )}
+
+              {loyaltyEnabled && (
+                <div className="space-y-3 rounded-xl border border-border bg-white/70 p-3">
+                  <div className="flex gap-2">
+                    <Input
+                      value={referralInput}
+                      onChange={(e) =>
+                        setReferralInput(e.target.value.toUpperCase())
+                      }
+                      placeholder={t("loyalty.referralPlaceholder")}
+                      className="h-10 font-mono text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isValidatingReferral}
+                      onClick={handleApplyReferral}
+                      className="h-10 shrink-0"
+                    >
+                      <Award className="size-3.5" />
+                      {t("common.apply")}
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2 border-t border-border/70 pt-2.5">
+                    <p className="text-xs font-semibold text-foreground">
+                      {t("loyalty.redeemTitle")}
+                    </p>
+                    <div className="flex gap-2">
+                      <Input
+                        value={loyaltyOrderInput}
+                        onChange={(e) =>
+                          setLoyaltyOrderInput(e.target.value.toUpperCase())
+                        }
+                        placeholder={t("loyalty.redeemVerifyOrderLabel")}
+                        className="h-9 font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isCheckingLoyalty}
+                        onClick={handleVerifyLoyalty}
+                        className="h-9 shrink-0 text-xs"
+                      >
+                        {t("loyalty.redeemCheckBtn")}
+                      </Button>
+                    </div>
+                    {verifiedLoyaltyBalance !== null && (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] text-primary font-medium">
+                          {t("loyalty.redeemAvailableHint", {
+                            balance: verifiedLoyaltyBalance,
+                            maxDiscount:
+                              maxRedeemablePoints *
+                              (loyaltyRedeemSettings?.loyaltyRedeemPointValueBdt ??
+                                1),
+                          })}
+                        </p>
+                        {maxRedeemablePoints > 0 && (
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={maxRedeemablePoints}
+                              value={redeemPointsInput || ""}
+                              onChange={(e) =>
+                                setRedeemPointsInput(
+                                  Math.min(
+                                    maxRedeemablePoints,
+                                    Math.max(0, Number(e.target.value) || 0),
+                                  ),
+                                )
+                              }
+                              placeholder={t("loyalty.redeemPointsLabel")}
+                              className="h-9 text-xs"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setRedeemPointsInput(maxRedeemablePoints)
+                              }
+                              className="h-9 shrink-0 text-xs"
+                            >
+                              Max
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <Separator className="bg-border" />
 
-              <FreeDeliveryProgressHint
-                subtotal={Math.max(0, subtotal - discount)}
-                threshold={siteSetting?.freeDeliveryThreshold}
-              />
+              {progressBarEnabled && (
+                <FreeDeliveryProgressHint
+                  subtotal={Math.max(0, subtotal - discount)}
+                  threshold={siteSetting?.freeDeliveryThreshold}
+                />
+              )}
 
               <div className="space-y-2.5 text-base leading-relaxed">
                 <div className="flex justify-between">
@@ -849,10 +1568,40 @@ export default function CheckoutPage() {
                   </span>
                   <span className="font-bold">{formatBDT(subtotal)}</span>
                 </div>
+                {bulkSavings > 0 && (
+                  <div className="flex justify-between text-sm font-semibold text-primary">
+                    <span>{t("bulkPricing.savingsTotal")}</span>
+                    <span>-{formatBDT(bulkSavings)}</span>
+                  </div>
+                )}
                 {discount > 0 && (
                   <div className="flex justify-between font-semibold text-primary">
                     <span>কুপন ছাড় ({savedCoupon})</span>
                     <span>-{formatBDT(discount)}</span>
+                  </div>
+                )}
+                {referralDiscount > 0 && (
+                  <div className="flex justify-between font-semibold text-primary">
+                    <span>
+                      {t("loyalty.referralDiscountRow")} ({appliedReferralCode})
+                    </span>
+                    <span>-{formatBDT(referralDiscount)}</span>
+                  </div>
+                )}
+                {loyaltyDiscount > 0 && (
+                  <div className="flex justify-between font-semibold text-primary">
+                    <span>
+                      {t("loyalty.loyaltyDiscountRow", {
+                        points: appliedRedeemPoints,
+                      })}
+                    </span>
+                    <span>-{formatBDT(loyaltyDiscount)}</span>
+                  </div>
+                )}
+                {giftWrapFee > 0 && (
+                  <div className="flex justify-between font-semibold text-primary">
+                    <span>{t("gift.wrapFeeRow")}</span>
+                    <span>+{formatBDT(giftWrapFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">

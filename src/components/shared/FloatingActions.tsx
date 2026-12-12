@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSiteSettings } from "@/hooks";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useSiteConfig } from "@/providers/site-config.provider";
 
 function formatWhatsappDigits(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -19,19 +20,30 @@ export default function FloatingActions() {
   const pathname = usePathname();
   const { lang } = useTranslation();
   const { data } = useSiteSettings();
+  const { config } = useSiteConfig();
   const [showTop, setShowTop] = useState(false);
   const [hasOpenModal, setHasOpenModal] = useState(false);
   const [waHref, setWaHref] = useState(() => {
     const fallbackWa = formatWhatsappDigits(
-      data?.data?.whatsapp || data?.data?.phone || "8801700000000",
+      data?.data?.whatsapp ||
+        config.whatsappNumber ||
+        data?.data?.phone ||
+        config.phone ||
+        "8801700000000",
     );
     return `https://wa.me/${fallbackWa}`;
   });
 
-  const phone = (data?.data?.phone || "01700000000").trim();
+  const phone = (data?.data?.phone || config.phone || "01700000000").trim();
   const whatsappDigits = formatWhatsappDigits(
-    data?.data?.whatsapp || data?.data?.phone || "8801700000000",
+    data?.data?.whatsapp ||
+      config.whatsappNumber ||
+      data?.data?.phone ||
+      config.phone ||
+      "8801700000000",
   );
+  const shopNameBn = config.shopName || "মিষ্টিব্যাগ";
+  const shopNameEn = config.shopNameEn || "Mishtibag";
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 360);
@@ -77,13 +89,13 @@ export default function FloatingActions() {
           ? `Assalamu Alaikum, I would like to order "${productHeading}". Link: ${window.location.href}`
           : `আসসালামু আলাইকুম, আমি "${productHeading}" পণ্যটি সম্পর্কে জানতে / অর্ডার করতে চাই। লিংক: ${window.location.href}`
         : lang === "en"
-          ? "Assalamu Alaikum, I want to know about Mishtibag products."
-          : "আসসালামু আলাইকুম, আমি মিষ্টিব্যাগের পণ্য সম্পর্কে জানতে চাই।";
+          ? `Assalamu Alaikum, I want to know about ${shopNameEn} products.`
+          : `আসসালামু আলাইকুম, আমি ${shopNameBn} এর পণ্য সম্পর্কে জানতে চাই।`;
 
     setWaHref(
       `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`,
     );
-  }, [pathname, lang, whatsappDigits]);
+  }, [pathname, lang, whatsappDigits, shopNameEn, shopNameBn]);
 
   const hiddenByRoute =
     pathname.startsWith("/admin") || pathname.startsWith("/checkout");

@@ -3,6 +3,7 @@
 import { Gift, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   FreeDeliveryProgressHint,
   OfferProgressBar,
@@ -19,6 +20,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useSiteSettings } from "@/hooks";
+import { useFrequentlyBoughtTogether } from "@/hooks/catalog.hook";
 import { formatDeliveryRange } from "@/lib/availability";
 import {
   calculateCartLineOffer,
@@ -27,20 +29,26 @@ import {
 } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import { useCartStore, useCartTotals } from "@/stores/cart.store";
-import type { UnitType } from "@/types";
+import type { Product, UnitType } from "@/types";
 
 export default function CartDrawer() {
-  const { t, lang } = useTranslation();
+  const { t, lang, pick, formatPrice } = useTranslation();
   const isOpen = useCartStore((s) => s.isOpen);
   const setOpen = useCartStore((s) => s.setOpen);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
+  const addItemSafely = useCartStore((s) => s.addItemSafely);
+  const recommendationsEnabled = useFeatureFlag("recommendations");
+  const progressBarEnabled = useFeatureFlag("progressBar");
   const {
     items,
     itemCount,
     freeItemCount,
     subtotal,
+    bulkSavings,
+    resolvedByKey,
     isPreOrderCart,
     expectedDeliveryFrom,
     expectedDeliveryTo,
@@ -52,6 +60,27 @@ export default function CartDrawer() {
   );
   const { data: settingsRes } = useSiteSettings();
   const freeDeliveryThreshold = settingsRes?.data?.freeDeliveryThreshold ?? 0;
+
+  const cartProductIds = items.map((i) => i.productId);
+  const { data: cartFbtRes } = useFrequentlyBoughtTogether(
+    { productIds: cartProductIds, limit: 3 },
+    recommendationsEnabled && isOpen && cartProductIds.length > 0,
+  );
+  const cartSuggestions = (cartFbtRes?.data ?? []).filter(
+    (p) => !cartProductIds.includes(p.id),
+  );
+
+  const handleQuickAddSuggested = (p: Product) => {
+    const defaultVariant =
+      p.variants && p.variants.length > 0 ? p.variants[0] : null;
+    const outcome = addItemSafely(p, defaultVariant, 1, {
+      onReplaced: () =>
+        toast.success(`${pick(p.nameBn, p.nameEn)} — ${t("shop.addToCart")}`),
+    });
+    if (outcome === "added") {
+      toast.success(`${pick(p.nameBn, p.nameEn)} — ${t("shop.addToCart")}`);
+    }
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
@@ -94,6 +123,9 @@ export default function CartDrawer() {
                   item.variantId,
                   item.quantity,
                 );
+                const tier = resolvedByKey[item.key];
+                const effectivePrice = tier?.unitPrice ?? item.unitPrice;
+                const basePrice = tier?.baseUnitPrice ?? item.unitPrice;
                 return (
                   <div
                     key={item.key}
@@ -101,7 +133,11 @@ export default function CartDrawer() {
                   >
                     <div className="flex gap-3">
                       <Link
-                        href={`/products/${item.slug}`}
+                        href={
+                          item.bundleId
+                            ? `/bundles/view?slug=${encodeURIComponent(item.slug)}`
+                            : `/products/${item.slug}`
+                        }
                         onClick={() => setOpen(false)}
                         className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-green-tint"
                       >
@@ -117,7 +153,11 @@ export default function CartDrawer() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <Link
-                            href={`/products/${item.slug}`}
+                            href={
+                              item.bundleId
+                                ? `/bundles/view?slug=${encodeURIComponent(item.slug)}`
+                                : `/products/${item.slug}`
+                            }
                             onClick={() => setOpen(false)}
                             className="text-base leading-snug font-semibold text-foreground hover:text-primary"
                           >
@@ -138,9 +178,19 @@ export default function CartDrawer() {
                           </p>
                         )}
                         <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                          {formatBDT(item.unitPrice)} ×{" "}
-                          {toBanglaDigits(item.quantity)}
+                          {formatBDT(effectivePrice)}
+                          {tier?.appliedTierMinQty ? (
+                            <span className="ml-1.5 text-xs line-through">
+                              {formatBDT(basePrice)}
+                            </span>
+                          ) : null}{" "}
+                          × {toBanglaDigits(item.quantity)}
                         </p>
+                        {tier?.appliedTierLabel && (
+                          <Badge variant="success" className="mt-1 text-[11px]">
+                            {tier.appliedTierLabel}
+                          </Badge>
+                        )}
                       </div>
                     </div>
 
@@ -172,9 +222,37 @@ export default function CartDrawer() {
                         </button>
                       </div>
                       <p className="text-lg leading-snug font-bold text-primary">
-                        {formatBDT(item.unitPrice * item.quantity)}
+                        {formatBDT(effectivePrice * item.quantity)}
                       </p>
                     </div>
+
+                    {tier?.nextTier && (
+                      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-brand-honey-tint px-2.5 py-1.5 text-xs text-foreground">
+                        <span>
+                          {t("bulkPricing.nudge", {
+                            count: toBanglaDigits(tier.nextTier.qtyNeeded),
+                            price: formatBDT(tier.nextTier.unitPrice),
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuantity(
+                              item.key,
+                              Math.min(
+                                item.stock,
+                                item.quantity + (tier.nextTier?.qtyNeeded ?? 0),
+                              ),
+                            )
+                          }
+                          className="shrink-0 font-bold text-primary hover:underline"
+                        >
+                          {t("bulkPricing.nudgeAction", {
+                            count: toBanglaDigits(tier.nextTier.qtyNeeded),
+                          })}
+                        </button>
+                      </div>
+                    )}
 
                     {offer.freeQuantity > 0 && (
                       <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-brand-mint px-3 py-2">
@@ -207,6 +285,60 @@ export default function CartDrawer() {
                   </div>
                 );
               })}
+
+              {recommendationsEnabled && cartSuggestions.length > 0 && (
+                <div className="space-y-2 border-t border-border pt-3">
+                  <p className="text-xs font-bold text-muted-foreground">
+                    {t("recommendations.cartTitle")}
+                  </p>
+                  <div className="space-y-2">
+                    {cartSuggestions.slice(0, 3).map((sug) => {
+                      const sugName = pick(sug.nameBn, sug.nameEn);
+                      return (
+                        <div
+                          key={sug.id}
+                          className="flex items-center gap-2.5 rounded-xl border border-border bg-brand-green-tint/40 p-2"
+                        >
+                          <Link
+                            href={`/products/${sug.slug}`}
+                            onClick={() => setOpen(false)}
+                            className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-white"
+                          >
+                            <Image
+                              src={optimizeImageUrl(sug.images?.[0]?.url, 120)}
+                              alt={sugName}
+                              fill
+                              sizes="44px"
+                              className="object-cover"
+                            />
+                          </Link>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`/products/${sug.slug}`}
+                              onClick={() => setOpen(false)}
+                              className="block truncate text-xs font-semibold text-foreground hover:text-primary"
+                            >
+                              {sugName}
+                            </Link>
+                            <p className="text-xs font-bold text-primary">
+                              {formatPrice(sug.effectivePrice)}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleQuickAddSuggested(sug)}
+                            className="min-h-9 shrink-0 px-2.5 text-xs"
+                          >
+                            + {t("recommendations.add")}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <SheetFooter className="gap-3 border-t border-border bg-brand-green-tint p-4">
@@ -221,16 +353,24 @@ export default function CartDrawer() {
                       : t("availability.preorderOrderNoticeNoDate")}
                   </div>
                 )}
-                <FreeDeliveryProgressHint
-                  subtotal={subtotal}
-                  threshold={freeDeliveryThreshold}
-                />
+                {progressBarEnabled && (
+                  <FreeDeliveryProgressHint
+                    subtotal={subtotal}
+                    threshold={freeDeliveryThreshold}
+                  />
+                )}
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>মোট মূল্য (Subtotal)</span>
                   <span className="text-lg leading-snug font-bold text-foreground">
                     {formatBDT(subtotal)}
                   </span>
                 </div>
+                {bulkSavings > 0 && (
+                  <div className="flex items-center justify-between text-sm font-semibold text-primary">
+                    <span>{t("bulkPricing.savingsTotal")}</span>
+                    <span>-{formatBDT(bulkSavings)}</span>
+                  </div>
+                )}
                 {freeItemCount > 0 && (
                   <div className="flex items-center justify-between font-semibold text-primary">
                     <span>অফার বোনাস</span>

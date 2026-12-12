@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import http from "node:http";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
@@ -55,21 +55,72 @@ function startStaticServer(port = 3000) {
 }
 
 const MOBILE_VIEWPORTS = [
-  { name: "320x568", width: 320, height: 568, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  { name: "360x640", width: 360, height: 640, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  { name: "390x844", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
-  { name: "412x915", width: 412, height: 915, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  { name: "844x390-landscape", width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  {
+    name: "320x568",
+    width: 320,
+    height: 568,
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  },
+  {
+    name: "360x640",
+    width: 360,
+    height: 640,
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  },
+  {
+    name: "390x844",
+    width: 390,
+    height: 844,
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+  },
+  {
+    name: "412x915",
+    width: 412,
+    height: 915,
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  },
+  {
+    name: "844x390-landscape",
+    width: 844,
+    height: 390,
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  },
 ];
 
 const DESKTOP_VIEWPORTS = [
-  { name: "1280x800", width: 1280, height: 800, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
-  { name: "1920x1080", width: 1920, height: 1080, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
+  {
+    name: "1280x800",
+    width: 1280,
+    height: 800,
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+  },
+  {
+    name: "1920x1080",
+    width: 1920,
+    height: 1080,
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+  },
 ];
 
 async function assertNoHorizontalOverflow(page, label) {
   const { scrollW, clientW } = await page.evaluate(() => ({
-    scrollW: document.scrollingElement?.scrollWidth || document.documentElement.scrollWidth,
+    scrollW:
+      document.scrollingElement?.scrollWidth ||
+      document.documentElement.scrollWidth,
     clientW: window.innerWidth,
   }));
   assert.ok(
@@ -107,8 +158,14 @@ async function assertOverlayBounds(
     assert.ok(box, `${label} (${phase}): overlay not found (${selector})`);
     assert.ok(box.left >= -0.5, `${label} (${phase}): left=${box.left} < 0`);
     assert.ok(box.top >= -0.5, `${label} (${phase}): top=${box.top} < 0`);
-    assert.ok(box.right <= box.vw + 0.5, `${label} (${phase}): right=${box.right} > vw=${box.vw}`);
-    assert.ok(box.bottom <= box.vh + 0.5, `${label} (${phase}): bottom=${box.bottom} > vh=${box.vh}`);
+    assert.ok(
+      box.right <= box.vw + 0.5,
+      `${label} (${phase}): right=${box.right} > vw=${box.vw}`,
+    );
+    assert.ok(
+      box.bottom <= box.vh + 0.5,
+      `${label} (${phase}): bottom=${box.bottom} > vh=${box.vh}`,
+    );
 
     if (expectCentered) {
       const centerX = (box.left + box.right) / 2;
@@ -121,7 +178,10 @@ async function assertOverlayBounds(
   }
 }
 
-async function assertFloatingButtons(page, { vpName, isProductPage, hasConsent }) {
+async function assertFloatingButtons(
+  page,
+  { vpName, isProductPage, hasConsent },
+) {
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.waitForTimeout(300);
 
@@ -129,16 +189,25 @@ async function assertFloatingButtons(page, { vpName, isProductPage, hasConsent }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const sticky = document.querySelector(".fixed.inset-x-0.bottom-0");
-    const stickyR = sticky && getComputedStyle(sticky).display !== "none" ? sticky.getBoundingClientRect() : null;
+    const stickyR =
+      sticky && getComputedStyle(sticky).display !== "none"
+        ? sticky.getBoundingClientRect()
+        : null;
     const consent = document.querySelector("aside[aria-label]");
     const consentR = consent ? consent.getBoundingClientRect() : null;
 
     const btns = Array.from(
-      document.querySelectorAll(".no-print.fixed.right-4 a, .no-print.fixed.right-4 button"),
+      document.querySelectorAll(
+        ".no-print.fixed.right-4 a, .no-print.fixed.right-4 button",
+      ),
     )
       .filter((el) => {
         const cs = getComputedStyle(el);
-        return cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0";
+        return (
+          cs.display !== "none" &&
+          cs.visibility !== "hidden" &&
+          cs.opacity !== "0"
+        );
       })
       .map((el) => {
         const r = el.getBoundingClientRect();
@@ -151,7 +220,14 @@ async function assertFloatingButtons(page, { vpName, isProductPage, hasConsent }
           href: el.getAttribute("href"),
           target: el.getAttribute("target"),
           rel: el.getAttribute("rel"),
-          r: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height },
+          r: {
+            left: r.left,
+            top: r.top,
+            right: r.right,
+            bottom: r.bottom,
+            w: r.width,
+            h: r.height,
+          },
           hitOk: hit === el || el.contains(hit),
           hitTag: hit?.tagName,
         };
@@ -161,7 +237,9 @@ async function assertFloatingButtons(page, { vpName, isProductPage, hasConsent }
       vw,
       vh,
       stickyR: stickyR ? { top: stickyR.top, bottom: stickyR.bottom } : null,
-      consentR: consentR ? { top: consentR.top, bottom: consentR.bottom } : null,
+      consentR: consentR
+        ? { top: consentR.top, bottom: consentR.bottom }
+        : null,
       btns,
     };
   });
@@ -175,37 +253,64 @@ async function assertFloatingButtons(page, { vpName, isProductPage, hasConsent }
 
   for (let i = 0; i < res.btns.length; i++) {
     const b = res.btns[i];
-    assert.ok(b.r.left >= 0 && b.r.top >= 0 && b.r.right <= res.vw && b.r.bottom <= res.vh, `${vpName}: button ${b.ariaLabel} outside viewport: ${JSON.stringify(b.r)}`);
-    assert.ok(b.hitOk, `${vpName}: button ${b.ariaLabel} blocked from hit-test (hitTag=${b.hitTag}, rect=${JSON.stringify(b.r)})`);
+    assert.ok(
+      b.r.left >= 0 &&
+        b.r.top >= 0 &&
+        b.r.right <= res.vw &&
+        b.r.bottom <= res.vh,
+      `${vpName}: button ${b.ariaLabel} outside viewport: ${JSON.stringify(b.r)}`,
+    );
+    assert.ok(
+      b.hitOk,
+      `${vpName}: button ${b.ariaLabel} blocked from hit-test (hitTag=${b.hitTag}, rect=${JSON.stringify(b.r)})`,
+    );
     if (res.stickyR) {
-      assert.ok(b.r.bottom <= res.stickyR.top + 0.5, `${vpName}: button ${b.ariaLabel} overlaps sticky bar`);
+      assert.ok(
+        b.r.bottom <= res.stickyR.top + 0.5,
+        `${vpName}: button ${b.ariaLabel} overlaps sticky bar`,
+      );
     }
     if (res.consentR) {
-      assert.ok(b.r.bottom <= res.consentR.top + 0.5, `${vpName}: button ${b.ariaLabel} overlaps consent banner`);
+      assert.ok(
+        b.r.bottom <= res.consentR.top + 0.5,
+        `${vpName}: button ${b.ariaLabel} overlaps consent banner`,
+      );
     }
     if (i > 0) {
-      assert.ok(res.btns[i - 1].r.bottom <= b.r.top + 0.5, `${vpName}: floating buttons overlap each other`);
+      assert.ok(
+        res.btns[i - 1].r.bottom <= b.r.top + 0.5,
+        `${vpName}: floating buttons overlap each other`,
+      );
     }
   }
 
   const waBtn = res.btns[res.btns.length - 1];
-  assert.ok(waBtn.href?.startsWith("https://wa.me/"), `WhatsApp href invalid: ${waBtn.href}`);
+  assert.ok(
+    waBtn.href?.startsWith("https://wa.me/"),
+    `WhatsApp href invalid: ${waBtn.href}`,
+  );
   assert.equal(waBtn.target, "_blank");
   assert.ok(waBtn.rel?.includes("noopener"));
   if (isProductPage) {
-    assert.ok(decodeURIComponent(waBtn.href).includes("/products/"), "Product WhatsApp link must include page URL");
+    assert.ok(
+      decodeURIComponent(waBtn.href).includes("/products/"),
+      "Product WhatsApp link must include page URL",
+    );
   }
 }
 
 async function loginAdmin(page, baseUrl) {
   const email = process.env.ADMIN_EMAIL || "";
   const password = process.env.ADMIN_PASSWORD || "";
-  if (!email || !password) throw new Error("ADMIN_EMAIL/ADMIN_PASSWORD required");
+  if (!email || !password)
+    throw new Error("ADMIN_EMAIL/ADMIN_PASSWORD required");
   await page.goto(`${baseUrl}/admin/login/`, { waitUntil: "networkidle" });
   await page.fill('input[type="email"], input[name="email"]', email);
   await page.fill('input[type="password"], input[name="password"]', password);
   await Promise.all([
-    page.waitForURL((u) => !u.pathname.includes("login"), { timeout: 15000 }).catch(() => {}),
+    page
+      .waitForURL((u) => !u.pathname.includes("login"), { timeout: 15000 })
+      .catch(() => {}),
     page.click('button[type="submit"]'),
   ]);
   await page.waitForTimeout(800);
@@ -224,12 +329,20 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
 
   try {
     // 1. Product page with Consent Banner visible
-    await page.goto(`${baseUrl}/products/pure-khejur-patali-gur/`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/products/pure-khejur-patali-gur/`, {
+      waitUntil: "networkidle",
+    });
     await page.waitForTimeout(500);
     await assertNoHorizontalOverflow(page, `${vp.name} product`);
-    await assertFloatingButtons(page, { vpName: vp.name, isProductPage: true, hasConsent: true });
+    await assertFloatingButtons(page, {
+      vpName: vp.name,
+      isProductPage: true,
+      hasConsent: true,
+    });
     if (!reducedMotion && (vp.name === "360x640" || vp.name === "390x844")) {
-      await page.screenshot({ path: path.join(SHOT_DIR, `product-consent-${vp.name}.png`) });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `product-consent-${vp.name}.png`),
+      });
     }
 
     // Dismiss Consent Banner & re-verify Product page FloatingActions
@@ -238,16 +351,26 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
       await acceptBtn.click();
       await page.waitForTimeout(300);
     }
-    await assertFloatingButtons(page, { vpName: vp.name, isProductPage: true, hasConsent: false });
+    await assertFloatingButtons(page, {
+      vpName: vp.name,
+      isProductPage: true,
+      hasConsent: false,
+    });
     if (!reducedMotion && (vp.name === "360x640" || vp.name === "390x844")) {
-      await page.screenshot({ path: path.join(SHOT_DIR, `product-noconsent-${vp.name}.png`) });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `product-noconsent-${vp.name}.png`),
+      });
     }
 
     // 2. Home page + MobileMenu + CartDrawer
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(400);
     await assertNoHorizontalOverflow(page, `${vp.name} home`);
-    await assertFloatingButtons(page, { vpName: vp.name, isProductPage: false, hasConsent: false });
+    await assertFloatingButtons(page, {
+      vpName: vp.name,
+      isProductPage: false,
+      hasConsent: false,
+    });
 
     const menuTrigger = page.locator('button[aria-label="মেনু খুলুন"]');
     if (await menuTrigger.isVisible().catch(() => false)) {
@@ -257,13 +380,19 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
         label: `${vp.name} MobileMenu`,
       });
       if (!reducedMotion && vp.name === "360x640") {
-        await page.screenshot({ path: path.join(SHOT_DIR, `mobile-menu-${vp.name}.png`) });
+        await page.screenshot({
+          path: path.join(SHOT_DIR, `mobile-menu-${vp.name}.png`),
+        });
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(220);
     }
 
-    const cartBtn = page.locator('header button[aria-label*="কার্ট"], header button:has(svg.lucide-shopping-bag)').first();
+    const cartBtn = page
+      .locator(
+        'header button[aria-label*="কার্ট"], header button:has(svg.lucide-shopping-bag)',
+      )
+      .first();
     if (await cartBtn.isVisible().catch(() => false)) {
       await cartBtn.click();
       await assertOverlayBounds(page, '[data-slot="sheet-content"]', {
@@ -271,7 +400,9 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
         label: `${vp.name} CartDrawer`,
       });
       if (!reducedMotion && vp.name === "360x640") {
-        await page.screenshot({ path: path.join(SHOT_DIR, `cart-drawer-${vp.name}.png`) });
+        await page.screenshot({
+          path: path.join(SHOT_DIR, `cart-drawer-${vp.name}.png`),
+        });
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(220);
@@ -281,7 +412,9 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
     await page.goto(`${baseUrl}/shop/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(400);
     await assertNoHorizontalOverflow(page, `${vp.name} shop`);
-    const filterBtn = page.locator("button", { hasText: /ফিল্টার|Filter/i }).first();
+    const filterBtn = page
+      .locator("button", { hasText: /ফিল্টার|Filter/i })
+      .first();
     if (await filterBtn.isVisible().catch(() => false)) {
       await filterBtn.click();
       await assertOverlayBounds(page, '[data-slot="sheet-content"]', {
@@ -307,13 +440,23 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
     await page.goto(`${baseUrl}/cart/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(300);
     await assertNoHorizontalOverflow(page, `${vp.name} cart`);
-    await assertFloatingButtons(page, { vpName: vp.name, isProductPage: false, hasConsent: false });
+    await assertFloatingButtons(page, {
+      vpName: vp.name,
+      isProductPage: false,
+      hasConsent: false,
+    });
 
     await page.goto(`${baseUrl}/checkout/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(400);
     await assertNoHorizontalOverflow(page, `${vp.name} checkout`);
-    const checkoutFloats = await page.locator(".no-print.fixed.right-4 a").count();
-    assert.equal(checkoutFloats, 0, `${vp.name} checkout: FloatingActions must be hidden`);
+    const checkoutFloats = await page
+      .locator(".no-print.fixed.right-4 a")
+      .count();
+    assert.equal(
+      checkoutFloats,
+      0,
+      `${vp.name} checkout: FloatingActions must be hidden`,
+    );
 
     // 5. Admin Orders + Order Details Dialog + Order Status Select inside Dialog
     await loginAdmin(page, baseUrl);
@@ -321,7 +464,9 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
     await page.waitForTimeout(1000);
     await assertNoHorizontalOverflow(page, `${vp.name} admin-orders`);
 
-    const detailsBtn = page.locator("button", { hasText: /বিস্তারিত|Details/i }).first();
+    const detailsBtn = page
+      .locator("button", { hasText: /বিস্তারিত|Details/i })
+      .first();
     if (await detailsBtn.isVisible().catch(() => false)) {
       await detailsBtn.click();
       await page.waitForTimeout(30);
@@ -335,9 +480,13 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
         label: `${vp.name} OrderDetailsDialog-Loaded`,
       });
       if (!reducedMotion && (vp.name === "360x640" || vp.name === "390x844")) {
-        await page.screenshot({ path: path.join(SHOT_DIR, `admin-order-dialog-${vp.name}.png`) });
+        await page.screenshot({
+          path: path.join(SHOT_DIR, `admin-order-dialog-${vp.name}.png`),
+        });
       }
-      const innerSelect = page.locator('[data-slot="dialog-content"] [data-slot="select-trigger"]').first();
+      const innerSelect = page
+        .locator('[data-slot="dialog-content"] [data-slot="select-trigger"]')
+        .first();
       if (await innerSelect.isVisible().catch(() => false)) {
         await innerSelect.click();
         await page.waitForTimeout(100);
@@ -355,7 +504,9 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
     await page.goto(`${baseUrl}/admin/products/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1000);
     await assertNoHorizontalOverflow(page, `${vp.name} admin-products`);
-    const prodFilterBtn = page.locator("button", { hasText: /ফিল্টার|Filter/i }).first();
+    const prodFilterBtn = page
+      .locator("button", { hasText: /ফিল্টার|Filter/i })
+      .first();
     if (await prodFilterBtn.isVisible().catch(() => false)) {
       await prodFilterBtn.click();
       await assertOverlayBounds(page, '[data-slot="sheet-content"]', {
@@ -373,14 +524,19 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
         ),
       )
       .first();
-    assert.ok(await editProdBtn.isVisible(), `${vp.name} Product Edit button should be visible`);
+    assert.ok(
+      await editProdBtn.isVisible(),
+      `${vp.name} Product Edit button should be visible`,
+    );
     await editProdBtn.click();
     await assertOverlayBounds(page, '[data-slot="dialog-content"]', {
       expectCentered: true,
       label: `${vp.name} ProductEditorDialog`,
     });
     if (!reducedMotion && vp.name === "360x640") {
-      await page.screenshot({ path: path.join(SHOT_DIR, `admin-product-dialog-${vp.name}.png`) });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `admin-product-dialog-${vp.name}.png`),
+      });
     }
     await page.keyboard.press("Escape");
     await page.waitForTimeout(220);
@@ -393,23 +549,32 @@ async function testMobileViewport(browser, baseUrl, vp, reducedMotion = false) {
         ),
       )
       .first();
-    assert.ok(await delProdBtn.isVisible(), `${vp.name} Product Delete button should be visible`);
+    assert.ok(
+      await delProdBtn.isVisible(),
+      `${vp.name} Product Delete button should be visible`,
+    );
     await delProdBtn.click();
     await assertOverlayBounds(page, '[data-slot="alert-dialog-content"]', {
       expectCentered: true,
       label: `${vp.name} ProductDeleteAlertDialog`,
     });
     if (!reducedMotion && vp.name === "360x640") {
-      await page.screenshot({ path: path.join(SHOT_DIR, `admin-alert-dialog-${vp.name}.png`) });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `admin-alert-dialog-${vp.name}.png`),
+      });
     }
     await page.keyboard.press("Escape");
     await page.waitForTimeout(220);
 
     // 7. Admin Settings?tab=banners Dialog
-    await page.goto(`${baseUrl}/admin/settings/?tab=banners`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/admin/settings/?tab=banners`, {
+      waitUntil: "networkidle",
+    });
     await page.waitForTimeout(800);
     await assertNoHorizontalOverflow(page, `${vp.name} admin-banners`);
-    const addBannerBtn = page.locator("button", { hasText: /নতুন ব্যানার|Add Banner/i }).first();
+    const addBannerBtn = page
+      .locator("button", { hasText: /নতুন ব্যানার|Add Banner/i })
+      .first();
     if (await addBannerBtn.isVisible().catch(() => false)) {
       await addBannerBtn.click();
       await assertOverlayBounds(page, '[data-slot="dialog-content"]', {
@@ -443,12 +608,20 @@ async function testDesktopViewport(browser, baseUrl, vp) {
       await acceptBtn.click();
       await page.waitForTimeout(200);
     }
-    await assertFloatingButtons(page, { vpName: vp.name, isProductPage: false, hasConsent: false });
+    await assertFloatingButtons(page, {
+      vpName: vp.name,
+      isProductPage: false,
+      hasConsent: false,
+    });
 
     await loginAdmin(page, baseUrl);
     await page.goto(`${baseUrl}/admin/orders/`, { waitUntil: "networkidle" });
-    const detailsBtn = page.locator("button:visible", { hasText: /বিস্তারিত|Details/i }).first();
-    await detailsBtn.waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+    const detailsBtn = page
+      .locator("button:visible", { hasText: /বিস্তারিত|Details/i })
+      .first();
+    await detailsBtn
+      .waitFor({ state: "visible", timeout: 15000 })
+      .catch(() => {});
     if (await detailsBtn.isVisible().catch(() => false)) {
       await detailsBtn.click();
       await page.waitForTimeout(600);
@@ -457,7 +630,9 @@ async function testDesktopViewport(browser, baseUrl, vp) {
         label: `${vp.name} OrderDetailsDialog`,
       });
       if (vp.name === "1280x800") {
-        await page.screenshot({ path: path.join(SHOT_DIR, `desktop-order-dialog-1280x800.png`) });
+        await page.screenshot({
+          path: path.join(SHOT_DIR, `desktop-order-dialog-1280x800.png`),
+        });
       }
       await page.keyboard.press("Escape");
     }

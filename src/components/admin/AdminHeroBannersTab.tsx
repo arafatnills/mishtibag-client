@@ -496,7 +496,7 @@ export function AdminHeroBannersTab() {
                       }
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute top-1.5 left-1.5 rounded-md bg-white/95 px-2 py-0.5 text-xs font-bold text-[#1B2B1F] border border-border">
+                    <span className="absolute top-1.5 left-1.5 rounded-md bg-white/95 px-2 py-0.5 text-xs font-bold text-foreground border border-border">
                       #
                       {formatNumber(
                         (page - 1) * PAGINATION_LIMITS.ADMIN_BANNERS + idx + 1,
@@ -505,7 +505,7 @@ export function AdminHeroBannersTab() {
                     {b.mobileImageUrl && (
                       <span
                         title={t("admin.banners.mobileImage")}
-                        className="absolute right-1.5 bottom-1.5 grid size-6 place-items-center rounded-md border border-border bg-white/95 text-[#0A7D35]"
+                        className="absolute right-1.5 bottom-1.5 grid size-6 place-items-center rounded-md border border-border bg-white/95 text-primary"
                       >
                         <Smartphone className="size-3.5" />
                       </span>
@@ -656,7 +656,7 @@ export function AdminHeroBannersTab() {
                       className={cn(
                         "icon-text-inline inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium",
                         previewMode === "desktop"
-                          ? "bg-[#0A7D35] text-white"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground",
                       )}
                     >
@@ -669,7 +669,7 @@ export function AdminHeroBannersTab() {
                       className={cn(
                         "icon-text-inline inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium",
                         previewMode === "mobile"
-                          ? "bg-[#0A7D35] text-white"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground",
                       )}
                     >
@@ -682,15 +682,15 @@ export function AdminHeroBannersTab() {
                 {previewMode === "desktop" ? (
                   <div className="grid items-center gap-3 rounded-xl border border-border bg-white p-3 sm:grid-cols-12">
                     <div className="space-y-1.5 sm:col-span-6">
-                      <p className="line-clamp-2 text-sm font-bold text-[#1B2B1F]">
+                      <p className="line-clamp-2 text-sm font-bold text-foreground">
                         {title || "ব্যানার শিরোনাম"}
                       </p>
                       {subtitle && (
-                        <p className="line-clamp-2 text-xs text-[#5F6B62]">
+                        <p className="line-clamp-2 text-xs text-muted-foreground">
                           {subtitle}
                         </p>
                       )}
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#0A7D35] px-2.5 py-1 text-[11px] font-semibold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
                         {buttonText || "অর্ডার করুন"}
                         <ArrowRight className="size-3" />
                       </span>
@@ -705,7 +705,7 @@ export function AdminHeroBannersTab() {
                   </div>
                 ) : (
                   <div className="mx-auto max-w-[230px] space-y-2 rounded-xl border border-border bg-white p-3">
-                    <p className="line-clamp-2 text-xs font-bold text-[#1B2B1F]">
+                    <p className="line-clamp-2 text-xs font-bold text-foreground">
                       {title || "ব্যানার শিরোনাম"}
                     </p>
                     <div className="aspect-[16/10] overflow-hidden rounded-lg border border-border">
@@ -715,7 +715,7 @@ export function AdminHeroBannersTab() {
                         className="h-full w-full object-cover"
                       />
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#0A7D35] px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
                       {buttonText || "অর্ডার করুন"}
                     </span>
                   </div>

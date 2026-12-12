@@ -1,4 +1,5 @@
 import { Truck } from "lucide-react";
+import { BrandNameText } from "@/components/shared/BrandText";
 import PageHero from "@/components/shared/PageHero";
 
 export default function DeliveryPolicyPage() {
@@ -13,8 +14,8 @@ export default function DeliveryPolicyPage() {
       <div className="container-page max-w-4xl py-10 md:py-14">
         <div className="space-y-5 rounded-card border border-border bg-white p-6 text-base leading-relaxed text-muted-foreground sm:p-10">
           <p className="text-foreground font-medium">
-            মিষ্টিব্যাগ সারা বাংলাদেশের ৬৪টি জেলা ও সকল উপজেলায় নির্ভরযোগ্য কুরিয়ার ও নিজস্ব
-            ডেলিভারি নেটওয়ার্কের মাধ্যমে পণ্য পৌঁছে দেয়।
+            <BrandNameText /> সারা বাংলাদেশের ৬৪টি জেলা ও সকল উপজেলায় নির্ভরযোগ্য কুরিয়ার
+            ও নিজস্ব ডেলিভারি নেটওয়ার্কের মাধ্যমে পণ্য পৌঁছে দেয়।
           </p>
           <ul className="list-disc space-y-3 pl-5">
             <li>

@@ -44,8 +44,60 @@ export const manualOrderZodSchema = z
     overrideDelivery: z.boolean(),
     deliveryChargeOverride: z.string().trim().optional(),
     deliveryOverrideReason: z.string().trim().optional(),
+    isGift: z.boolean().optional(),
+    giftMessage: z.string().trim().max(300).optional(),
+    giftHidePrices: z.boolean().optional(),
+    giftWrapSelected: z.boolean().optional(),
+    giftRecipientName: z.string().trim().optional(),
+    giftRecipientPhone: z.string().trim().optional(),
+    giftRecipientAddress: z.string().trim().optional(),
+    giftRecipientDistrictId: z.number().int().optional(),
+    giftRecipientThanaId: z.number().int().optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.isGift) {
+      if (!data.giftRecipientName || data.giftRecipientName.trim().length < 2) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["giftRecipientName"],
+          message: "প্রাপকের নাম লিখুন",
+        });
+      }
+      const normGiftPhone = normalizeBdPhoneInput(
+        data.giftRecipientPhone || "",
+      );
+      if (!BD_PHONE_REGEX.test(normGiftPhone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["giftRecipientPhone"],
+          message: "প্রাপকের সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন",
+        });
+      }
+      if (
+        !data.giftRecipientAddress ||
+        data.giftRecipientAddress.trim().length < 5
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["giftRecipientAddress"],
+          message: "প্রাপকের বিস্তারিত ঠিকানা লিখুন",
+        });
+      }
+      if (!data.giftRecipientDistrictId || data.giftRecipientDistrictId <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["giftRecipientDistrictId"],
+          message: "প্রাপকের জেলা নির্বাচন করুন",
+        });
+      }
+      if (!data.giftRecipientThanaId || data.giftRecipientThanaId <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["giftRecipientThanaId"],
+          message: "প্রাপকের থানা নির্বাচন করুন",
+        });
+      }
+    }
     if (data.paymentMethod === "BKASH") {
       if (data.bkashSenderNumber?.trim()) {
         const normalized = normalizeBdPhoneInput(data.bkashSenderNumber);

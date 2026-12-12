@@ -4,6 +4,7 @@ import { PackageSearch, Search, SlidersHorizontal, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import PageHero from "@/components/shared/PageHero";
 import ProductCard from "@/components/shared/ProductCard";
+import { RecentlyViewedSection } from "@/components/shared/RecentlyViewedSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -522,6 +523,7 @@ function ShopContent() {
           </div>
         </div>
       </div>
+      <RecentlyViewedSection maxShow={4} />
     </>
   );
 }

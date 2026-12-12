@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import HeroBannerSlider from "@/components/modules/home/HeroBannerSlider";
 import { FacebookIcon } from "@/components/shared/BrandIcons";
+import { BundlesFlashShowcase } from "@/components/shared/BundlesFlashShowcase";
 import ProductCard from "@/components/shared/ProductCard";
 import SectionHeading from "@/components/shared/SectionHeading";
 import {
@@ -22,6 +23,7 @@ import {
 } from "@/hooks";
 import { useReveal } from "@/hooks/useReveal";
 import { useTranslation } from "@/lib/i18n";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import type {
   Banner,
   BannerAutoplaySettings,
@@ -109,23 +111,28 @@ export default function HomeClient({
 
   const primaryOffer = offers[0];
   const fallbackHeroImage = featuredProducts[0]?.images?.[0]?.url || null;
+  const heroBannersEnabled = useFeatureFlag("heroBanners");
+  const offersEnabled = useFeatureFlag("offers");
+  const preOrderEnabled = useFeatureFlag("preOrder");
 
   return (
     <div className="bg-background">
       {/* HERO */}
-      <HeroBannerSlider
-        initialBanners={initialBanners}
-        fallbackImageUrl={fallbackHeroImage}
-        initialAutoplay={
-          initialAutoplay ??
-          (setting
-            ? {
-                enabled: setting.bannerAutoplayEnabled ?? true,
-                seconds: setting.bannerAutoplaySeconds ?? 3,
-              }
-            : undefined)
-        }
-      />
+      {heroBannersEnabled && (
+        <HeroBannerSlider
+          initialBanners={initialBanners}
+          fallbackImageUrl={fallbackHeroImage}
+          initialAutoplay={
+            initialAutoplay ??
+            (setting
+              ? {
+                  enabled: setting.bannerAutoplayEnabled ?? true,
+                  seconds: setting.bannerAutoplaySeconds ?? 3,
+                }
+              : undefined)
+          }
+        />
+      )}
 
       {/* CATEGORIES CHIPS */}
       {categories.length > 0 && (
@@ -154,7 +161,7 @@ export default function HomeClient({
       )}
 
       {/* SLIM OFFER STRIP */}
-      {primaryOffer && (
+      {offersEnabled && primaryOffer && (
         <section className="container-page pt-8">
           <div className="flex flex-col gap-3 rounded-card border border-border border-l-4 border-l-primary bg-brand-green-tint px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -186,8 +193,11 @@ export default function HomeClient({
         </section>
       )}
 
+      {/* FLASH SALES & COMBO BUNDLE DEALS */}
+      <BundlesFlashShowcase className="container-page pt-8 md:pt-10" />
+
       {/* PRE-ORDER RUNNING (only when pre-order products exist) */}
-      {preOrderProducts.length > 0 && (
+      {preOrderEnabled && preOrderProducts.length > 0 && (
         <section className="cv-auto container-page pt-8 md:pt-10">
           <SectionHeading
             title={t("availability.homePreorderTitle")}

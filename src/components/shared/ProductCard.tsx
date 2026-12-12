@@ -1,15 +1,23 @@
 "use client";
 
-import { ShoppingBag } from "lucide-react";
+import { BellRing, Check, Flame, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { toast } from "sonner";
+import { FlashSaleCountdown } from "@/components/shared/FlashSaleCountdown";
+import {
+  NotifyMeDialog,
+  useNotifySubmittedState,
+} from "@/components/shared/NotifyMeDialog";
 import { Button } from "@/components/ui/button";
+import { useSiteSettings } from "@/hooks/site.hook";
 import { canOrderProduct, getEffectiveAvailability } from "@/lib/availability";
 import { useTranslation } from "@/lib/i18n";
 import { optimizeImageUrl } from "@/lib/imageUrl";
 import { trackMetaEvent } from "@/lib/meta/pixel";
 import { cn } from "@/lib/utils";
+import { useFeatureFlag } from "@/providers/site-config.provider";
 import { useCartStore } from "@/stores/cart.store";
 import type { Product } from "@/types";
 
@@ -17,21 +25,47 @@ export default function ProductCard({ product }: { product: Product }) {
   const { t, pick, formatPrice, formatNumber, unitLabel } = useTranslation();
   const addItemSafely = useCartStore((s) => s.addItemSafely);
   const setOpen = useCartStore((s) => s.setOpen);
+  const notifyEnabled = useFeatureFlag("notifyMe");
+  const bundlesFlashEnabled = useFeatureFlag("bundlesFlashSales");
+  const { data: settingsRes } = useSiteSettings();
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   const defaultVariant =
     product.variants && product.variants.length > 0
       ? product.variants[0]
       : null;
-  const displayPrice = defaultVariant
+  const regularDisplayPrice = defaultVariant
     ? (defaultVariant.salePrice ?? defaultVariant.price)
     : (product.salePrice ?? product.basePrice);
-  const originalPrice = defaultVariant
-    ? defaultVariant.salePrice
-      ? defaultVariant.price
-      : null
-    : product.salePrice
-      ? product.basePrice
-      : null;
+  const activeFlash = defaultVariant
+    ? (defaultVariant.flashSale ?? null)
+    : (product.flashSale ?? null);
+  const nowMs = Date.now();
+  const flashActive =
+    bundlesFlashEnabled &&
+    Boolean(activeFlash?.applied) &&
+    (!activeFlash?.endsAt || Date.parse(activeFlash.endsAt) > nowMs);
+  const badgeFlash = bundlesFlashEnabled
+    ? activeFlash?.applied &&
+      (!activeFlash.endsAt || Date.parse(activeFlash.endsAt) > nowMs)
+      ? activeFlash
+      : (product.variants?.find(
+          (v) =>
+            v.flashSale?.applied &&
+            (!v.flashSale.endsAt || Date.parse(v.flashSale.endsAt) > nowMs),
+        )?.flashSale ?? null)
+    : null;
+  const displayPrice =
+    flashActive && activeFlash ? activeFlash.salePrice : regularDisplayPrice;
+  const originalPrice = flashActive
+    ? regularDisplayPrice
+    : defaultVariant
+      ? defaultVariant.salePrice
+        ? defaultVariant.price
+        : null
+      : product.salePrice
+        ? product.basePrice
+        : null;
   const discountPercent =
     originalPrice && originalPrice > displayPrice
       ? Math.round((1 - displayPrice / originalPrice) * 100)
@@ -45,6 +79,20 @@ export default function ProductCard({ product }: { product: Product }) {
   const isOutOfStock = isPreOrder
     ? !orderableByStatus
     : !orderableByStatus || product.stock <= 0;
+  const { submitted: notifySubmitted } = useNotifySubmittedState(
+    product.id,
+    defaultVariant?.id ?? null,
+  );
+  const allowNotifyOutOfStock = Boolean(
+    settingsRes?.data?.notifyAllowOutOfStock,
+  );
+  const canShowNotifyMe =
+    notifyEnabled &&
+    (isComingSoon ||
+      isOutOfSeason ||
+      (allowNotifyOutOfStock &&
+        effectiveStatus === "AVAILABLE" &&
+        product.stock <= 0));
   const imageUrl = optimizeImageUrl(product.images?.[0]?.url, 500);
   const productName = pick(product.nameBn, product.nameEn);
   const unitText = defaultVariant
@@ -137,6 +185,15 @@ export default function ProductCard({ product }: { product: Product }) {
             {badgeConfig.label}
           </span>
         )}
+        {badgeFlash && (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-white">
+            <Flame className="size-3" />
+            {pick(
+              badgeFlash.badgeTextBn ?? badgeFlash.flashSaleTitle,
+              badgeFlash.badgeTextEn ?? badgeFlash.flashSaleTitle,
+            )}
+          </span>
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
@@ -165,6 +222,14 @@ export default function ProductCard({ product }: { product: Product }) {
             </span>
           )}
         </div>
+        {badgeFlash?.endsAt && (
+          <FlashSaleCountdown
+            endsAt={badgeFlash.endsAt}
+            serverTime={badgeFlash.serverTime}
+            compact
+            className="w-fit"
+          />
+        )}
 
         <p
           className={
@@ -178,16 +243,46 @@ export default function ProductCard({ product }: { product: Product }) {
           {statusText}
         </p>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleQuickAdd}
-          disabled={isOutOfStock}
-          className="mt-1 min-h-11 w-full sm:min-h-9"
-        >
-          <ShoppingBag strokeWidth={1.75} />
-          {ctaLabel}
-        </Button>
+        {canShowNotifyMe ? (
+          <>
+            <Button
+              variant={notifySubmitted ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setNotifyOpen(true)}
+              className="mt-1 min-h-11 w-full sm:min-h-9"
+            >
+              {notifySubmitted ? (
+                <Check strokeWidth={1.75} />
+              ) : (
+                <BellRing strokeWidth={1.75} />
+              )}
+              {notifySubmitted ? t("notifyMe.ctaDone") : t("notifyMe.cta")}
+            </Button>
+            <NotifyMeDialog
+              open={notifyOpen}
+              onOpenChange={setNotifyOpen}
+              productId={product.id}
+              variantId={defaultVariant?.id ?? null}
+              productName={productName}
+              variantName={
+                defaultVariant
+                  ? pick(defaultVariant.nameBn, defaultVariant.nameEn)
+                  : null
+              }
+            />
+          </>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleQuickAdd}
+            disabled={isOutOfStock}
+            className="mt-1 min-h-11 w-full sm:min-h-9"
+          >
+            <ShoppingBag strokeWidth={1.75} />
+            {ctaLabel}
+          </Button>
+        )}
       </div>
     </article>
   );
